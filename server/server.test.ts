@@ -1,0 +1,109 @@
+// @vitest-environment node
+import type { AddressInfo } from 'node:net'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { createApp } from './app'
+import { Store } from './store'
+import { freshStore } from './testStore'
+let url = '', close = () => {}
+beforeAll(async () => { const srv = createApp(await freshStore()).listen(0); await new Promise(r => srv.once('listening', r)); url = `http://127.0.0.1:${(srv.address() as AddressInfo).port}`; close = () => { srv.close() } })
+afterAll(() => close())
+const call = async (method: string, path: string, token?: string, body?: unknown) => {
+  const r = await fetch(url + path, { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) })
+  return { status: r.status, body: (await r.json().catch(() => ({}))) as Record<string, any> }
+}
+const signup = async (email: string, name = email.split('@')[0]) => (await call('POST', '/api/auth/register', undefined, { name, email, password: 'correct-horse' })).body.token as string
+const mkOrg = async (t: string, name = 'Acme') => (await call('POST', '/api/orgs', t, { name, industry: 'Manufacturing', location: 'Plant 1', timezone: 'America/New_York' })).body.orgId as string
+const pump = { id: 'P-204', name: 'Cooling Pump 01', type: 'Pump', criticality: 'High' }
+
+describe('accounts', () => {
+  it('registers, logs in, and never returns password material', async () => {
+    const r = await call('POST', '/api/auth/register', undefined, { name: 'Ana', email: 'Ana@Example.com', password: 'correct-horse' })
+    expect(r.status).toBe(200); expect(JSON.stringify(r.body)).not.toMatch(/hash|salt|password/i); expect(r.body.user.email).toBe('ana@example.com')
+    expect((await call('POST', '/api/auth/login', undefined, { email: 'ana@example.com', password: 'correct-horse' })).status).toBe(200)
+    expect((await call('POST', '/api/auth/login', undefined, { email: 'ana@example.com', password: 'wrong-password' })).status).toBe(401)
+  })
+  it('validates input and rejects duplicates', async () => {
+    expect((await call('POST', '/api/auth/register', undefined, { name: 'X', email: 'not-an-email', password: 'correct-horse' })).status).toBe(400)
+    expect((await call('POST', '/api/auth/register', undefined, { name: 'X', email: 'x@example.com', password: 'short' })).status).toBe(400)
+    await signup('dup@example.com'); expect((await call('POST', '/api/auth/register', undefined, { name: 'D', email: 'dup@example.com', password: 'correct-horse' })).status).toBe(409)
+  })
+  it('requires a valid, untampered token', async () => {
+    expect((await call('GET', '/api/me')).status).toBe(401)
+    const t = await signup('tok@example.com'); expect((await call('GET', '/api/me', t)).status).toBe(200)
+    expect((await call('GET', '/api/me', t.slice(0, -2) + 'xx')).status).toBe(401)
+    expect((await call('GET', '/api/me', 'garbage')).status).toBe(401)
+  })
+})
+
+describe('tenant isolation', () => {
+  it('keeps each organization private to its members', async () => {
+    const a = await signup('a@example.com'), b = await signup('b@example.com'), orgA = await mkOrg(a, 'Acme'), orgB = await mkOrg(b, 'BlueRock')
+    await call('POST', `/api/orgs/${orgA}/assets`, a, pump)
+    expect((await call('GET', `/api/orgs/${orgA}`, b)).status).toBe(404)
+    expect((await call('POST', `/api/orgs/${orgA}/assets`, b, { ...pump, id: 'X-1' })).status).toBe(404)
+    expect((await call('GET', `/api/orgs/${orgB}`, b)).body.workspace.assets).toEqual([])
+    expect((await call('GET', '/api/me', b)).body.memberships.map((m: { orgName: string }) => m.orgName)).toEqual(['BlueRock'])
+  })
+})
+
+describe('roles are enforced on the server', () => {
+  it('lets Technicians record readings but not manage assets, and Viewers only read', async () => {
+    const owner = await signup('own@example.com'), tech = await signup('tech@example.com'), view = await signup('view@example.com'), org = await mkOrg(owner)
+    await call('POST', `/api/orgs/${org}/assets`, owner, pump)
+    expect((await call('POST', `/api/orgs/${org}/members`, owner, { email: 'tech@example.com', role: 'Technician' })).status).toBe(200)
+    await call('POST', `/api/orgs/${org}/members`, owner, { email: 'view@example.com', role: 'Viewer' })
+    expect((await call('POST', `/api/orgs/${org}/readings`, tech, { assetId: 'P-204', values: { Vibration: 5.1 } })).status).toBe(200)
+    expect((await call('POST', `/api/orgs/${org}/assets`, tech, { ...pump, id: 'P-9' })).status).toBe(403)
+    expect((await call('PATCH', `/api/orgs/${org}`, tech, { name: 'Hijacked' })).status).toBe(403)
+    expect((await call('GET', `/api/orgs/${org}`, view)).status).toBe(200)
+    expect((await call('POST', `/api/orgs/${org}/readings`, view, { assetId: 'P-204', values: { Vibration: 5.1 } })).status).toBe(403)
+    expect((await call('DELETE', `/api/orgs/${org}`, tech)).status).toBe(403)
+  })
+  it('cannot grant a second Owner or add unknown accounts', async () => {
+    const o = await signup('o2@example.com'), org = await mkOrg(o); await signup('p2@example.com')
+    expect((await call('POST', `/api/orgs/${org}/members`, o, { email: 'p2@example.com', role: 'Owner' })).status).toBe(400)
+    expect((await call('POST', `/api/orgs/${org}/members`, o, { email: 'nobody@example.com', role: 'Viewer' })).status).toBe(404)
+  })
+})
+
+describe('the monitoring loop', () => {
+  it('analyzes readings on the server, schedules by org time, and tracks the maintenance lifecycle', async () => {
+    const t = await signup('loop@example.com', 'Lou Loop'), org = await mkOrg(t)
+    await call('PATCH', `/api/orgs/${org}`, t, { readingTime: '09:00' })
+    const added = await call('POST', `/api/orgs/${org}/assets`, t, pump); expect(added.body.asset.intervalDays).toBe(2) // High-criticality rotating equipment: every 2 days
+    for (const v of [5.1, 5.4, 5.3]) expect((await call('POST', `/api/orgs/${org}/readings`, t, { assetId: 'P-204', values: { Vibration: v } })).body.analysis.status).toBe('Normal')
+    const hi = await call('POST', `/api/orgs/${org}/readings`, t, { assetId: 'P-204', values: { Vibration: 7.8 } })
+    expect(hi.body.analysis.status).toMatch(/Investigation|Maintenance|High risk|Critical/); expect(hi.body.analysis.findings.join(' ')).toMatch(/above its expected range/)
+    expect(hi.body.workspace.analyses['P-204'].status).toBe(hi.body.analysis.status)
+    const inv = await call('POST', `/api/orgs/${org}/investigations`, t, { assetId: 'P-204', title: 'Vibration' }), id = inv.body.investigation.id
+    expect((await call('POST', `/api/orgs/${org}/investigations/${id}/notes`, t, { text: 'Checking bearing.' })).body.workspace.investigations[0].notes[0].author).toBe('Lou Loop')
+    await call('POST', `/api/orgs/${org}/maintenance`, t, { assetId: 'P-204', title: 'Inspection', priority: 'High', investigationId: id })
+    const mid = (await call('GET', `/api/orgs/${org}`, t)).body.workspace.maintenance[0].id
+    expect((await call('PATCH', `/api/orgs/${org}/maintenance/${mid}`, t, { status: 'In progress' })).body.workspace.assets[0].lifecycle).toBe('Under Maintenance')
+    const done = await call('PATCH', `/api/orgs/${org}/maintenance/${mid}`, t, { status: 'Completed' })
+    expect(done.body.workspace.assets[0].lifecycle).toBe('Active'); expect(done.body.workspace.analyses['P-204'].nextReadingDue).toBeLessThanOrEqual(Date.now())
+  })
+  it('rejects invalid readings, ranges and unknown fields', async () => {
+    const t = await signup('val@example.com'), org = await mkOrg(t); await call('POST', `/api/orgs/${org}/assets`, t, pump)
+    expect((await call('POST', `/api/orgs/${org}/readings`, t, { assetId: 'P-204', values: { Vibration: 'high' } })).status).toBe(400)
+    expect((await call('POST', `/api/orgs/${org}/readings`, t, { assetId: 'P-204', values: { Banana: 3 } })).status).toBe(400)
+    expect((await call('POST', `/api/orgs/${org}/readings`, t, { assetId: 'NOPE', values: { Vibration: 3 } })).status).toBe(404)
+    expect((await call('PATCH', `/api/orgs/${org}/assets/P-204`, t, { signals: [{ name: 'Vibration', unit: 'mm/s', lo: 9, hi: 2 }] })).status).toBe(400)
+    expect((await call('POST', `/api/orgs/${org}/assets`, t, pump)).status).toBe(409)
+    expect((await call('POST', '/api/orgs', t, { name: 'Bad', industry: 'Energy', location: 'X', timezone: 'Mars/Base' })).status).toBe(400)
+  })
+  it('imports readings once: duplicates are ignored and bad rows are reported', async () => {
+    const t = await signup('imp@example.com'), org = await mkOrg(t); await call('POST', `/api/orgs/${org}/assets`, t, pump)
+    const rows = [{ assetId: 'P-204', at: 1000, values: { Vibration: 5 } }, { assetId: 'P-204', at: 2000, values: { Vibration: 5.2 } }, { assetId: 'X', at: 3000, values: { Vibration: 1 } }]
+    const first = await call('POST', `/api/orgs/${org}/readings/import`, t, { readings: rows }); expect(first.body.added).toHaveLength(2); expect(first.body.errors).toHaveLength(1)
+    expect((await call('POST', `/api/orgs/${org}/readings/import`, t, { readings: rows })).body.added).toHaveLength(0)
+  })
+})
+
+describe('persistence', () => {
+  it('survives a restart when backed by a file', async () => {
+    const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path'), file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sentinel-')), 'db.json')
+    const s1 = new Store(file); s1.db.users.push({ id: 'u', email: 'e@x.co', name: 'E', salt: 's', hash: 'h' }); s1.save()
+    expect(new Store(file).db.users[0].email).toBe('e@x.co')
+  })
+})

@@ -1,0 +1,572 @@
+@import "tailwindcss";
+
+/*
+ * Sentry design tokens.
+ * Source of truth: Paper file "Dashboard design System" (light theme, v1.0).
+ * Token names match the Paper export so classes such as bg-fill, text-text-muted,
+ * rounded-3xl and text-sm resolve to the same values the design specifies.
+ * `static` keeps every variable in the CSS output so charts can read them via var().
+ */
+@theme static {
+  --color-*: initial;
+
+  /* Surfaces and borders */
+  --color-bg: #fcfcfc;
+  --color-bg-subtle: #fafafa;
+  --color-fill: #f0f0f0;
+  --color-fill-hover: #eaeaea;
+  --color-fill-pressed: #e6e6e6;
+  --color-border: #e6e6e6;
+  --color-border-strong: #d4d4d4;
+  --color-border-control: #8f8f8f;
+
+  /* Text and icons */
+  --color-text: #3a3a3a;
+  --color-text-label: #474747;
+  --color-text-secondary: #5b5b5b;
+  --color-text-muted: #6b6b6b;
+  --color-text-disabled: #bababa;
+  --color-icon: #716e74;
+
+  /* Primary action */
+  --color-primary: #3a3a3a;
+  --color-primary-hover: #2b2b2b;
+  --color-primary-pressed: #1f1f1f;
+
+  /* Brand accent: data, focus and info only */
+  --color-accent: #5a42e5;
+  --color-accent-step-2: #735ee9;
+  --color-accent-step-3: #8c7bed;
+  --color-accent-step-4: #a497f1;
+  --color-accent-step-5: #bdb3f5;
+  --color-info: var(--color-accent);
+  --color-info-surface: #f2f0fd;
+  --color-focus-ring: var(--color-accent);
+
+  /* Operational status (deliberately separate from the brand accent) */
+  --color-success: #1f7a1f;
+  --color-success-surface: #e6f4e6;
+  --color-success-solid: #229612;
+  --color-error: #c62828;
+  --color-error-surface: #fdecec;
+  --color-error-hover: #a81f1f;
+  --color-warning: #8a5a00;
+  --color-warning-surface: #fff4dd;
+  --color-warning-solid: #f5a524;
+
+  /* Misc */
+  --color-inverse-surface: #3a3a3a;
+  --color-inverse-text: #ffffff;
+  --color-toggle-on: #59595a;
+  --color-toggle-off: #ebebeb;
+  --color-toggle-knob: #ffffff;
+  --color-grid: #ededed;
+  --color-cursor: #bababa;
+  --color-scrim: rgb(0 0 0 / 40%);
+
+  /* Typography: Inter only. 400 values, 500 labels/headings, 600 nav/tabs/badges */
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --tracking-normal: 0em;
+  --text-xs: 11px;
+  --text-xxs: 10px;
+  --text-xs--line-height: 14px;
+  --text-sm: 13px;
+  --text-sm--line-height: 16px;
+  --text-md: 16px;
+  --text-md--line-height: 20px;
+  --text-lg: 20px;
+  --text-lg--line-height: 24px;
+  --leading-caption: 14px;
+  --leading-body: 16px;
+  --leading-subtitle: 20px;
+  --leading-title: 24px;
+
+  /* Radius ladder: 8 controls, 12 fields, 20 cards, 28 dialogs */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 20px;
+  --radius-4xl: 28px;
+
+  /* Elevation: surfaces separate by border; shadows on overlays only */
+  --shadow-popover: 0 4px 16px rgb(0 0 0 / 8%);
+  --shadow-dialog: 0 12px 40px rgb(0 0 0 / 14%);
+
+  /* Control sizes */
+  --spacing-icon-sm: 12px;
+  --spacing-icon: 14px;
+  --spacing-icon-lg: 16px;
+  --spacing-control-xs: 22px;
+  --spacing-control-sm: 28px;
+  --spacing-control-md: 32px;
+  --spacing-field: 44px;
+  --spacing-nav-item: 32px;
+  --spacing-avatar: 32px;
+
+  /* Layout */
+  --breakpoint-2xl: 1440px;
+  --container-popover: 204px;
+  --container-sidebar: 239px;
+  --container-modal: 804px;
+  --container-settings: 675px;
+  --container-content: 1201px;
+}
+
+/*
+ * Sentry dark theme.
+ * Source of truth: two dark dashboard references supplied for colour direction
+ * (a links/analytics dashboard and its filter popover), sampled pixel-for-pixel
+ * and combined with the Sentry Light Theme's own colour roles above. Nothing
+ * else — typography, spacing, radii, shadows, component markup — is touched;
+ * every utility class the app already uses (bg-fill, text-text-muted, etc.)
+ * simply resolves to a different value when this attribute is present.
+ * Toggle with `document.documentElement.dataset.theme = 'dark' | 'light'`,
+ * see src/app/theme.tsx.
+ */
+:root[data-theme="dark"] {
+  /* Surfaces and borders. Unlike the light theme, bg-subtle (sidebar, shell)
+     is the brighter of the two here and bg (main content panel) sits darker
+     beneath it — the sidebar reads as the fixed, lit chrome and the content
+     panel as the deeper canvas that changes as you navigate. fill is
+     deliberately lightened rather than darkened: on a near-black canvas a
+     recessed field has nowhere dark left to sink to, so fields/active states
+     read as raised chips instead — exactly how both references render their
+     active nav pill and filled fields (sampled at #1F1F1F against a #0A0A0A
+     canvas). */
+  --color-bg: #0a0a0c;
+  --color-bg-subtle: #121214;
+  --color-fill: #1f1f22;
+  --color-fill-hover: #27272b;
+  --color-fill-pressed: #2d2d32;
+  --color-border: #232327;
+  --color-border-strong: #343439;
+  --color-border-control: #5c5c63;
+
+  /* Text and icons. Softened off-white rather than pure #FFFFFF, mirroring
+     the light theme's "never pure black" rule in reverse. */
+  --color-text: #f3f3f4;
+  --color-text-label: #d6d6d9;
+  --color-text-secondary: #a3a3aa;
+  --color-text-muted: #86868f;
+  --color-text-disabled: #58585f;
+  --color-icon: #9c9ca3;
+
+  /* Primary action. Both references keep their primary button a dark,
+     elevated neutral with light text rather than inverting to a light pill —
+     sampled directly from the "Create Link" button (#1F1F1F fill). */
+  --color-primary: #232327;
+  --color-primary-hover: #2b2b30;
+  --color-primary-pressed: #34343a;
+
+  /* Brand accent: identical hue to the light theme. Both references use this
+     exact violet (#5A42E5) for their chart line and bars, so the brand colour
+     carries across themes unchanged — only its surroundings change. The step
+     ramp below is sampled directly from the reference's own ranked-bar chart. */
+  --color-accent: #5a42e5;
+  --color-accent-step-2: #6e59e8;
+  --color-accent-step-3: #8371eb;
+  --color-accent-step-4: #9889ef;
+  --color-accent-step-5: #c1b8f5;
+  --color-info: var(--color-accent);
+  --color-info-surface: #1d1836;
+  --color-focus-ring: var(--color-accent);
+
+  /* Operational status. success/warning stay well clear of any button-fill
+     duty, so they're tuned purely for legibility as text/icons on dark
+     surfaces. error doubles as the danger-button fill (same as light theme),
+     which pulls it toward a more saturated mid-red than ideal for small text;
+     noted as a known trade-off below. */
+  --color-success: #4ade80;
+  --color-success-surface: #15241b;
+  --color-success-solid: #22c55e;
+  --color-error: #ef4444;
+  --color-error-surface: #2c1618;
+  --color-error-hover: #dc2626;
+  --color-warning: #fbbf24;
+  --color-warning-surface: #2b2112;
+  --color-warning-solid: #f59e0b;
+
+  /* Misc */
+  --color-inverse-surface: var(--color-primary);
+  --color-inverse-text: #f5f5f5;
+  --color-toggle-on: #d8d8dc;
+  --color-toggle-off: #2a2a2d;
+  --color-toggle-knob: #ffffff;
+  --color-grid: #222225;
+  --color-cursor: #55555c;
+  --color-scrim: rgb(0 0 0 / 65%);
+}
+
+@layer base {
+  body {
+    background: var(--color-bg-subtle);
+    color: var(--color-text-label);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    line-height: var(--leading-body);
+    font-weight: var(--font-weight-regular);
+    letter-spacing: var(--tracking-normal);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    color: var(--color-text);
+    font-weight: var(--font-weight-medium);
+  }
+  b,
+  strong {
+    font-weight: var(--font-weight-semibold);
+  }
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+  ::placeholder {
+    color: var(--color-text-muted);
+    opacity: 1;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--color-primary);
+    width: var(--spacing-icon-lg);
+    height: var(--spacing-icon-lg);
+    flex-shrink: 0;
+  }
+  /* Icons: Phosphor-style outline, 1.4px stroke, round caps (lucide matches the geometry). */
+  svg.lucide,
+  .animated-icon svg {
+    stroke-width: 1.4;
+  }
+  details > summary {
+    list-style: none;
+  }
+  details > summary::-webkit-details-marker {
+    display: none;
+  }
+  /* Touch layouts: 16px input text avoids iOS zoom, 44px minimum targets. */
+  @media (pointer: coarse) {
+    input,
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
+}
+
+@layer components {
+  /* Buttons: 8px radius, 13/500, 14px icon with 8px gap. One primary per view or dialog. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: var(--spacing-control-md);
+    padding-inline: 12px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    font-size: var(--text-sm);
+    line-height: var(--leading-body);
+    font-weight: var(--font-weight-medium);
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color 0.12s,
+      border-color 0.12s;
+  }
+  .btn svg {
+    width: var(--spacing-icon);
+    height: var(--spacing-icon);
+    flex-shrink: 0;
+  }
+  .btn:disabled,
+  .btn[aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background: var(--color-primary);
+    color: var(--color-inverse-text);
+  }
+  .btn-primary:hover {
+    background: var(--color-primary-hover);
+  }
+  .btn-primary:active {
+    background: var(--color-primary-pressed);
+  }
+  .btn-primary:disabled {
+    background: var(--color-fill);
+    color: var(--color-text-disabled);
+  }
+  .btn-secondary {
+    background: var(--color-fill);
+    color: var(--color-text-label);
+  }
+  .btn-secondary:hover {
+    background: var(--color-fill-hover);
+  }
+  .btn-secondary:active {
+    background: var(--color-fill-pressed);
+  }
+  .btn-secondary:disabled {
+    color: var(--color-text-disabled);
+  }
+  .btn-outline {
+    background: var(--color-bg);
+    border-color: var(--color-border);
+    color: var(--color-text-label);
+  }
+  .btn-outline:hover {
+    background: var(--color-fill-hover);
+  }
+  .btn-outline:active {
+    background: var(--color-fill-pressed);
+  }
+  .btn-outline:disabled {
+    color: var(--color-text-disabled);
+    background: var(--color-bg-subtle);
+  }
+  .btn-ghost {
+    color: var(--color-text-label);
+  }
+  .btn-ghost:hover {
+    background: var(--color-fill);
+  }
+  .btn-ghost:active {
+    background: var(--color-fill-hover);
+  }
+  .btn-ghost:disabled {
+    color: var(--color-text-disabled);
+  }
+  .btn-danger {
+    background: var(--color-error);
+    color: var(--color-inverse-text);
+  }
+  .btn-danger:hover {
+    background: var(--color-error-hover);
+  }
+  .btn-danger:disabled {
+    background: var(--color-fill);
+    color: var(--color-text-disabled);
+  }
+  .btn-sm {
+    height: var(--spacing-control-sm);
+    padding-inline: 12px;
+  }
+  .btn-xs {
+    height: var(--spacing-control-xs);
+    padding-inline: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-caption);
+  }
+  .btn-icon {
+    width: var(--spacing-control-md);
+    padding-inline: 0;
+  }
+  .btn-icon.btn-sm {
+    width: var(--spacing-control-sm);
+  }
+  @media (pointer: coarse) {
+    .btn {
+      min-height: 44px;
+    }
+    .btn-icon {
+      min-width: 44px;
+    }
+  }
+
+  /* Fields: 44px, radius 12, #F0F0F0 fill, hairline border. Focus = white fill + accent border + 2px ring. */
+  .field {
+    display: block;
+    width: 100%;
+    height: var(--spacing-field);
+    padding-inline: 16px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-xl);
+    background-color: var(--color-fill);
+    color: var(--color-text-label);
+    font-size: var(--text-sm);
+    line-height: var(--leading-body);
+    transition:
+      border-color 0.12s,
+      background-color 0.12s;
+  }
+  .field:hover:not(:disabled):not(:focus-visible) {
+    border-color: var(--color-border-strong);
+  }
+  .field:focus-visible {
+    outline: none;
+    background-color: var(--color-bg);
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 2px var(--color-accent);
+  }
+  .field:disabled,
+  .field[readonly] {
+    background-color: var(--color-bg-subtle);
+    color: var(--color-text-disabled);
+    cursor: not-allowed;
+  }
+  .field[readonly]:not(:disabled) {
+    color: var(--color-text-secondary);
+    cursor: default;
+  }
+  .field[aria-invalid="true"] {
+    border-color: var(--color-error);
+  }
+  textarea.field {
+    height: auto;
+    padding-block: 12px;
+    resize: vertical;
+  }
+  select.field,
+  select.field-sm,
+  .select-quiet {
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6' fill='none'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23716e74' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 36px;
+  }
+  /* Compact controls (toolbar filters, table-cell inputs): 32px, radius 8. */
+  .field-sm {
+    height: var(--spacing-control-md);
+    border-radius: var(--radius-md);
+    padding-inline: 12px;
+  }
+  select.field-sm,
+  .select-quiet {
+    background-position: right 10px center;
+    padding-right: 30px;
+  }
+  .select-quiet {
+    height: var(--spacing-control-md);
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    background-color: transparent;
+    padding-left: 8px;
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
+  }
+  .select-quiet:hover {
+    background-color: var(--color-fill);
+  }
+  @media (pointer: coarse) {
+    .field-sm,
+    .select-quiet {
+      min-height: 44px;
+    }
+  }
+
+  .field-label {
+    display: block;
+    font-size: var(--text-sm);
+    line-height: var(--leading-body);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text-label);
+  }
+  .field-hint {
+    display: block;
+    margin-top: 6px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-caption);
+    font-weight: var(--font-weight-regular);
+    color: var(--color-text-muted);
+  }
+
+  /* Empty-state illustrations: flat shapes coloured purely from theme tokens, so they follow light/dark. */
+  .ill-back { fill: var(--color-fill-pressed); }
+  .ill-front { fill: var(--color-fill); }
+  .ill-paper { fill: var(--color-bg); }
+  .ill-dot { fill: var(--color-border-strong); }
+  .ill-shadow { fill: var(--color-fill-hover); }
+  .ill-stroke { fill: none; stroke: var(--color-border-strong); stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Surfaces: 20px radius, hairline border, no shadow. */
+  .card {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-3xl);
+    background: var(--color-bg);
+  }
+
+  /* Badges: 11/600, radius 6, padding 3x6. */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    padding: 3px 6px;
+    border-radius: var(--radius-sm);
+    font-size: var(--text-xs);
+    line-height: var(--leading-caption);
+    font-weight: var(--font-weight-medium);
+    white-space: nowrap;
+  }
+
+  /* Sidebar count badges: small tinted pill, tone from the app's own semantic tokens. */
+  .nav-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    min-width: 20px;
+    height: 18px;
+    padding-inline: 6px;
+    border-radius: 6px;
+    font-size: var(--text-xxs);
+    line-height: 1;
+    font-weight: var(--font-weight-medium);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    box-shadow: inset 0 0 0 1px
+      color-mix(in srgb, currentColor 16%, transparent);
+  }
+  .nav-count-brand {
+    background: var(--color-info-surface);
+    color: var(--color-accent);
+  }
+  .nav-count-warning {
+    background: var(--color-warning-surface);
+    color: var(--color-warning);
+  }
+  .nav-count-danger {
+    background: var(--color-error-surface);
+    color: var(--color-error);
+  }
+  /* #5A42E5 text is too dim on the dark tint; use the lighter step of the same ramp. */
+  :root[data-theme="dark"] .nav-count-brand {
+    color: var(--color-accent-step-4);
+  }
+  /* Icon-only rail: the badge becomes a compact marker on the icon's corner. */
+  @media (min-width: 48rem) and (max-width: 63.999rem) {
+    .nav-count {
+      position: absolute;
+      top: 0;
+      right: 2px;
+      min-width: 16px;
+      height: 15px;
+      padding-inline: 4px;
+      font-size: 9px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

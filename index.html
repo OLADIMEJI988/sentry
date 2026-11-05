@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="description" content="Sentry: predictive maintenance intelligence. Monitor equipment, review evidence, and investigate deviations before they become failures." />
+    <meta name="application-name" content="Sentry" />
+    <meta name="apple-mobile-web-app-title" content="Sentry" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Sentry — Predictive Maintenance Intelligence</title>
+    <script>
+      // Applies the saved theme before paint so there's no light-then-dark flash.
+      // Keep this in sync by hand with applyTheme() in src/app/theme.tsx.
+      (function () {
+        try {
+          var pref = localStorage.getItem('sentinel.theme');
+          var mq = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+          var dark = pref === 'dark' || (pref !== 'light' && !!mq && mq.matches);
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

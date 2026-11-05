@@ -1,0 +1,352 @@
+import { Suspense, useEffect, useId, useState } from "react";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { motion } from "framer-motion";
+import AnimatedIcon from "../components/AnimatedIcon";
+import {
+  BellIcon,
+  ClipboardListIcon,
+  GaugeIcon,
+  LayersIcon,
+  MenuIcon,
+  MonitorIcon,
+  MoonIcon,
+  RadarIcon,
+  SettingsIcon,
+  SunIcon,
+  WrenchIcon,
+} from "../components/animatedIcons";
+import type { AnimatedIconComponent } from "../components/AnimatedIcon";
+import Drawer from "../components/Drawer";
+import ErrorBoundary from "../components/ErrorBoundary";
+import GlobalSearch from "../components/GlobalSearch";
+import OrgSearch from "../components/OrgSearch";
+import OrgMark from "../components/OrgMark";
+import Select from "../components/Select";
+import SlidingThumb from "../components/SlidingThumb";
+import { Alert, Badge, btn, LoadingState } from "../components/ui";
+import { alerts } from "../data/alerts";
+import { deriveAlerts, useWorkspace } from "../app/workspace";
+import { useTheme, type ThemePref } from "../app/theme";
+import { useNavCounts } from "../app/navCounts";
+const demoNav = [
+  { to: "/", label: "Overview", icon: GaugeIcon },
+  { to: "/assets", label: "Assets", icon: LayersIcon },
+  { to: "/investigations", label: "Investigations", icon: RadarIcon },
+  { to: "/alerts", label: "Alerts", icon: BellIcon },
+  { to: "/maintenance", label: "Maintenance", icon: WrenchIcon },
+];
+const orgNav = [
+  { to: "/", label: "Overview", icon: GaugeIcon },
+  { to: "/assets", label: "Assets", icon: LayersIcon },
+  { to: "/readings", label: "Readings", icon: ClipboardListIcon },
+  { to: "/investigations", label: "Investigations", icon: RadarIcon },
+  { to: "/alerts", label: "Alerts", icon: BellIcon },
+  { to: "/maintenance", label: "Maintenance", icon: WrenchIcon },
+  { to: "/settings", label: "Settings", icon: SettingsIcon },
+];
+const themeOptions: {
+  v: ThemePref;
+  label: string;
+  icon: AnimatedIconComponent;
+}[] = [
+  { v: "light", label: "Light theme", icon: SunIcon },
+  { v: "dark", label: "Dark theme", icon: MoonIcon },
+  { v: "system", label: "Match system", icon: MonitorIcon },
+];
+export default function AppShell() {
+  const loc = useLocation(),
+    ws = useWorkspace(),
+    demo = ws.mode === "demo",
+    [notif, setNotif] = useState(false),
+    [navOpen, setNavOpen] = useState(false),
+    { pref, resolved, setPref } = useTheme(),
+    themeThumb = useId(),
+    counts = useNavCounts();
+  // Below the tablet breakpoint the sidebar is an off-canvas drawer: close it on navigation and on Escape.
+  useEffect(() => setNavOpen(false), [loc.pathname]);
+  useEffect(() => {
+    if (!navOpen) return;
+    const k = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setNavOpen(false);
+    };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [navOpen]);
+  const orgName = demo
+    ? "Northfield Energy Complex"
+    : (ws.org?.name ?? "Set up your workspace");
+  const nav = demo ? demoNav : orgNav;
+  const notices = demo
+    ? alerts
+        .filter((a) => a.state !== "Resolved")
+        .map((a) => ({
+          id: a.id,
+          to: `/assets/${a.assetId}`,
+          title: a.title,
+          meta: `${a.assetId} · ${a.detected}`,
+          detail: a.detail,
+        }))
+    : deriveAlerts(ws)
+        .filter((x) => x.state === "Active")
+        .map((x) => ({
+          id: x.id,
+          to:
+            x.kind === "reading"
+              ? `/readings/${x.assetId}`
+              : `/assets/${x.assetId}`,
+          title: `${x.assetId} · ${x.title}`,
+          meta: x.state,
+          detail: x.detail,
+        }));
+  return (
+    <div className="min-h-screen bg-bg-subtle md:grid md:grid-cols-[3.5rem_1fr] lg:grid-cols-[var(--container-sidebar)_1fr]">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-inverse-text"
+      >
+        Skip to content
+      </a>
+      {navOpen && (
+        <div
+          aria-hidden
+          className="fixed inset-0 z-30 bg-scrim md:hidden"
+          onClick={() => setNavOpen(false)}
+        />
+      )}
+      <aside
+        id="sidebar"
+        className={`fixed inset-y-0 left-0 z-40 flex w-(--container-sidebar) flex-col border-r border-border bg-bg-subtle transition-transform duration-200 md:sticky md:top-0 md:z-auto md:h-screen md:w-auto md:translate-x-0 md:self-start md:border-r-0 ${navOpen ? "translate-x-0" : "-translate-x-full max-md:invisible"}`}
+      >
+        <div className="relative flex h-[57px] shrink-0 items-center gap-2.5 px-4 after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-border md:max-lg:justify-center md:max-lg:px-0 md:max-lg:after:inset-x-2">
+          <span className="grid size-[30px] shrink-0 place-items-center rounded-md bg-fill">
+            <img
+              src={resolved === "dark" ? "/logo_light.png" : "/logo_dark.png"}
+              alt="Sentry"
+              className="size-5 object-contain"
+            />
+          </span>
+          <div className="min-w-0 md:max-lg:hidden">
+            <div className="text-md font-medium leading-none text-text">
+              Sentry
+            </div>
+            <div className="mt-1 text-xs text-text-muted">
+              Predictive maintenance
+            </div>
+          </div>
+        </div>
+        <nav
+          aria-label="Primary"
+          className="flex-1 space-y-1.5 overflow-y-auto p-3 md:max-lg:px-2"
+        >
+          {nav.map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === "/"}
+              title={label}
+              aria-description={counts?.[to as keyof typeof counts]?.label}
+              className={({ isActive }) =>
+                `group relative flex h-nav-item items-center gap-2.5 rounded-lg px-1 text-sm transition-colors focus-visible:outline-offset-[-2px] md:max-lg:justify-center ${isActive ? "bg-fill font-semibold text-text" : "font-medium text-text-muted hover:bg-fill/55 hover:text-text"}`
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <span
+                    className={`grid size-6 shrink-0 place-items-center rounded-[7px] ${isActive ? "bg-bg" : ""}`}
+                  >
+                    <AnimatedIcon
+                      icon={Icon}
+                      className={`size-icon ${isActive ? "text-text" : "text-icon group-hover:text-text"}`}
+                    />
+                  </span>
+                  <span className="md:max-lg:hidden">{label}</span>
+                  {counts?.[to as keyof typeof counts]?.value > 0 && (
+                    <span
+                      className={`nav-count nav-count-${counts[to as keyof typeof counts]!.tone} ml-1`}
+                      aria-hidden
+                    >
+                      {counts[
+                        to as keyof typeof counts
+                      ]!.value.toLocaleString()}
+                    </span>
+                  )}
+                </>
+              )}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="space-y-3 border-t border-border p-3 text-xs md:max-lg:hidden">
+          <div
+            role="radiogroup"
+            aria-label="Theme"
+            className="flex gap-0.5 rounded-md bg-fill p-0.5"
+          >
+            {themeOptions.map(({ v, label, icon: Icon }) => (
+              <button
+                key={v}
+                role="radio"
+                aria-checked={pref === v}
+                title={label}
+                onClick={() => setPref(v)}
+                className={`relative flex h-control-xs flex-1 items-center justify-center rounded-sm transition-colors ${pref === v ? "text-text" : "text-text-secondary hover:text-text"}`}
+              >
+                {pref === v && (
+                  <SlidingThumb
+                    layoutId={themeThumb}
+                    className="rounded-sm bg-bg shadow-popover"
+                  />
+                )}
+                <AnimatedIcon icon={Icon} className="relative size-icon-sm" />
+                <span className="sr-only">{label}</span>
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-2.5">
+            <span
+              aria-hidden
+              className="grid size-avatar shrink-0 place-items-center rounded-full bg-fill text-text"
+            >
+              <OrgMark name={orgName} className="size-4" />
+            </span>
+            <div className="min-w-0">
+              <div className="text-text-muted">
+                {demo ? "Demo workspace" : "Organization"}
+              </div>
+              <div className="truncate text-sm font-medium text-text">
+                {orgName}
+              </div>
+            </div>
+          </div>
+          {demo && (
+            <button
+              onClick={ws.exitDemo}
+              className={`${btn("outline", "sm")} w-full`}
+            >
+              Exit demo
+            </button>
+          )}
+          {!ws.user && !demo && (
+            <div className="text-text-secondary">
+              Local mode · data stays in this browser.{" "}
+              <Link
+                to="/login"
+                className="underline underline-offset-2 hover:text-text"
+              >
+                Sign in
+              </Link>
+            </div>
+          )}
+        </div>
+      </aside>
+      <div className="min-w-0">
+        <div className="min-h-screen overflow-clip bg-bg md:rounded-tl-3xl md:border-l md:border-t md:border-border">
+          <div className="sticky top-0 z-10 flex min-h-[57px] flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-bg px-5 py-2">
+            <button
+              aria-label="Open navigation"
+              aria-expanded={navOpen}
+              aria-controls="sidebar"
+              onClick={() => setNavOpen(true)}
+              className={`${btn("ghost", "md", true)} -ml-2 md:hidden`}
+            >
+              <AnimatedIcon icon={MenuIcon} />
+            </button>
+            <div
+              className={`flex min-w-0 items-center gap-2 text-md text-text max-sm:flex-1 ${demo ? "font-medium" : "font-semibold"}`}
+            >
+              {!demo && ws.org ? (
+                <Select
+                  aria-label="Organization"
+                  variant="quiet"
+                  value={ws.org.id}
+                  onChange={(v) =>
+                    v === "__new" ? ws.newOrg() : ws.switchOrg(v)
+                  }
+                  options={[
+                    { value: ws.org.id, label: ws.org.name },
+                    ...ws.orgs.map((o) => ({ value: o.id, label: o.name })),
+                    { value: "__new", label: "+ New organization" },
+                  ]}
+                  className="max-w-[240px] !text-md !font-semibold !text-text sm:max-w-xs"
+                />
+              ) : (
+                <span className="truncate">{orgName}</span>
+              )}
+              {demo && <Badge tone="info">Demo data</Badge>}
+            </div>
+            {demo ? <GlobalSearch /> : ws.org ? <OrgSearch /> : null}
+            <button
+              aria-label="Notifications"
+              onClick={() => setNotif(true)}
+              className={`${btn("ghost", "md", true)} relative ${demo || ws.org ? "max-sm:ml-auto" : "ml-auto"}`}
+            >
+              <AnimatedIcon icon={BellIcon} />
+              {notices.length > 0 && (
+                <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-error ring-2 ring-bg" />
+              )}
+            </button>
+            <Drawer
+              open={notif}
+              title="Notifications"
+              onClose={() => setNotif(false)}
+            >
+              {notices.length ? (
+                <ul className="divide-y divide-border">
+                  {notices.map((n) => (
+                    <li key={n.id}>
+                      <Link
+                        to={n.to}
+                        onClick={() => setNotif(false)}
+                        className="block px-5 py-3 hover:bg-bg-subtle focus-visible:outline-offset-[-2px]"
+                      >
+                        <div className="text-xs text-text-muted">{n.meta}</div>
+                        <div className="text-sm font-medium text-text">
+                          {n.title}
+                        </div>
+                        <div className="text-sm text-text-secondary">
+                          {n.detail}
+                        </div>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="p-5 text-sm text-text-secondary">
+                  Nothing needs your attention right now.
+                </p>
+              )}
+            </Drawer>
+          </div>
+          {/* Enter-only transition: an exit animation keeps the old wrapper alive, and its <Outlet /> would render a second copy of the new page whose state is then discarded. */}
+          <motion.main
+            id="main"
+            tabIndex={-1}
+            key={loc.pathname}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.15 }}
+            className="mx-auto w-full max-w-(--container-content) p-5 outline-none"
+          >
+            {ws.apiError && (
+              <Alert tone="error" role="alert" className="mb-4">
+                <div className="flex items-center justify-between gap-3">
+                  <span>{ws.apiError}</span>
+                  <button
+                    onClick={ws.clearError}
+                    className={btn("ghost", "xs")}
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              </Alert>
+            )}
+            <ErrorBoundary key={loc.pathname}>
+              <Suspense fallback={<LoadingState />}>
+                <Outlet />
+              </Suspense>
+            </ErrorBoundary>
+          </motion.main>
+        </div>
+      </div>
+    </div>
+  );
+}

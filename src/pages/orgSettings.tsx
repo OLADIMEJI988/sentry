@@ -1,0 +1,57 @@
+import { useId, useState } from 'react'
+import AnimatedIcon from '../components/AnimatedIcon'
+import { MonitorIcon, MoonIcon, SunIcon } from '../components/animatedIcons'
+import type { AnimatedIconComponent } from '../components/AnimatedIcon'
+import { useTheme, type ThemePref } from '../app/theme'
+import { Link, useNavigate } from 'react-router-dom'
+import { Alert, Badge, btn, Card, compactCls, inputCls, labelCls, PageHeader, rowHover, segCls, segTrackCls, tabCls, tabListCls, tdCls, thCls, Mono } from '../components/ui'
+import Select, { toOptions } from '../components/Select'
+import SlidingThumb from '../components/SlidingThumb'
+import Modal, { ModalFooter } from '../components/Modal'
+import { useWorkspace } from '../app/workspace'
+import { INDUSTRIES } from '../data/equipment'
+import { isValidTimeZone, TIMEZONES } from '../utils/time'
+import { ROLES, type Organization } from '../types'
+const inp = inputCls, lab = `block ${labelCls}`
+const themeOptions: { v: ThemePref; label: string; detail: string; icon: AnimatedIconComponent }[] = [
+  { v: 'light', label: 'Light', detail: 'Always use the light theme', icon: SunIcon },
+  { v: 'dark', label: 'Dark', detail: 'Always use the dark theme', icon: MoonIcon },
+  { v: 'system', label: 'System', detail: 'Match your device setting', icon: MonitorIcon },
+]
+export function OrgSettings() {
+  const themeThumb = useId(), ws = useWorkspace(), nav = useNavigate(), { pref, setPref } = useTheme()
+  const [f, setF] = useState<Organization | null>(ws.org), [saved, setSaved] = useState(false), [u, setU] = useState({ name: '', role: 'Technician' }), [confirm, setConfirm] = useState(false), [tzErr, setTzErr] = useState(false)
+  if (!f || !ws.org) return <><PageHeader title="Settings" /><p className="text-sm text-text-secondary">Create your organization first. <Link className="underline underline-offset-2" to="/">Go to setup</Link></p></>
+  const set = (k: keyof Organization) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => { setSaved(false); setF({ ...f, [k]: e.target.value }) }
+  return (<><PageHeader title="Settings" meta={<span>Organization, team and data</span>} />
+    <div className="grid max-w-2xl gap-4">
+      <section className="card p-5"><h2 className="text-md font-medium">Appearance</h2><p className="mb-3 text-xs text-text-muted">Choose how Sentry looks on this device. This preference is stored in your browser, not synced to your account.</p>
+        <div role="radiogroup" aria-label="Theme" className={`${segTrackCls} w-full sm:w-auto`}>
+          {themeOptions.map(({ v, label, detail, icon: Icon }) => (
+            <button key={v} type="button" role="radio" aria-checked={pref === v} title={detail} onClick={() => setPref(v)} className={`${segCls(pref === v)} relative flex flex-1 items-center justify-center gap-1.5 !border-transparent !bg-transparent sm:flex-initial`}>
+              {pref === v && <SlidingThumb layoutId={themeThumb} className="rounded-sm border border-border bg-bg" />}
+              <AnimatedIcon icon={Icon} className="relative size-icon-sm" /><span className="relative">{label}</span>
+            </button>))}
+        </div></section>
+      <form onSubmit={e => { e.preventDefault(); if (!isValidTimeZone(f.timezone)) { setSaved(false); return setTzErr(true) } setTzErr(false); ws.updateOrg(f); setSaved(true) }} className="space-y-3 card p-5"><h2 className="text-md font-medium">Organization</h2>
+        <label className={lab}>Organization name<input required value={f.name} onChange={set('name')} className={inp} /></label>
+        <label className={lab}>Industry<Select value={f.industry} onChange={v => { setSaved(false); setF({ ...f, industry: v }) }} options={toOptions(INDUSTRIES)} className="mt-2 w-full" /></label>
+        <label className={lab}>Facility / location<input value={f.location} onChange={set('location')} className={inp} /></label>
+        <label className={lab}>Timezone<input list="tz-list" value={f.timezone} onChange={set('timezone')} className={inp} /></label>
+        <datalist id="tz-list">{TIMEZONES.map(z => <option key={z} value={z} />)}</datalist>{tzErr && <p role="alert" className="text-xs text-error">Unknown timezone. Pick one from the list, for example America/New_York.</p>}
+        <label className={lab}>Default reading time<input type="time" value={f.readingTime ?? ''} onChange={set('readingTime')} className={inp} /><span className="mt-1 block">Scheduled readings are set for this time of day. Leave blank to keep the time of the last reading.</span></label>
+        <div className="flex items-center gap-3"><button className={btn('primary')}>Save changes</button>{saved && <span role="status" className="text-xs text-success">Saved</span>}</div></form>
+      <section className="card p-5"><h2 className="text-md font-medium">Team</h2><p className="mb-2 text-xs text-text-muted">Roles are recorded now; permissions will apply once accounts are connected to a backend.</p>
+        <ul className="mb-3 divide-y divide-border text-sm">{ws.users.map(x => <li key={x.id} className="flex justify-between py-1.5"><span>{x.name}</span><span className="text-xs text-text-muted">{x.role}</span></li>)}{!ws.users.length && <li className="py-1.5 text-xs text-text-muted">No team members yet.</li>}</ul>
+        <form onSubmit={e => { e.preventDefault(); if (u.name.trim()) { ws.addUser(u.name.trim(), u.role); setU({ ...u, name: '' }) } }} className="flex flex-wrap items-end gap-2">
+          <label className={lab}>{ws.remote ? 'Member email' : 'Member name'}<input value={u.name} onChange={e => setU({ ...u, name: e.target.value })} className={inp} /></label>
+          <label className={lab}>Role<Select value={u.role} onChange={v => setU({ ...u, role: v })} options={toOptions(ROLES)} className="mt-2 w-full" /></label>
+          <button className={btn('outline')}>Add member</button></form></section>
+      {ws.user && <section className="rounded-3xl border border-error/30 p-5"><h2 className="text-md font-medium">Logout</h2><p className="mb-2 text-xs text-text-muted">Securely sign out of your account on this device.</p>
+        <button onClick={() => setConfirm(true)} className={`${btn('outline')} !text-error`}>Logout</button></section>}
+    </div>
+    <Modal open={confirm} title="Confirm Logout" onClose={() => setConfirm(false)}>
+      <p className="text-sm text-text-secondary">Are you sure you want to log out of your Sanctuary account? You will need to sign in again to access your workspace.</p>
+      <ModalFooter><button onClick={() => setConfirm(false)} className={btn('outline')}>Cancel</button><button onClick={() => { setConfirm(false); ws.logout(); nav('/login') }} className={btn('danger')}>Logout</button></ModalFooter>
+    </Modal></>)
+}

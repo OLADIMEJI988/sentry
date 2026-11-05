@@ -1,0 +1,70 @@
+import crypto from 'node:crypto'
+import express, { type NextFunction, type Request, type Response } from 'express'
+import { hashPassword, signToken, verifyPassword, verifyToken } from './auth'
+import * as svc from './service'
+import { HttpError, can, type Cap } from './service'
+import type { OrgData, Persistence } from './store'
+type Ctx = { d: OrgData; userId: string; userName: string; role: string; req: Request }
+export function createApp(store: Persistence) {
+  const app = express(), secret = process.env.SENTINEL_SECRET ?? store.db.secret
+  app.use(express.json({ limit: '5mb' }))
+  const wrap = (fn: (req: Request, res: Response) => unknown) => (req: Request, res: Response, next: NextFunction) => { Promise.resolve(fn(req, res)).then(out => { if (out !== undefined) res.json(out) }).catch(next) }
+  const auth = (req: Request, res: Response, next: NextFunction) => {
+    const h = req.headers.authorization ?? '', p = verifyToken(h.startsWith('Bearer ') ? h.slice(7) : '', secret)
+    if (!p || !store.db.users.some(u => u.id === p.sub)) return next(new HttpError(401, 'Sign in required'))
+    res.locals.userId = p.sub; next()
+  }
+  const body = (req: Request) => (req.body ?? {}) as Record<string, unknown>
+  const session = (userId: string) => ({ user: pub(userId), memberships: Object.values(store.db.orgs).flatMap(o => { const m = o.members.find(x => x.userId === userId); return m ? [{ orgId: o.org.id, orgName: o.org.name, role: m.role }] : [] }) })
+  const pub = (id: string) => { const u = store.db.users.find(x => x.id === id)!; return { id: u.id, name: u.name, email: u.email } }
+
+  app.get('/api/health', (_q, r) => { r.json({ ok: true }) })
+  app.post('/api/auth/register', wrap(async req => {
+    const b = body(req), email = String(b.email ?? '').trim().toLowerCase(), name = String(b.name ?? '').trim(), pw = String(b.password ?? '')
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, 'Enter a valid email address')
+    if (email.length > 255) throw new HttpError(400, 'Email is too long'); if (!name || name.length > 200) throw new HttpError(400, 'Name is required (200 characters at most)'); if (pw.length < 8) throw new HttpError(400, 'Password must be at least 8 characters')
+    if (store.db.users.some(u => u.email === email)) throw new HttpError(409, 'An account with that email already exists')
+    const id = crypto.randomUUID(); store.db.users.push({ id, email, name, ...hashPassword(pw), createdAt: Date.now() }); await store.save()
+    return { token: signToken(id, secret), ...session(id) }
+  }))
+  app.post('/api/auth/login', wrap(req => {
+    const b = body(req), u = store.db.users.find(x => x.email === String(b.email ?? '').trim().toLowerCase())
+    if (!u || !verifyPassword(String(b.password ?? ''), u.salt, u.hash)) throw new HttpError(401, 'Incorrect email or password')
+    return { token: signToken(u.id, secret), ...session(u.id) }
+  }))
+  app.get('/api/me', auth, wrap((_q, res) => session(res.locals.userId)))
+  app.post('/api/orgs', auth, wrap(async (req, res) => { const d = svc.createOrg(store.db, res.locals.userId, body(req)); await store.save(); return { orgId: d.org.id, orgName: d.org.name, workspace: svc.snapshot(store.db, d) } }))
+
+  // Every org route resolves the organization from the caller's own memberships: non-members get 404, and wrong roles get 403.
+  const org = (method: 'get' | 'post' | 'patch' | 'delete', path: string, cap: Cap, fn: (c: Ctx) => unknown) =>
+    app[method](`/api/orgs/:orgId${path}`, auth, wrap(async (req, res) => {
+      const d = store.db.orgs[String(req.params.orgId)], m = d?.members.find(x => x.userId === res.locals.userId)
+      if (!d || !m) throw new HttpError(404, 'Organization not found')
+      if (!can(cap, m.role)) throw new HttpError(403, `Your role (${m.role}) cannot do this`)
+      const out = (await fn({ d, userId: res.locals.userId, userName: pub(res.locals.userId).name, role: m.role, req })) ?? {}
+      if (method !== 'get') await store.save()
+      return { workspace: svc.snapshot(store.db, store.db.orgs[d.org.id] ?? d), ...(out as object) }
+    }))
+  org('get', '', 'read', () => ({}))
+  org('patch', '', 'org', ({ d, req }) => { svc.patchOrg(d, body(req)) })
+  org('delete', '', 'org', ({ d, role }) => { if (role !== 'Owner') throw new HttpError(403, 'Only the Owner can delete the organization'); delete store.db.orgs[d.org.id] })
+  org('post', '/members', 'org', ({ d, req }) => { svc.addMember(store.db, d, body(req)) })
+  org('post', '/assets', 'assets', ({ d, req }) => ({ asset: svc.addAsset(d, body(req)) }))
+  org('post', '/assets/bulk', 'assets', ({ d, req }) => svc.addAssets(d, body(req).assets))
+  org('patch', '/assets/:id', 'assets', ({ d, req }) => svc.patchAsset(d, String(req.params.id), body(req)))
+  org('post', '/readings', 'records', ({ d, req }) => svc.submitReading(d, body(req)))
+  org('post', '/readings/import', 'records', ({ d, req }) => svc.importReadings(d, body(req).readings))
+  org('post', '/investigations', 'investigate', ({ d, req }) => ({ investigation: svc.openInvestigation(d, body(req)) }))
+  org('patch', '/investigations/:id', 'investigate', ({ d, req }) => { svc.setInvStatus(d, String(req.params.id), body(req)) })
+  org('post', '/investigations/:id/notes', 'investigate', ({ d, req, userName }) => { svc.addNote(d, String(req.params.id), userName, body(req)) })
+  org('post', '/maintenance', 'investigate', ({ d, req }) => { svc.addMaintenance(d, body(req)) })
+  org('patch', '/maintenance/:id', 'records', ({ d, req }) => { svc.setMaintStatus(d, String(req.params.id), body(req)) })
+
+  app.use((_q, _r, next) => next(new HttpError(404, 'Not found')))
+  app.use((err: Error, _q: Request, res: Response, _n: NextFunction) => {
+    if (err instanceof HttpError) return void res.status(err.status).json({ error: err.message })
+    if ((err as { type?: string }).type === 'entity.parse.failed') return void res.status(400).json({ error: 'Request body is not valid JSON' })
+    console.error(err); res.status(500).json({ error: 'Something went wrong on the server' })
+  })
+  return app
+}
