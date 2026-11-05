@@ -1,83 +1,200 @@
 # SENTRY — Predictive Maintenance Intelligence Platform
 
-A frontend prototype for reliability engineers: see what changed, how unusual it is, the supporting evidence, and where to record the investigation. All data is local mock data for a fictional facility (Northfield Energy Complex).
+A full-stack web application for reliability engineers: see what changed, how unusual it is, the supporting evidence, and where to record the investigation.
 
-## Run
+Sentry has two halves:
+
+- **Web app** (React + Vite): organization workspaces, asset and reading management, analysis, alerts, investigations and maintenance.
+- **API** (Express + TypeScript, `server/`): accounts, sign-in, multi-organization tenancy, role-based permissions, server-side analysis and scheduling, and persistent storage in a JSON file or MySQL / MariaDB.
+
+You can use Sentry three ways:
+
+| Mode | How | Where data lives |
+|---|---|---|
+| **Signed in** (recommended) | Create an account or sign in at `/login` | On the server. The server is the source of truth and enforces roles |
+| **Local mode** | Use the app without an account | In your browser only (`localStorage`). Needs no backend |
+| **Demo workspace** | "Explore the demo workspace" on the first screen | Generated in the browser: the fictional Northfield Energy Complex, 1,248 assets |
+
+## Tech stack
+
+- **Frontend:** React 19, React Router 7, TypeScript, Vite 7, Tailwind CSS 4, Recharts, Framer Motion
+- **Backend:** Node.js, Express 5, TypeScript (run with `tsx`), `mysql2`
+- **Storage:** JSON file (default) or MySQL / MariaDB
+- **Tests:** Vitest and Testing Library
+
+## Getting started
+
+Requirements: Node.js and npm. MySQL or MariaDB (for example XAMPP) is optional.
+
 ```bash
 npm install
-npm run dev:all  # API (port 3001) + web app together; open the URL Vite prints
-# or in two terminals: npm run server   and   npm run dev
-npm run dev      # web app only (local mode, no account)
-npm run build    # type-check + production build
-npm test         # route, interaction and telemetry tests
+cp .env.example .env     # then edit it, see "Configuration" below
+npm run dev:all          # API (port 3001) + web app together; open the URL Vite prints
 ```
 
-## Routes
+`.env.example` ships set for MySQL (`STORE=mysql`). If you do not want MySQL yet, delete the `STORE=mysql` line from your `.env` (or delete `.env`) and the API will store data in a JSON file instead. See [Storing data in MySQL / MariaDB](#storing-data-in-mysql--mariadb-phpmyadmin) to set up the database.
+
+| Command | What it does |
+|---|---|
+| `npm run dev:all` | API (watch mode) and web app together |
+| `npm run server` | API once, on port 3001 |
+| `npm run dev:server` | API in watch mode (restarts when server files change) |
+| `npm run dev` | Web app only. Runs in local mode unless the API is also running |
+| `npm run build` | Type-check and production build of the web app |
+| `npm run preview` | Serve the production build locally |
+| `npm test` | Frontend and API tests (no database needed) |
+
+In development, Vite proxies `/api` to `http://localhost:3001`, so the web app and API work together without extra setup. If the API is not reachable, sign-in shows "Cannot reach the Sentry server. Check that it is running (`npm run server`)."
+
+## Configuration
+
+The API reads `.env` from the project root at startup. Real environment variables win over the file. `.env` is git-ignored; only `.env.example` is committed.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `PORT` | `3001` | API port |
+| `STORE` | JSON file | Set to `mysql` to store data in MySQL / MariaDB |
+| `DB_FILE` | `server/data/db.json` | JSON store location (when `STORE` is not `mysql`) |
+| `MYSQL_HOST` | `127.0.0.1` | MySQL host |
+| `MYSQL_PORT` | `3306` (`.env.example` sets `3307`) | MySQL port |
+| `MYSQL_USER` | `root` | MySQL user |
+| `MYSQL_PASSWORD` | empty | MySQL password |
+| `MYSQL_DATABASE` | `sentinel` | MySQL database name |
+| `SENTINEL_SECRET` | generated | Secret used to sign login tokens. **Set a long random value in any real deployment** |
+| `VITE_API_URL` | empty (same origin, via the Vite proxy) | Web app → API base URL when they are not served together |
+
+If `SENTINEL_SECRET` is not set, the JSON store generates one and keeps it in its data file. With MySQL a new random one is generated on every start, so everyone is signed out whenever the API restarts. Set it explicitly for stable sessions.
+
+## Project structure
+
+```
+src/
+  api/          API client (token handling, error mapping)
+  app/          router, workspace state (local + server), insights, theme, investigation store
+  analysis/     analyzeAsset() rules and the insights layer
+  components/   UI primitives, charts, search, modals, empty-state illustrations
+  data/         demo workspace data and equipment-type templates
+  hooks/ layouts/ pages/ types/ utils/
+server/
+  index.ts      entry point: loads .env, picks storage, starts the API
+  app.ts        Express routes and the authenticated org-route wrapper
+  auth.ts       password hashing and signed tokens
+  service.ts    domain logic and validation (analysis and scheduling run here)
+  store.ts      JSON-file storage      mysqlStore.ts   MySQL storage
+  env.ts        minimal .env loader
+database/
+  sentinel_schema.sql   MySQL / MariaDB schema
+public/                 favicon and logos
+```
+
+## Web app routes
+
+Organization workspace (signed in or local mode):
+`/` Overview · `/assets` Assets · `/assets/new` Add asset · `/assets/:id` Asset detail · `/readings` Reading schedule · `/readings/:id` Enter readings · `/investigations` · `/investigations/:id` · `/alerts` · `/maintenance` · `/settings` · `/login`
+
+Demo workspace:
 `/` Overview · `/assets` Explorer · `/assets/:id` Detail + telemetry · `/investigations` · `/investigations/:id` Workspace · `/alerts` · `/maintenance`
 
-## Structure
-- `src/data` typed mock domain data (assets, telemetry generator, maintenance, alerts, work orders)
-- `src/app` router and the investigation store (persisted to localStorage)
-- `src/components` UI primitives and the telemetry chart · `src/pages` page composition
-- `src/types` shared domain types
-
-## Notes
-- Telemetry is generated deterministically; P-204 vibration moves from stable to deviation to anomaly (+47%), M-031 temperature rises, M-042 has gaps.
-- Wording separates observed evidence from interpretation ("investigation recommended", "warrants inspection").
-- Review order is `priorityScore()` in `src/data/assets.ts`.
-
-## Fleet and demo scenarios
-- Facility totals are counted from `assets` in `src/data/assets.ts`: 10 named scenario assets plus a deterministic generated fleet (1,248 total: 1,187 normal / 43 investigate / 18 critical). Generated assets are flagged `background` and are excluded from the Overview attention list and system view.
-- Telemetry for non-normal fleet assets drifts on their primary signal by the change in their summary, so charts agree with status.
-- `T-021` vibration simulates a failed telemetry retrieval on first load ("Telemetry unavailable"); Retry recovers it. Reload to see it again.
-- The bell opens a Notifications drawer; the work-order form is a modal.
-
-## Workspace model (organization-driven)
-Sentry starts with an **empty organization**: setup → add asset → recommended readings and frequency → enter readings → analysis. State lives in `src/app/workspace.tsx` (organization, assets, readings, analyses; persisted locally, structured for a future backend).
-- `src/data/equipment.ts` equipment-type templates (signals, default ranges) and the reading-interval recommendation.
-- `src/analysis/analyze.ts` `analyzeAsset(asset, readings)`: deterministic rules behind an async interface, so a real ML/AI service can replace it. It reports data sufficiency, not a made-up confidence percentage.
-- The Northfield Energy Complex / 1,248-asset dataset is an **optional demo workspace** ("Explore the demo workspace" on first screen, "Exit demo" in the sidebar).
-- Real-organization asset page (`src/pages/orgDetail.tsx`): assessment, readings chart against the expected range, lifecycle control, and maintenance (Required → Scheduled → In progress → Completed). In progress pauses readings; Completed resumes monitoring and makes a verification reading due.
-- Investigations (`src/pages/orgWork.tsx`): opened from an asset or alert, with the six-step status, evidence from the analysis, suggested checks (not automated decisions) and notes attributed to the organization owner.
-- Alerts are **derived** (`deriveAlerts` in `workspace.tsx`) from analyses and the reading schedule, never stored, so they disappear when the cause does. Overview lists assets that have returned to normal.
-- Settings (`src/pages/orgSettings.tsx`): edit the organization, record team members and roles (not yet enforced), and reset the workspace. Expected ranges are editable per asset and saving re-analyzes existing readings.
-- Analysis also flags in-range readings trending toward their limit, as a simple projection and explicitly not a validated prediction.
-- Work orders (`OrgWorkOrderModal`): priority, assignee from the team list, description, and a link to the originating investigation, which lists its work orders.
-- Multiple organizations: the top-bar selector switches between separate workspaces (each org's assets, readings, investigations and maintenance are stored apart) and "+ New organization" starts another from zero.
-- CSV import (`src/utils/csv.ts`): readings (Readings page: `asset_id,date,<signal columns>`) and assets (Assets page: `asset_id,name,type` + optional criticality, manufacturer, model, serial, location, system). Quoted values containing commas are supported (not values spanning several lines). Bad rows are reported with their file line numbers, never dropped silently. Readings with the same asset and date as an existing one are ignored; imported assets are re-analyzed; imported equipment gets signals and a reading interval from its type and criticality.
-- Default reading time (Settings): future readings are scheduled for that time of day in the organization's timezone, DST-aware (`src/utils/time.ts`). Times shown in the UI (`when()`) also use the organization's timezone; the timezone field is validated against the browser's IANA list. Chart axis dates, alert dates and the Due today / Overdue day boundary also use the organization's timezone.
-- **Demo-parity layer** (`src/analysis/insights.ts`, `src/app/insights.ts`): everything the organization pages explain is derived from the organization's own readings, never stored or copied from the demo: per-signal baseline/trend/deviation start, sensor quality (missing values, schedule, history), review-priority score (severity + rate + duration + supporting signals, scaled by sensor confidence), plain-language summaries, change events, systems (from each asset's `system`, blank = "Unassigned"), facility status and workspace search. Overview, Assets (search + Status/System/Type/Signal filters + Trend), asset detail context sections, Investigations, Alerts (incl. Resolved) and Maintenance (Active / Completed / Upcoming inspections) use it.
-- Resolved alerts are the organization's Resolved/Closed investigations. Upcoming inspections are the next scheduled readings from each active asset's schedule (no dates are invented).
-- Not built: permissions by role, backend/authentication.
-
-
 ## Backend (`server/`)
-A real HTTP API (Express + TypeScript, run with `tsx`) behind the app. **Signed in, the server is the source of truth**; without an account the app runs in local mode (data stays in the browser), which is also how the offline demo works.
-- `server/store.ts` JSON-file persistence (`server/data/db.json`, atomic writes) behind a small `Store` class: swap for SQL/Postgres without touching routes.
-- `server/auth.ts` scrypt password hashing, HMAC-signed tokens (7-day expiry). `server/service.ts` all domain logic and validation; **analysis and scheduling run on the server** using the same `analyzeAsset` as the client. `server/app.ts` routes.
-- Config: `PORT` (3001), `DB_FILE`, `SENTINEL_SECRET` (set this in any real deployment), `VITE_API_URL` (web app → API when not proxied).
-- Tenancy: every organization route resolves the org from the caller's memberships. Non-members get 404; a role without permission gets 403.
+
+A real HTTP API (Express + TypeScript, run with `tsx`) behind the app. **Signed in, the server is the source of truth**; without an account the app runs in local mode, which is also how the offline demo works.
+
+- `server/store.ts` JSON-file persistence (`server/data/db.json`, atomic writes) behind a small `Store` class, so storage can be swapped without touching routes. `server/mysqlStore.ts` is the MySQL implementation of the same interface.
+- `server/auth.ts` scrypt password hashing (minimum 8 characters) and HMAC-signed tokens with a 7-day expiry. The web app keeps the token in browser storage.
+- `server/service.ts` all domain logic and validation. **Analysis and scheduling run on the server**, using the same `analyzeAsset` as the client.
+- `server/app.ts` routes. Request bodies are limited to 5 MB.
+- **Tenancy:** every organization route resolves the organization from the caller's own memberships. Non-members get `404`; a role without permission gets `403`.
+- Every organization response includes the full `workspace` snapshot, which the web app adopts as its state.
+
+### Roles
 
 | Role | Can do |
 |---|---|
-| Owner, Admin | everything, including organization settings and members (only Owner deletes the org) |
+| Owner, Admin | everything, including organization settings and members (only the Owner deletes the organization) |
 | Maintenance Manager | assets, readings, investigations, work orders |
 | Reliability Engineer | readings, investigations, work orders |
 | Technician | record readings, update maintenance status |
 | Viewer | read only |
 
-API: `POST /api/auth/register|login`, `GET /api/me`, `POST /api/orgs`, then under `/api/orgs/:orgId`: `GET`, `PATCH`, `DELETE`, `POST /members`, `POST /assets`, `POST /assets/bulk`, `PATCH /assets/:id`, `POST /readings`, `POST /readings/import`, `POST /investigations`, `PATCH /investigations/:id`, `POST /investigations/:id/notes`, `POST /maintenance`, `PATCH /maintenance/:id`. Every org response includes the full `workspace` snapshot.
+### API
+
+`Access` is the capability a route needs: `read` (any member), `org` (Owner/Admin), `assets` (Owner, Admin, Maintenance Manager), `records` (plus Reliability Engineer and Technician), `investigate` (Owner, Admin, Maintenance Manager, Reliability Engineer).
+
+| Method and path | Access | Purpose |
+|---|---|---|
+| `GET /api/health` | public | Liveness check |
+| `POST /api/auth/register` | public | Create an account; returns a token and the session |
+| `POST /api/auth/login` | public | Sign in; returns a token and the session |
+| `GET /api/me` | signed in | Current user and organization memberships |
+| `POST /api/orgs` | signed in | Create an organization (the creator becomes Owner) |
+| `GET /api/orgs/:orgId` | read | Workspace snapshot |
+| `PATCH /api/orgs/:orgId` | org | Edit organization settings |
+| `DELETE /api/orgs/:orgId` | org (Owner only) | Delete the organization |
+| `POST /api/orgs/:orgId/members` | org | Add a team member who already has an account |
+| `POST /api/orgs/:orgId/assets` | assets | Add an asset |
+| `POST /api/orgs/:orgId/assets/bulk` | assets | Add assets in bulk (CSV import) |
+| `PATCH /api/orgs/:orgId/assets/:id` | assets | Edit an asset, lifecycle or expected ranges (re-analyzes readings) |
+| `POST /api/orgs/:orgId/readings` | records | Submit a reading |
+| `POST /api/orgs/:orgId/readings/import` | records | Import readings (CSV) |
+| `POST /api/orgs/:orgId/investigations` | investigate | Open an investigation |
+| `PATCH /api/orgs/:orgId/investigations/:id` | investigate | Change investigation status |
+| `POST /api/orgs/:orgId/investigations/:id/notes` | investigate | Add a note |
+| `POST /api/orgs/:orgId/maintenance` | investigate | Create a work order |
+| `PATCH /api/orgs/:orgId/maintenance/:id` | records | Change work-order status |
 
 ### Storing data in MySQL / MariaDB (phpMyAdmin)
+
 1. Create the database and import `database/sentinel_schema.sql` (phpMyAdmin: Import tab). Importing creates the `sentinel` database and 11 tables.
-2. `.env` in the project root tells the API where MySQL is. It ships set for a default XAMPP-style install: `STORE=mysql`, host `127.0.0.1`, **port 3307**, user `root`, empty password, database `sentinel`. Edit `MYSQL_USER` / `MYSQL_PASSWORD` if yours differ. Delete `.env` (or remove `STORE=mysql`) to use the JSON file instead.
+2. `.env` in the project root tells the API where MySQL is. `.env.example` is set for a default XAMPP-style install: `STORE=mysql`, host `127.0.0.1`, **port 3307**, user `root`, empty password, database `sentinel`. Edit `MYSQL_USER` / `MYSQL_PASSWORD` if yours differ. Remove `STORE=mysql` to use the JSON file instead.
 3. `npm run dev:all`. The API prints `Connected to MySQL ...`; if it cannot, it says why (wrong port, wrong login, missing database or missing tables).
+
 How it works (`server/mysqlStore.ts`): the API keeps a working copy in memory (one server process), loads it from MySQL at startup, and on every change writes only the changed rows in one transaction; it replies only after the commit. Do not edit the tables by hand while the API is running: it will not see the change until restart.
-Tests: `npm test` needs no database. To run the API tests against MySQL, create a **separate** `sentinel_test` database from the schema and run `MYSQL_TEST=1 MYSQL_PORT=3307 npm test` (the tests empty that database, and refuse to run against `sentinel`).
 
-Known gaps before production use: single-process server with an in-memory working copy, no rate limiting or HTTPS termination, token kept in browser storage, no password reset or email verification, members must already have an account, no audit log.
+### SQL database schema (`database/sentinel_schema.sql`)
 
-
-## SQL database schema (`database/sentinel_schema.sql`)
 A MySQL/MariaDB schema for phpMyAdmin (Import tab → choose the file → Go). It creates the `sentinel` database and 11 tables for users, organizations, memberships, assets, signals, readings, analyses, investigations, notes and maintenance, with foreign keys that cascade from `organizations`. Tested by importing into MariaDB 10.11 twice (re-runnable) and checking constraints.
-The server uses it when `STORE=mysql` is set (see above).
+
+## Testing
+
+`npm test` runs the frontend tests (routes, interactions, telemetry, analysis, CSV, time zones) and the API tests (auth, tenancy, roles, persistence) with no database.
+
+To run the API tests against MySQL, create a **separate** `sentinel_test` database from the schema and run `MYSQL_TEST=1 MYSQL_PORT=3307 npm test`. The tests empty that database, and refuse to run against `sentinel`.
+
+## Workspace model (organization-driven)
+
+Sentry starts with an **empty organization**: setup → add asset → recommended readings and frequency → enter readings → analysis. State lives in `src/app/workspace.tsx` (organization, assets, readings, analyses). Signed in, it is loaded from and saved through the API; in local mode it is persisted to `localStorage`.
+
+- `src/data/equipment.ts` equipment-type templates (signals, default ranges) and the reading-interval recommendation.
+- `src/analysis/analyze.ts` `analyzeAsset(asset, readings)`: deterministic rules behind an async interface, so a real ML/AI service can replace it. It reports data sufficiency, not a made-up confidence percentage. The same function runs in the browser (local mode) and on the server (signed in).
+- The Northfield Energy Complex / 1,248-asset dataset is an **optional demo workspace** ("Explore the demo workspace" on the first screen, "Exit demo" in the sidebar).
+- Real-organization asset page (`src/pages/orgDetail.tsx`): assessment, readings chart against the expected range, lifecycle control, and maintenance (Required → Scheduled → In progress → Completed). In progress pauses readings; Completed resumes monitoring and makes a verification reading due.
+- Investigations (`src/pages/orgWork.tsx`): opened from an asset or alert, with the six-step status, evidence from the analysis, suggested checks (not automated decisions) and notes attributed to the author.
+- Alerts are **derived** (`deriveAlerts` in `workspace.tsx`) from analyses and the reading schedule, never stored, so they disappear when the cause does. Overview lists assets that have returned to normal.
+- Settings (`src/pages/orgSettings.tsx`): edit the organization, manage team members and roles, and reset the workspace. Expected ranges are editable per asset and saving re-analyzes existing readings. Roles are enforced by the server when signed in; in local mode they are only recorded.
+- Analysis also flags in-range readings trending toward their limit, as a simple projection and explicitly not a validated prediction.
+- Work orders (`OrgWorkOrderModal`): priority, assignee from the team list, description, and a link to the originating investigation, which lists its work orders.
+- Multiple organizations: the top-bar selector switches between separate workspaces (each organization's assets, readings, investigations and maintenance are stored apart) and "+ New organization" starts another from zero.
+- CSV import (`src/utils/csv.ts`): readings (Readings page: `asset_id,date,<signal columns>`) and assets (Assets page: `asset_id,name,type` + optional criticality, manufacturer, model, serial, location, system). Quoted values containing commas are supported (not values spanning several lines). Bad rows are reported with their file line numbers, never dropped silently. Readings with the same asset and date as an existing one are ignored; imported assets are re-analyzed; imported equipment gets signals and a reading interval from its type and criticality.
+- Default reading time (Settings): future readings are scheduled for that time of day in the organization's timezone, DST-aware (`src/utils/time.ts`). Times shown in the UI (`when()`) also use the organization's timezone; the timezone field is validated against the browser's IANA list. Chart axis dates, alert dates and the Due today / Overdue day boundary also use the organization's timezone.
+- **Demo-parity layer** (`src/analysis/insights.ts`, `src/app/insights.ts`): everything the organization pages explain is derived from the organization's own readings, never stored or copied from the demo: per-signal baseline/trend/deviation start, sensor quality (missing values, schedule, history), review-priority score (severity + rate + duration + supporting signals, scaled by sensor confidence), plain-language summaries, change events, systems (from each asset's `system`, blank = "Unassigned"), facility status and workspace search. Overview, Assets (search + Status/System/Type/Signal filters + Trend), asset detail context sections, Investigations, Alerts (incl. Resolved) and Maintenance (Active / Completed / Upcoming inspections) use it.
+- Resolved alerts are the organization's Resolved/Closed investigations. Upcoming inspections are the next scheduled readings from each active asset's schedule (no dates are invented).
+- Empty states use a shared `EmptyState` component with a family of inline SVG illustrations (`src/components/EmptyIllustrations.tsx`) that follow the light and dark themes.
+
+## Demo workspace and scenarios
+
+All demo data is local mock data for a fictional facility (Northfield Energy Complex). It never touches the server.
+
+- Facility totals are counted from `assets` in `src/data/assets.ts`: 10 named scenario assets plus a deterministic generated fleet (1,248 total: 1,187 normal / 43 investigate / 18 critical). Generated assets are flagged `background` and are excluded from the Overview attention list and system view.
+- Telemetry is generated deterministically: P-204 vibration moves from stable to deviation to anomaly (+47%), M-031 temperature rises, M-042 has gaps. Telemetry for non-normal fleet assets drifts on their primary signal by the change in their summary, so charts agree with status.
+- `T-021` vibration simulates a failed telemetry retrieval on first load ("Telemetry unavailable"); Retry recovers it. Reload to see it again.
+- Wording separates observed evidence from interpretation ("investigation recommended", "warrants inspection"). Review order is `priorityScore()` in `src/data/assets.ts`.
+- The bell opens a Notifications drawer; the work-order form is a modal.
+
+## Security notes
+
+- `.env` and the JSON data file (`server/data/db.json`, which contains password hashes and the token-signing secret) are git-ignored. Never commit them.
+- Set `SENTINEL_SECRET` to a long random value in any real deployment.
+
+## Known gaps before production use
+
+Single-process server with an in-memory working copy, no rate limiting or HTTPS termination, token kept in browser storage, no password reset or email verification, members must already have an account, no audit log.
