@@ -1,12 +1,14 @@
 import { Link } from 'react-router-dom'
 import { Badge, Card, EmptyState, PageHeader, Mono, type Tone, tdCls, thCls, rowHover } from '../components/ui'
+import { Pager, usePagination } from '../components/Pagination'
 import { inspections, seedOrders, type WorkOrderRow } from '../data/workOrders'
 import { useStore } from '../app/store'
 const tone = (s: string): Tone => s === 'In progress' ? 'warning' : s === 'Completed' ? 'success' : s === 'Open' ? 'info' : 'neutral'
 function Table({ rows, empty }: { rows: WorkOrderRow[]; empty: string }) {
+  const pg = usePagination(rows)
   if (!rows.length) return <EmptyState bare size="sm" art="records" title={empty} />
-  return <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead className="border-b border-border bg-bg-subtle"><tr>{['Work order', 'Asset', 'Task', 'Team', 'Status', 'Date'].map(h => <th key={h} scope="col" className={thCls}>{h}</th>)}</tr></thead>
-    <tbody className="divide-y divide-border">{rows.map(r => <tr key={r.id} className={rowHover}><td className={`${tdCls} text-xs tabular-nums text-text-muted`}>{r.id}</td><td className={tdCls}><Link className="font-semibold text-text hover:underline" to={`/assets/${r.assetId}`}><Mono>{r.assetId}</Mono></Link></td><td className={tdCls}>{r.title}</td><td className={`${tdCls} text-xs`}>{r.team}</td><td className={tdCls}><Badge tone={tone(r.status)}>{r.status}</Badge></td><td className={`${tdCls} text-xs text-text-muted`}>{r.date}</td></tr>)}</tbody></table></div>
+  return <><div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead className="border-b border-border bg-bg-subtle"><tr>{['Work order', 'Asset', 'Task', 'Team', 'Status', 'Date'].map(h => <th key={h} scope="col" className={thCls}>{h}</th>)}</tr></thead>
+    <tbody className="divide-y divide-border">{pg.rows.map(r => <tr key={r.id} className={rowHover}><td className={`${tdCls} text-xs tabular-nums text-text-muted`}>{r.id}</td><td className={tdCls}><Link className="font-semibold text-text hover:underline" to={`/assets/${r.assetId}`}><Mono>{r.assetId}</Mono></Link></td><td className={tdCls}>{r.title}</td><td className={`${tdCls} text-xs`}>{r.team}</td><td className={tdCls}><Badge tone={tone(r.status)}>{r.status}</Badge></td><td className={`${tdCls} text-xs text-text-muted`}>{r.date}</td></tr>)}</tbody></table></div><Pager p={pg} /></>
 }
 const Panel = ({ t, children }: { t: string; children: React.ReactNode }) => <Card title={t} className="overflow-hidden" bodyClassName="p-0">{children}</Card>
 export default function Maintenance() {

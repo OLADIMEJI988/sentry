@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useId, useState } from "react";
+import { Suspense, useEffect, useId, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import AnimatedIcon from "../components/AnimatedIcon";
@@ -21,6 +21,9 @@ import ErrorBoundary from "../components/ErrorBoundary";
 import GlobalSearch from "../components/GlobalSearch";
 import OrgSearch from "../components/OrgSearch";
 import OrgMark from "../components/OrgMark";
+import ScrollToTop from "../components/ScrollToTop";
+import { useOnboarding, NEXT_CAPTION, SETUP_STEPS } from "../app/setupProgress";
+import { useScrollableAttr } from "./useScrollableAttr";
 import Select from "../components/Select";
 import SlidingThumb from "../components/SlidingThumb";
 import { Alert, Badge, btn, LoadingState } from "../components/ui";
@@ -53,6 +56,56 @@ const themeOptions: {
   { v: "dark", label: "Dark theme", icon: MoonIcon },
   { v: "system", label: "Match system", icon: MonitorIcon },
 ];
+/**
+ * "Workspace setup" progress in the sidebar: the step the user has reached in the Overview onboarding.
+ * Shown for as long as onboarding is active (see useOnboarding) and gone once "Go to Overview" is clicked on step 5.
+ * Away from Overview it doubles as a way back into the flow.
+ */
+function SetupCard({ resume }: { resume: boolean }) {
+  const p = useOnboarding();
+  if (!p.active) return null;
+  const label = NEXT_CAPTION[p.step - 1];
+  return (
+    <div
+      aria-label="Workspace setup"
+      role="group"
+      className="rounded-xl border border-border bg-bg p-3"
+    >
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-sm font-medium text-text">Workspace setup</span>
+        <span className="text-xs font-light text-accent">
+          {p.step} of {SETUP_STEPS.length}
+        </span>
+      </div>
+      <div
+        role="progressbar"
+        aria-label="Setup progress"
+        aria-valuemin={1}
+        aria-valuemax={SETUP_STEPS.length}
+        aria-valuenow={p.step}
+        aria-valuetext={`Step ${p.step} of ${SETUP_STEPS.length}`}
+        className="mt-2.5 flex gap-1"
+      >
+        {SETUP_STEPS.map((st, i) => (
+          <span
+            key={st.id}
+            className={`h-1 flex-1 rounded-full ${i < p.step ? "bg-accent" : "bg-fill-pressed"}`}
+          />
+        ))}
+      </div>
+      <div className="mt-2.5 text-xs text-text-muted">
+        {resume ? (
+          <Link to="/" className="underline-offset-2 hover:text-text hover:underline">
+            {label}
+          </Link>
+        ) : (
+          label
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function AppShell() {
   const loc = useLocation(),
     ws = useWorkspace(),
@@ -61,7 +114,11 @@ export default function AppShell() {
     [navOpen, setNavOpen] = useState(false),
     { pref, resolved, setPref } = useTheme(),
     themeThumb = useId(),
-    counts = useNavCounts();
+    counts = useNavCounts(),
+    onboarding = useOnboarding(),
+    // While the Overview onboarding is showing, the header and sidebar read "Set up your workspace" (see Paper).
+    // With other organizations on the account the organization switcher stays, so setup can always be left.
+    settingUp = !demo && onboarding.active && loc.pathname === "/" && !ws.orgs.length;
   // Below the tablet breakpoint the sidebar is an off-canvas drawer: close it on navigation and on Escape.
   useEffect(() => setNavOpen(false), [loc.pathname]);
   useEffect(() => {
@@ -74,8 +131,14 @@ export default function AppShell() {
   }, [navOpen]);
   const orgName = demo
     ? "Northfield Energy Complex"
-    : (ws.org?.name ?? "Set up your workspace");
+    : settingUp
+      ? "Set up your workspace"
+      : (ws.org?.name ?? "Set up your workspace");
   const nav = demo ? demoNav : orgNav;
+  // The sidebar nav is the shell's only nested scroller. Contain its overscroll only while it actually
+  // overflows (see useScrollableAttr), so hitting its end stops there instead of chaining into the page.
+  const navRef = useRef<HTMLElement>(null);
+  useScrollableAttr(navRef, [nav.length]);
   const notices = demo
     ? alerts
         .filter((a) => a.state !== "Resolved")
@@ -100,6 +163,7 @@ export default function AppShell() {
         }));
   return (
     <div className="min-h-screen bg-bg-subtle md:grid md:grid-cols-[3.5rem_1fr] lg:grid-cols-[var(--container-sidebar)_1fr]">
+      <ScrollToTop />
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-inverse-text"
@@ -135,8 +199,9 @@ export default function AppShell() {
           </div>
         </div>
         <nav
+          ref={navRef}
           aria-label="Primary"
-          className="flex-1 space-y-1.5 overflow-y-auto p-3 md:max-lg:px-2"
+          className="flex-1 space-y-1.5 overflow-y-auto p-3 data-scrollable:overscroll-y-none md:max-lg:px-2"
         >
           {nav.map(({ to, label, icon: Icon }) => (
             <NavLink
@@ -176,6 +241,7 @@ export default function AppShell() {
           ))}
         </nav>
         <div className="space-y-3 border-t border-border p-3 text-xs md:max-lg:hidden">
+          {!demo && <SetupCard resume={loc.pathname !== "/"} />}
           <div
             role="radiogroup"
             aria-label="Theme"
@@ -239,6 +305,16 @@ export default function AppShell() {
         </div>
       </aside>
       <div className="min-w-0">
+        {/* The container's rounded corner belongs to its top edge, which scrolls out of view with the page; after
+            that the square sticky header is what meets the viewport corner. This zero-height sticky layer keeps
+            drawing the same corner at the viewport top (shell colour outside the curve, hairline on it) at any
+            scroll position. Size follows the container's radius token; colours are theme tokens. */}
+        <div aria-hidden className="pointer-events-none sticky top-0 z-20 hidden h-0 md:block">
+          <svg viewBox="0 0 20 20" className="absolute left-0 top-0 block size-(--radius-3xl)">
+            <path d="M0 0H20A20 20 0 0 0 0 20Z" className="fill-bg-subtle" />
+            <path d="M20 .5A19.5 19.5 0 0 0 .5 20" className="fill-none stroke-border" vectorEffect="non-scaling-stroke" />
+          </svg>
+        </div>
         <div className="min-h-screen overflow-clip bg-bg md:rounded-tl-3xl md:border-l md:border-t md:border-border">
           <div className="sticky top-0 z-10 flex min-h-[57px] flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-bg px-5 py-2">
             <button
@@ -253,7 +329,7 @@ export default function AppShell() {
             <div
               className={`flex min-w-0 items-center gap-2 text-md text-text max-sm:flex-1 ${demo ? "font-medium" : "font-semibold"}`}
             >
-              {!demo && ws.org ? (
+              {!demo && ws.org && !settingUp ? (
                 <Select
                   aria-label="Organization"
                   variant="quiet"
@@ -273,11 +349,11 @@ export default function AppShell() {
               )}
               {demo && <Badge tone="info">Demo data</Badge>}
             </div>
-            {demo ? <GlobalSearch /> : ws.org ? <OrgSearch /> : null}
+            {demo ? <GlobalSearch /> : <OrgSearch />}
             <button
               aria-label="Notifications"
               onClick={() => setNotif(true)}
-              className={`${btn("ghost", "md", true)} relative ${demo || ws.org ? "max-sm:ml-auto" : "ml-auto"}`}
+              className={`${btn("ghost", "md", true)} relative max-sm:ml-auto`}
             >
               <AnimatedIcon icon={BellIcon} />
               {notices.length > 0 && (

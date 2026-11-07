@@ -5,6 +5,8 @@ import { ArrowDownIcon, ArrowUpIcon, SearchIcon } from '../components/animatedIc
 import { ArrowDown, ArrowRight, ArrowUp } from 'lucide-react' // static trend indicators: data, not controls
 import { btn, compactCls, EmptyState, PageHeader, rowHover, StatusBadge, tdCls, thCls, Mono } from '../components/ui'
 import Select from '../components/Select'
+import { Pager, usePagination } from '../components/Pagination'
+import { ShortcutHint, useSearchShortcut } from '../hooks/useSearchShortcut'
 import { assets } from '../data/assets'
 import type { Asset } from '../types'
 const uniq = (f: (a: Asset) => string) => [...new Set(assets.map(f))].sort()
@@ -21,15 +23,14 @@ export default function Assets() {
     const hay = `${a.id} ${a.name} ${a.system} ${a.type} ${a.summary ?? ''}`.toLowerCase()
     return (!q || hay.includes(q.toLowerCase())) && (!status || a.status === status) && (!system || a.system === system) && (!type || a.type === type) && (!signal || a.primarySignal === signal)
   }).sort((a, b) => (val(a, sort.k) < val(b, sort.k) ? -1 : val(a, sort.k) > val(b, sort.k) ? 1 : a.id.localeCompare(b.id)) * sort.d), [q, status, system, type, signal, sort])
-  const PAGE = 25
-  const [page, setPage] = useState(0)
-  useEffect(() => setPage(0), [q, status, system, type, signal, sort])
-  const pages = Math.max(1, Math.ceil(rows.length / PAGE)), cur = Math.min(page, pages - 1), visible = rows.slice(cur * PAGE, cur * PAGE + PAGE)
+  const sc = useSearchShortcut(1)
+  // Back to page 1 whenever the search, a filter or the sort changes; the page also clamps if the record count shrinks.
+  const pg = usePagination(rows, [q, status, system, type, signal, sort.k, sort.d].join('|')), visible = pg.rows
   const Trend = ({ a }: { a: Asset }) => { const t = a.signals[0]?.trend; return t === 'increasing' ? <span className="flex items-center gap-1 font-medium text-warning"><ArrowUp className="size-icon" aria-hidden />Increasing</span> : t === 'decreasing' ? <span className="flex items-center gap-1"><ArrowDown className="size-icon" aria-hidden />Decreasing</span> : <span className="flex items-center gap-1 text-text-secondary"><ArrowRight className="size-icon" aria-hidden />Stable</span> }
   return (<>
     <PageHeader title="Assets" meta={<span>{assets.length.toLocaleString()} monitored assets · {rows.length.toLocaleString()} match current filters</span>} />
     <div className="mb-4 flex flex-wrap items-center gap-3" role="search">
-      <label className="relative"><span className="sr-only">Search assets</span><AnimatedIcon icon={SearchIcon} className="pointer-events-none absolute left-3 top-2.5 size-icon text-icon" /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Asset ID, name, system, type" className={`${compactCls} w-full pl-9 sm:w-72`} /></label>
+      <div className="relative"><label><span className="sr-only">Search assets</span><AnimatedIcon icon={SearchIcon} className="pointer-events-none absolute left-3 top-2.5 size-icon text-icon" /><input ref={sc.ref} aria-keyshortcuts={sc.keys} value={q} onChange={e => setQ(e.target.value)} placeholder="Asset ID, name, system, type" className={`${compactCls} w-full pl-9 pr-14 sm:w-72`} /></label><ShortcutHint active={sc.active} /></div>
       <Sel label="Status" value={status} set={setStatus} opts={['normal', 'investigate', 'critical']} />
       <Sel label="System" value={system} set={setSystem} opts={uniq(a => a.system)} />
       <Sel label="Type" value={type} set={setType} opts={uniq(a => a.type)} />
@@ -52,6 +53,5 @@ export default function Assets() {
           {!rows.length && <tr><td colSpan={6} className="p-0"><EmptyState bare art="search" title="No matching assets" className="sticky left-0 w-[100cqw] py-10">Adjust the search or filters to widen the results.</EmptyState></td></tr>}
         </tbody>
       </table>
-    </div></div>
-    <nav aria-label="Pagination" className="mt-4 flex items-center justify-between text-sm text-text-secondary"><span>Page {cur + 1} of {pages}</span><div className="flex gap-2"><button disabled={cur === 0} onClick={() => setPage(cur - 1)} className={btn('outline')}>Previous</button><button disabled={cur >= pages - 1} onClick={() => setPage(cur + 1)} className={btn('outline')}>Next</button></div></nav></>)
+    </div><Pager p={pg} /></div></>)
 }

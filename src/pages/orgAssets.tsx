@@ -4,6 +4,8 @@ import AnimatedIcon from "../components/AnimatedIcon";
 import { ArrowDownIcon, ArrowUpIcon, SearchIcon } from "../components/animatedIcons";
 import { btn, compactCls, EmptyState, PageHeader, rowHover, tdCls, thCls, Mono } from "../components/ui";
 import Select from "../components/Select";
+import { Pager, usePagination } from "../components/Pagination";
+import { ShortcutHint, useSearchShortcut } from "../hooks/useSearchShortcut";
 import { TrendCell } from "../components/insight";
 import { HEALTH_RANK, UNASSIGNED, type AssetInsight, type TrendDir } from "../analysis/insights";
 import { useInsights } from "../app/insights";
@@ -32,7 +34,6 @@ export function OrgAssets() {
   const { assets, analyses } = useWorkspace(), ins = useInsights(), nav = useNavigate(), [sp] = useSearchParams();
   const [q, setQ] = useState(""), [status, setStatus] = useState(sp.get("status") ?? ""), [system, setSystem] = useState(sp.get("system") ?? ""), [type, setType] = useState(""), [signal, setSignal] = useState("");
   const [sort, setSort] = useState<{ k: string; d: 1 | -1 }>({ k: "status", d: 1 });
-  const [page, setPage] = useState(0);
   // Every dropdown is built from the organization's own assets, so it works for any uploaded dataset.
   const opts = useMemo(() => ({
     status: ORDER.filter((s) => ins.list.some((i) => statusOf(i) === s)),
@@ -49,8 +50,9 @@ export function OrgAssets() {
       return t.every((w) => hay.includes(w)) && (!status || statusOf(i).toLowerCase() === status.toLowerCase()) && (!system || i.system === system) && (!type || a.type === type) && (!signal || i.primaryName === signal);
     }).sort((a, b) => (val(a) < val(b) ? -1 : val(a) > val(b) ? 1 : a.asset.id.localeCompare(b.asset.id)) * sort.d);
   }, [ins.list, analyses, q, status, system, type, signal, sort]);
-  useEffect(() => setPage(0), [q, status, system, type, signal, sort]);
-  const PAGE = 25, pages = Math.max(1, Math.ceil(rows.length / PAGE)), cur = Math.min(page, pages - 1), visible = rows.slice(cur * PAGE, cur * PAGE + PAGE);
+  // Back to page 1 whenever the search, a filter or the sort changes; the page also clamps if the record count shrinks.
+  const sc = useSearchShortcut(1);
+  const pg = usePagination(rows, [q, status, system, type, signal, sort.k, sort.d].join("|")), visible = pg.rows;
   const filtered = !!(q || status || system || type || signal);
   const clear = () => { setQ(""); setStatus(""); setSystem(""); setType(""); setSignal(""); };
   return (
@@ -63,11 +65,14 @@ export function OrgAssets() {
       ) : (
         <>
           <div className="mb-4 flex flex-wrap items-center gap-3" role="search">
-            <label className="relative">
+            <div className="relative">
+            <label>
               <span className="sr-only">Search assets</span>
               <AnimatedIcon icon={SearchIcon} className="pointer-events-none absolute left-3 top-2.5 size-icon text-icon" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Asset ID, name, system, type" className={`${compactCls} w-full pl-9 sm:w-72`} />
+              <input ref={sc.ref} aria-keyshortcuts={sc.keys} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Asset ID, name, system, type" className={`${compactCls} w-full pl-9 pr-14 sm:w-72`} />
             </label>
+            <ShortcutHint active={sc.active} />
+            </div>
             <Sel label="Status" value={status} set={setStatus} opts={opts.status} />
             <Sel label="System" value={system} set={setSystem} opts={opts.system} />
             <Sel label="Type" value={type} set={setType} opts={opts.type} />
@@ -114,14 +119,7 @@ export function OrgAssets() {
                   </td></tr>)}
               </tbody>
             </table>
-          </div></div>
-          <nav aria-label="Pagination" className="mt-4 flex items-center justify-between text-sm text-text-secondary">
-            <span>Page {cur + 1} of {pages}</span>
-            <div className="flex gap-2">
-              <button disabled={cur === 0} onClick={() => setPage(cur - 1)} className={btn("outline")}>Previous</button>
-              <button disabled={cur >= pages - 1} onClick={() => setPage(cur + 1)} className={btn("outline")}>Next</button>
-            </div>
-          </nav>
+          </div><Pager p={pg} /></div>
         </>
       )}
       <ImportAssets />

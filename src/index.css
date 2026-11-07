@@ -1,4 +1,11 @@
 @import "tailwindcss";
+/*
+ * Height-aware variants for laptop viewports. Desktop-width layouts (lg and up) are designed around a ~780px
+ * tall viewport; on shorter screens (1366x768 and 1280x720 laptops once browser chrome is subtracted) they
+ * would otherwise scroll or feel cramped, so `short:` and `tight:` tighten vertical rhythm only.
+ */
+@custom-variant short (@media (min-width: 64rem) and (max-height: 779px));
+@custom-variant tight (@media (min-width: 64rem) and (max-height: 699px));
 
 /*
  * Sentry design tokens.
@@ -204,6 +211,12 @@
 }
 
 @layer base {
+  /* The window is the page's only scroller. Without this the whole document rubber-bands at its top and
+     bottom and the sticky header and sidebar move with it. Vertical only, so horizontal swipe navigation
+     still works; scrolling, momentum and touch are unaffected. (Set on html: it is what the viewport reads.) */
+  html {
+    overscroll-behavior-y: none;
+  }
   body {
     background: var(--color-bg-subtle);
     color: var(--color-text-label);
@@ -381,6 +394,56 @@
     .btn-icon {
       min-width: 44px;
     }
+  }
+
+  /* Native file inputs ("Choose File"): the browser's button is restyled to match .btn-outline, with the same hover /
+     active / focus / disabled states. The whole control opens the picker, so hover and active apply to the control. */
+  .file-input {
+    display: block;
+    max-width: 100%;
+    padding-inline-end: 3px; /* room for the focus ring, which the control would otherwise clip */
+    font-size: var(--text-xs);
+    line-height: var(--leading-body);
+    color: var(--color-text-secondary);
+    cursor: pointer;
+  }
+  .file-input::file-selector-button {
+    height: var(--spacing-control-md);
+    margin-inline-end: 12px;
+    padding-inline: 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    color: var(--color-text-label);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
+    cursor: pointer;
+    transition:
+      background-color 0.12s,
+      border-color 0.12s;
+  }
+  .file-input:hover:not(:disabled)::file-selector-button {
+    background: var(--color-fill-hover);
+  }
+  .file-input:active:not(:disabled)::file-selector-button {
+    background: var(--color-fill-pressed);
+  }
+  .file-input:focus-visible {
+    outline: none;
+  }
+  .file-input:focus-visible::file-selector-button {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 2px var(--color-accent);
+  }
+  .file-input:disabled {
+    cursor: not-allowed;
+    color: var(--color-text-disabled);
+  }
+  .file-input:disabled::file-selector-button {
+    background: var(--color-bg-subtle);
+    color: var(--color-text-disabled);
+    cursor: not-allowed;
   }
 
   /* Fields: 44px, radius 12, #F0F0F0 fill, hairline border. Focus = white fill + accent border + 2px ring. */
@@ -569,4 +632,15 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+[data-theme="dark"] .btn-primary.onboarding-primary {
+  background-color: #ffffff !important;
+  color: #3a3a3a !important;
+  border-color: #ffffff !important;
+}
+
+[data-theme="dark"] .btn-primary.onboarding-primary:hover {
+  background-color: #f0f0f0 !important;
+  color: #3a3a3a !important;
 }

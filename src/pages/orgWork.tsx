@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Check } from 'lucide-react'
 import { Alert, Badge, btn, Card, compactCls, EmptyState, inputCls, labelCls, PageHeader, rowHover, segCls, segTrackCls, tabCls, tabListCls, tdCls, thCls, Mono } from '../components/ui'
 import SegmentedTabs from '../components/SegmentedTabs'
+import { Pager, usePagination } from '../components/Pagination'
 import OrgWorkOrderModal from '../components/OrgWorkOrderModal'
 import AnimatedIcon from '../components/AnimatedIcon'
 import { ArrowLeftIcon, ChevronRightIcon } from '../components/animatedIcons'
@@ -18,9 +19,10 @@ const Empty = ({ t, d, art }: { t: string; d: string; art: 'investigations' | 'a
 
 export function OrgInvestigations() {
   const { investigations: inv } = useWorkspace(), ins = useInsights(), now = Date.now()
+  const pg = usePagination([...inv].sort((a, b) => Number(closed(a.status)) - Number(closed(b.status)) || b.startedAt - a.startedAt))
   return (<><PageHeader title="Investigations" meta={<span>{inv.filter(i => !closed(i.status)).length} active</span>} />
     {!inv.length ? <Empty art="investigations" t="No active investigations" d="When readings deviate from an asset's expected pattern, you can open an investigation from its page or from Alerts." /> :
-      <ul className="card divide-y divide-border overflow-hidden">{[...inv].sort((a, b) => Number(closed(a.status)) - Number(closed(b.status)) || b.startedAt - a.startedAt).map(i => {
+      <div className="card overflow-hidden"><ul className="divide-y divide-border">{pg.rows.map(i => {
         const x = ins.byAsset.get(i.assetId), live = !closed(i.status) && x && x.analysis && x.analysis.status !== 'Normal'
         return <li key={i.id}><Link to={`/investigations/${i.assetId}`} className="grid items-center gap-3 px-5 py-4 hover:bg-bg-subtle focus-visible:outline-offset-[-2px] md:grid-cols-[1fr_150px_140px_150px_16px]">
           <div className="min-w-0"><Mono><b className="text-text">{i.assetId}</b></Mono>{x && <span className="text-sm text-text-secondary"> {x.asset.name}</span>}<div className="text-sm text-text-label">{i.title}</div>
@@ -29,7 +31,7 @@ export function OrgInvestigations() {
           <span className={`w-fit badge ${invTone(i.status)}`}>{i.status}</span>
           <div className="text-xs">{live ? <><span className="text-text-muted">Review priority </span><span className="font-semibold tabular-nums text-text-label">{x.score.toFixed(2)}</span></> : <span className="text-text-muted">{closed(i.status) ? 'Closed out' : 'No active deviation'}</span>}</div>
           <div className="text-xs"><span className="text-text-muted">Started </span><span className="text-text-label">{when(i.startedAt)}</span></div>
-          <AnimatedIcon icon={ChevronRightIcon} className="hidden size-icon-lg text-icon md:block" /></Link></li>})}</ul>}</>)
+          <AnimatedIcon icon={ChevronRightIcon} className="hidden size-icon-lg text-icon md:block" /></Link></li>})}</ul><Pager p={pg} /></div>}</>)
 }
 
 export function OrgInvestigationDetail() {
@@ -65,14 +67,15 @@ const EMPTY_HINT: Record<(typeof tabs)[number], string> = { Active: 'Monitored e
 export function OrgAlerts() {
   const ws = useWorkspace(), ins = useInsights(), nav = useNavigate(), [tab, setTab] = useState<(typeof tabs)[number]>('Active'), now = Date.now()
   const all = deriveAlerts(ws).sort((a, b) => ORDER[a.state] - ORDER[b.state] || (ins.byAsset.get(b.assetId)?.score ?? 0) - (ins.byAsset.get(a.assetId)?.score ?? 0) || (b.at ?? 0) - (a.at ?? 0)), shown = all.filter(a => tab === 'All' || a.state === tab)
+  const pg = usePagination(shown, tab)
   return (<><PageHeader title="Alerts" meta={<span>Derived from your readings, reading schedule and investigations</span>} />
     <SegmentedTabs aria-label="Alert filter" value={tab} onChange={setTab} countCls="text-xs font-semibold text-text-secondary" tabs={tabs.map(t => ({ value: t, label: t, count: t === 'All' ? all.length : all.filter(a => a.state === t).length }))} />
     {!shown.length ? <Empty art="alerts" t={`No ${tab.toLowerCase()} alerts`} d={ws.assets.length ? EMPTY_HINT[tab] : 'Alerts appear once you add equipment and record readings.'} /> :
-      <ul className="card divide-y divide-border overflow-hidden">{shown.map(a => { const x = ins.byAsset.get(a.assetId); return <li key={a.id} className="grid gap-4 p-5 md:grid-cols-[1fr_auto]"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2 text-xs"><Link to={`/assets/${a.assetId}`} className="font-semibold text-text hover:underline underline-offset-2"><Mono>{a.assetId}</Mono></Link>{x && <span className="text-text-secondary">{x.asset.name}</span>}<span className="text-text-muted">· {a.state}</span></div>
+      <div className="card overflow-hidden"><ul className="divide-y divide-border">{pg.rows.map(a => { const x = ins.byAsset.get(a.assetId); return <li key={a.id} className="grid gap-4 p-5 md:grid-cols-[1fr_auto]"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2 text-xs"><Link to={`/assets/${a.assetId}`} className="font-semibold text-text hover:underline underline-offset-2"><Mono>{a.assetId}</Mono></Link>{x && <span className="text-text-secondary">{x.asset.name}</span>}<span className="text-text-muted">· {a.state}</span></div>
           <div className="mt-1 text-sm font-medium text-text">{a.title}</div><p className="text-sm text-text-secondary">{a.detail}</p>
           {a.kind === 'condition' && x && <SignalStats i={x} now={now} limit={3} />}
           {a.at !== undefined && <div className="mt-2 text-xs"><span className="text-text-muted">{a.atLabel} </span><span className="text-text-label">{when(a.at)}</span></div>}</div>
         {a.kind === 'reading' ? <Btn to={`/readings/${a.assetId}`}>Enter readings</Btn>
           : a.kind === 'resolved' ? <Link to={`/investigations/${a.assetId}`} className={`${btn('outline')} self-start`}>View investigation</Link>
-          : <button onClick={async () => { try { await ws.openInvestigation(a.assetId, a.title); nav(`/investigations/${a.assetId}`) } catch { /* banner shows the reason */ } }} className={`${btn('primary')} self-start`}>{a.state === 'Investigating' ? 'View investigation' : 'Open investigation'}</button>}</li> })}</ul>}</>)
+          : <button onClick={async () => { try { await ws.openInvestigation(a.assetId, a.title); nav(`/investigations/${a.assetId}`) } catch { /* banner shows the reason */ } }} className={`${btn('primary')} self-start`}>{a.state === 'Investigating' ? 'View investigation' : 'Open investigation'}</button>}</li> })}</ul><Pager p={pg} /></div>}</>)
 }

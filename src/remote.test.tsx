@@ -30,11 +30,11 @@ describe('the app against the real server', () => {
     fireEvent.change(await screen.findByLabelText('Organization name'), { target: { value: 'Acme Manufacturing' } })
     fireEvent.change(screen.getByLabelText('Facility / location'), { target: { value: 'Plant 1' } })
     fireEvent.click(screen.getByRole('button', { name: 'Create workspace' }))
-    expect(await screen.findByText('Your workspace is ready')).toBeTruthy()
-    fireEvent.click(screen.getByRole('link', { name: 'Add first asset' }))
+    expect(await screen.findByRole('heading', { name: 'Add your first equipment' })).toBeTruthy() // onboarding step 2, still on Overview
     fireEvent.change(await screen.findByLabelText('Asset name'), { target: { value: 'Cooling Pump 01' } })
     fireEvent.change(screen.getByLabelText('Asset ID'), { target: { value: 'P-204' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add asset' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Save monitoring plan' }))
     expect(await screen.findByText('Your first reading is ready.')).toBeTruthy()
     fireEvent.change(screen.getByLabelText(/Vibration \(mm\/s\)/), { target: { value: '7.8' } })
     fireEvent.click(screen.getByRole('button', { name: 'Submit readings' }))
@@ -52,8 +52,8 @@ describe('the app against the real server', () => {
     expect(org.orgName).toBe('BlueRock Energy')
     localStorage.setItem('sentinel.token', reg.token)
     go('/')
-    expect(await screen.findByText('Your workspace is ready')).toBeTruthy()
-    expect((await screen.findAllByText('BlueRock Energy')).length).toBeGreaterThan(0)
+    expect(await screen.findByRole('heading', { name: 'Add your first equipment' })).toBeTruthy() // an organization with no assets resumes onboarding at step 2
+    expect((await screen.findAllByText(/BlueRock Energy/)).length).toBeGreaterThan(0)
     expect(screen.queryByText('Signed in as', { exact: false })).toBeNull() // sidebar sign-out block was removed
   })
 

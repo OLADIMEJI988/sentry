@@ -11,6 +11,7 @@ import {
   type Tone,
 } from "../components/ui";
 import Select, { toOptions } from "../components/Select";
+import { Pager, usePagination } from "../components/Pagination";
 import { dueState, useWorkspace } from "../app/workspace";
 import {
   MAINT_STATUSES,
@@ -55,6 +56,7 @@ function WorkTable({
   empty: string;
   hint?: string;
 }) {
+  const pg = usePagination(rows);
   if (!rows.length)
     return (
       <EmptyState bare size="sm" art="records" title={empty}>
@@ -62,6 +64,7 @@ function WorkTable({
       </EmptyState>
     );
   return (
+    <>
     <div className="overflow-x-auto">
       <table className="w-full min-w-[760px] text-left text-sm">
         <thead className="border-b border-border bg-bg-subtle">
@@ -81,7 +84,7 @@ function WorkTable({
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
-          {rows.map((m) => (
+          {pg.rows.map((m) => (
             <tr key={m.id} className={rowHover}>
               <td className={tdCls}>
                 <Link
@@ -136,6 +139,8 @@ function WorkTable({
         </tbody>
       </table>
     </div>
+    <Pager p={pg} />
+    </>
   );
 }
 

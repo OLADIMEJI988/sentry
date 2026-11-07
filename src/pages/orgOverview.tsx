@@ -9,7 +9,9 @@ import { HEALTH_RANK } from "../analysis/insights";
 import { useInsights } from "../app/insights";
 import { dueState, useWorkspace } from "../app/workspace";
 import { sameDay, stamp, when } from "../utils/time";
-import { Btn, OrgSetup } from "./org";
+import { Btn } from "./org";
+import { OnboardingFlow } from "./onboarding";
+import { useOnboarding } from "../app/setupProgress";
 import type { Condition } from "../types";
 
 const STATUS_TONE = {
@@ -26,9 +28,12 @@ const EVENTS_SHOWN = 8;
 export function OrgOverview() {
   const ws = useWorkspace(),
     ins = useInsights(),
+    ob = useOnboarding(),
     [showAll, setShowAll] = useState(false),
     [showAllSys, setShowAllSys] = useState(false);
-  if (!ws.org) return <OrgSetup />;
+  // First run: the whole setup journey happens here, on Overview, until the user finishes it.
+  if (ob.active) return <OnboardingFlow />;
+  if (!ws.org) return null;
   if (!ws.assets.length)
     return (
       <div className="mx-auto max-w-xl pt-8 text-center">

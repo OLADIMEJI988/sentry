@@ -23,6 +23,9 @@ import {
 import Select, { toOptions } from "../components/Select";
 import ImportReadings from "./importReadings";
 import { useWorkspace, dueState } from "../app/workspace";
+import { Pager, usePagination } from "../components/Pagination";
+import AnimatedIcon from "../components/AnimatedIcon";
+import { ArrowRightIcon } from "../components/animatedIcons";
 import {
   CRITICALITY_HELP,
   EQUIPMENT,
@@ -33,7 +36,7 @@ import {
 import type { Analysis, Condition, Criticality, SignalConfig } from "../types";
 const inp = inputCls;
 const lab = `block ${labelCls}`;
-const tone = (c: Condition) =>
+export const tone = (c: Condition) =>
   c === "Normal"
     ? "bg-success-surface text-success"
     : c === "Monitor"
@@ -57,128 +60,6 @@ export const Btn = ({
     {children}
   </Link>
 );
-
-export function OrgSetup() {
-  const { createOrg, enterDemo, user } = useWorkspace();
-  const [f, setF] = useState({
-    ownerName: "",
-    name: "",
-    industry: INDUSTRIES[0],
-    location: "",
-    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-  });
-  const [tzErr, setTzErr] = useState(false);
-  const set =
-    (k: string) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
-      setF({ ...f, [k]: e.target.value });
-  return (
-    <div className="mx-auto max-w-lg">
-      <h1 className="text-lg font-medium">Welcome to Sentry</h1>
-      <p className="mb-5 text-sm text-text-secondary">
-        Let's set up your maintenance monitoring workspace.
-      </p>
-      <ol className="mb-5 flex flex-wrap gap-x-4 text-xs text-text-muted">
-        {[
-          "Set up your organization",
-          "Add your equipment",
-          "Configure monitoring",
-          "Record readings",
-          "Sentry analyzes",
-        ].map((s, i) => (
-          <li key={s} className={i === 0 ? "font-semibold text-text" : ""}>
-            {i + 1}. {s}
-          </li>
-        ))}
-      </ol>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!isValidTimeZone(f.timezone)) return setTzErr(true);
-          createOrg(f);
-        }}
-        className="space-y-3 card p-5"
-      >
-        <label className={lab}>
-          Your name
-          <input
-            value={f.ownerName}
-            onChange={set("ownerName")}
-            className={inp}
-          />
-        </label>
-        <label className={lab}>
-          Organization name
-          <input
-            required
-            value={f.name}
-            onChange={set("name")}
-            className={inp}
-          />
-        </label>
-        <label className={lab}>
-          Industry
-          <Select
-            value={f.industry}
-            onChange={(v) => setF({ ...f, industry: v })}
-            options={toOptions(INDUSTRIES)}
-            className="mt-2 w-full"
-          />
-        </label>
-        <label className={lab}>
-          Facility / location
-          <input
-            required
-            value={f.location}
-            onChange={set("location")}
-            className={inp}
-          />
-        </label>
-        <label className={lab}>
-          Timezone
-          <input
-            required
-            list="tz-list"
-            value={f.timezone}
-            onChange={(e) => {
-              setTzErr(false);
-              set("timezone")(e);
-            }}
-            className={inp}
-          />
-        </label>
-        <datalist id="tz-list">
-          {TIMEZONES.map((z) => (
-            <option key={z} value={z} />
-          ))}
-        </datalist>
-        {tzErr && (
-          <p role="alert" className="text-xs text-error">
-            Unknown timezone. Pick one from the list, for example
-            America/New_York.
-          </p>
-        )}
-        <button className={btn("primary")}>Create workspace</button>
-      </form>
-      {!user && (
-        <p className="mt-4 text-xs text-text-muted">
-          Want your data stored on the server and shared with your team?{" "}
-          <Link to="/login" className="underline underline-offset-2">
-            Sign in or create an account
-          </Link>
-          . Without an account, data stays in this browser.
-        </p>
-      )}
-      <p className="mt-4 text-xs text-text-muted">
-        Just looking?{" "}
-        <button onClick={enterDemo} className="underline underline-offset-2">
-          Explore the demo workspace
-        </button>{" "}
-        (fictional Northfield Energy Complex, 1,248 assets).
-      </p>
-    </div>
-  );
-}
 
 export function AddAsset() {
   const { addAsset, assets } = useWorkspace(),
@@ -415,6 +296,13 @@ export function Readings() {
   const todayN = rows.filter(
     (r) => r.d.state === "Due today" || r.d.state === "Overdue",
   ).length;
+  const pg = usePagination(
+    [...rows].sort(
+      (x, y) =>
+        order.indexOf(x.d.state) - order.indexOf(y.d.state) ||
+        x.d.at - y.d.at,
+    ),
+  );
   return (
     <>
       <PageHeader
@@ -427,18 +315,17 @@ export function Readings() {
         }
       />
       {!rows.length ? (
-        <EmptyState art="schedule" title="No readings scheduled" action={<Btn to="/assets/new">Add first asset</Btn>}>
+        <EmptyState
+          art="schedule"
+          title="No readings scheduled"
+          action={<Btn to="/assets/new">Add first asset</Btn>}
+        >
           Readings are scheduled once you add an asset.
         </EmptyState>
       ) : (
-        <ul className="card divide-y divide-border overflow-hidden">
-          {[...rows]
-            .sort(
-              (x, y) =>
-                order.indexOf(x.d.state) - order.indexOf(y.d.state) ||
-                x.d.at - y.d.at,
-            )
-            .map(({ a, d }) => (
+        <div className="card overflow-hidden">
+        <ul className="divide-y divide-border">
+          {pg.rows.map(({ a, d }) => (
               <li
                 key={a.id}
                 className="flex flex-wrap items-center justify-between gap-3 p-4"
@@ -468,6 +355,8 @@ export function Readings() {
               </li>
             ))}
         </ul>
+        <Pager p={pg} />
+        </div>
       )}
       {rows.length > 0 && <ImportReadings />}
     </>
