@@ -246,7 +246,7 @@ export function OrgOverview() {
         </div>
       </div>
       {back.length > 0 && (
-        <section className="mt-6">
+        <section className="mt-10">
           <h2 className="text-md font-medium">Returned to normal</h2>
           <ul className="mt-2 card divide-y divide-border overflow-hidden text-sm">
             {back.map(({ a }) => (
@@ -260,11 +260,11 @@ export function OrgOverview() {
           </ul>
         </section>
       )}
-      <section className="mt-8" aria-labelledby="sv">
+      <section className="mt-10" aria-labelledby="sv">
         <h2 id="sv" className="text-md font-medium text-text">
           Monitored assets by system
         </h2>
-        <p className="mb-3 text-sm text-text-secondary">
+        <p className="mb-5 text-sm text-text-secondary">
           Grouped from your asset records. Select an asset to open its detail.
         </p>
         <SystemMap systems={systems} />

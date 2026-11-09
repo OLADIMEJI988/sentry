@@ -123,7 +123,7 @@ function Frame({
                 {i < SETUP_STEPS.length - 1 && (
                   <span
                     aria-hidden
-                    className={`absolute bottom-1 left-3 top-8 w-px -translate-x-1/2 min-[90rem]:bottom-0 min-[90rem]:top-[30px] ${done ? "bg-accent" : "bg-border"}`}
+                    className={`absolute bottom-0 left-3 top-2 w-px -translate-x-1/2 min-[90rem]:bottom-0 min-[90rem]:!top-[30px] ${done ? "bg-accent" : "bg-border"}`}
                   />
                 )}
                 <span
