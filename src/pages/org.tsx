@@ -299,8 +299,7 @@ export function Readings() {
   const pg = usePagination(
     [...rows].sort(
       (x, y) =>
-        order.indexOf(x.d.state) - order.indexOf(y.d.state) ||
-        x.d.at - y.d.at,
+        order.indexOf(x.d.state) - order.indexOf(y.d.state) || x.d.at - y.d.at,
     ),
   );
   return (
@@ -324,8 +323,8 @@ export function Readings() {
         </EmptyState>
       ) : (
         <div className="card overflow-hidden">
-        <ul className="divide-y divide-border">
-          {pg.rows.map(({ a, d }) => (
+          <ul className="divide-y divide-border">
+            {pg.rows.map(({ a, d }) => (
               <li
                 key={a.id}
                 className="flex flex-wrap items-center justify-between gap-3 p-4"
@@ -354,8 +353,8 @@ export function Readings() {
                 </div>
               </li>
             ))}
-        </ul>
-        <Pager p={pg} />
+          </ul>
+          <Pager p={pg} />
         </div>
       )}
       {rows.length > 0 && <ImportReadings />}

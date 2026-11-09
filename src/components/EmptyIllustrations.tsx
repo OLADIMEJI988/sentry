@@ -116,17 +116,30 @@ const Alerts = () => (
     <path className="ill-stroke" strokeWidth="3" strokeDasharray="2 7" d="M66 72Q60 90 66 108M174 72Q180 90 174 108" />
   </>}</Frame>)
 
-/** No records: the open folder from the reference set, tagged with an accent clasp. */
+/** No work orders: a blank work-order sheet (header chip, empty checklist) with an accent wrench laid across its corner. */
 const Records = () => (
-  <Frame v={2}>{g => <>
-    <rect className="ill-back" x="62" y="52" width="116" height="84" rx="10" />
-    <rect className="ill-paper" x="76" y="32" width="88" height="86" rx="6" />
-    <path className="ill-stroke" strokeWidth="5" d="M90 52H150M90 68H150M90 84H132" />
-    <path className="ill-front" d="M54 90Q54 80 64 80H98L106 88H168Q178 88 178 98V132Q178 142 168 142H64Q54 142 54 132Z" />
-    <rect className="ill-back" x="92" y="124" width="56" height="8" rx="4" />
-    <rect x="160" y="100" width="30" height="20" rx="8" fill={url(g)} />
-    <circle cx="173" cy="110" r="4" fill={W} />
-  </>}</Frame>)
+  <Frame v={2}>{g => {
+    const m = `${g}-wrench`
+    return <>
+      <rect className="ill-back" x="76" y="30" width="88" height="108" rx="12" />
+      <rect className="ill-front" x="64" y="40" width="88" height="106" rx="12" />
+      <rect className="ill-back" x="76" y="52" width="34" height="9" rx="4.5" />
+      <path className="ill-stroke" strokeWidth="3" d="M76 70H140" />
+      {[82, 102, 122].map((y, i) => <g key={y}>
+        <rect className="ill-paper" x="76" y={y} width="13" height="13" rx="4" />
+        <path className="ill-stroke" strokeWidth="5" d={`M98 ${y + 6.5}H${[132, 126, 114][i]}`} />
+      </g>)}
+      <g transform="translate(158 100) rotate(35)">
+        <mask id={m}>
+          <circle r="16" fill="#fff" />
+          <rect x="-6" y="8" width="12" height="48" rx="6" fill="#fff" />
+          <rect x="-5" y="-24" width="10" height="22" fill="#000" />
+          <circle cy="-2" r="5" fill="#000" />
+        </mask>
+        <rect x="-18" y="-18" width="36" height="76" fill={url(g)} mask={`url(#${m})`} />
+      </g>
+    </>
+  }}</Frame>)
 
 /** No results: stacked documents under a magnifier (adapted from the No Results reference). */
 const Search = () => (

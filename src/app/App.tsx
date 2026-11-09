@@ -1,38 +1,77 @@
-import { lazy } from 'react'
-import { Route, Routes } from 'react-router-dom'
-import AppShell from '../layouts/AppShell'
-import Overview from '../pages/Overview'
-import Investigations from '../pages/Investigations'
-import InvestigationDetail from '../pages/InvestigationDetail'
-import { AddAsset, ReadingEntry, Readings } from '../pages/org'
-import { OrgOverview } from '../pages/orgOverview'
-import { OrgAssets } from '../pages/orgAssets'
-import { OrgAssetDetail } from '../pages/orgDetail'
-import { OrgMaintenance } from '../pages/orgMaintenance'
-import { OrgAlerts, OrgInvestigationDetail, OrgInvestigations } from '../pages/orgWork'
-import { OrgSettings } from '../pages/orgSettings'
-import { AuthPage } from '../pages/auth'
-import { LoadingState } from '../components/ui'
-import { StoreProvider } from './store'
-import { ThemeProvider } from './theme'
-import { useWorkspace, WorkspaceProvider } from './workspace'
-const Assets = lazy(() => import('../pages/Assets'))
-const AssetDetail = lazy(() => import('../pages/AssetDetail'))
-const Alerts = lazy(() => import('../pages/Alerts'))
-const Maintenance = lazy(() => import('../pages/Maintenance'))
+import { lazy } from "react";
+import { Route, Routes } from "react-router-dom";
+import AppShell from "../layouts/AppShell";
+import Overview from "../pages/Overview";
+import Investigations from "../pages/Investigations";
+import InvestigationDetail from "../pages/InvestigationDetail";
+import { AddAsset, ReadingEntry, Readings } from "../pages/org";
+import { OrgOverview } from "../pages/orgOverview";
+import { OrgAssets } from "../pages/orgAssets";
+import { OrgAssetDetail } from "../pages/orgDetail";
+import { OrgMaintenance } from "../pages/orgMaintenance";
+import {
+  OrgAlerts,
+  OrgInvestigationDetail,
+  OrgInvestigations,
+} from "../pages/orgWork";
+import { OrgSettings } from "../pages/orgSettings";
+import { AuthPage } from "../pages/auth";
+import { LoadingState } from "../components/ui";
+import { StoreProvider } from "./store";
+import { ThemeProvider } from "./theme";
+import { useWorkspace, WorkspaceProvider } from "./workspace";
+const Assets = lazy(() => import("../pages/Assets"));
+const AssetDetail = lazy(() => import("../pages/AssetDetail"));
+const Alerts = lazy(() => import("../pages/Alerts"));
+const Maintenance = lazy(() => import("../pages/Maintenance"));
 function Routing() {
-  const { mode, loading } = useWorkspace()
-  if (loading) return <LoadingState label="Loading your workspace..." />
-  return mode === 'demo' ? (
-    <Routes><Route element={<AppShell />}>
-      <Route index element={<Overview />} /><Route path="assets" element={<Assets />} /><Route path="assets/:assetId" element={<AssetDetail />} />
-      <Route path="investigations" element={<Investigations />} /><Route path="investigations/:assetId" element={<InvestigationDetail />} />
-      <Route path="alerts" element={<Alerts />} /><Route path="maintenance" element={<Maintenance />} />
-    </Route></Routes>
+  const { mode, loading } = useWorkspace();
+  if (loading) return <LoadingState label="Loading your workspace..." />;
+  return mode === "demo" ? (
+    <Routes>
+      <Route element={<AppShell />}>
+        <Route index element={<Overview />} />
+        <Route path="assets" element={<Assets />} />
+        <Route path="assets/:assetId" element={<AssetDetail />} />
+        <Route path="investigations" element={<Investigations />} />
+        <Route
+          path="investigations/:assetId"
+          element={<InvestigationDetail />}
+        />
+        <Route path="alerts" element={<Alerts />} />
+        <Route path="maintenance" element={<Maintenance />} />
+      </Route>
+    </Routes>
   ) : (
-    <Routes><Route element={<AppShell />}>
-      <Route index element={<OrgOverview />} /><Route path="assets" element={<OrgAssets />} /><Route path="assets/new" element={<AddAsset />} /><Route path="assets/:assetId" element={<OrgAssetDetail />} /><Route path="maintenance" element={<OrgMaintenance />} /><Route path="investigations" element={<OrgInvestigations />} /><Route path="investigations/:assetId" element={<OrgInvestigationDetail />} /><Route path="alerts" element={<OrgAlerts />} /><Route path="settings" element={<OrgSettings />} /><Route path="login" element={<AuthPage />} />
-      <Route path="readings" element={<Readings />} /><Route path="readings/:assetId" element={<ReadingEntry />} />
-    </Route></Routes>)
+    <Routes>
+      <Route element={<AppShell />}>
+        <Route index element={<OrgOverview />} />
+        <Route path="assets" element={<OrgAssets />} />
+        <Route path="assets/new" element={<AddAsset />} />
+        <Route path="assets/:assetId" element={<OrgAssetDetail />} />
+        <Route path="maintenance" element={<OrgMaintenance />} />
+        <Route path="investigations" element={<OrgInvestigations />} />
+        <Route
+          path="investigations/:assetId"
+          element={<OrgInvestigationDetail />}
+        />
+        <Route path="alerts" element={<OrgAlerts />} />
+        <Route path="settings" element={<OrgSettings />} />
+        <Route path="login" element={<AuthPage />} />
+        <Route path="readings" element={<Readings />} />
+        <Route path="readings/:assetId" element={<ReadingEntry />} />
+      </Route>
+    </Routes>
+  );
 }
-export default function App() { return <ThemeProvider><WorkspaceProvider><StoreProvider><Routing /></StoreProvider></WorkspaceProvider></ThemeProvider> }
+export default function App() {
+  return (
+    <ThemeProvider>
+      <WorkspaceProvider>
+        <StoreProvider>
+          <Routing />
+        </StoreProvider>
+      </WorkspaceProvider>
+    </ThemeProvider>
+  );
+}
