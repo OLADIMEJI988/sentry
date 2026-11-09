@@ -95,7 +95,10 @@ function SetupCard({ resume }: { resume: boolean }) {
       </div>
       <div className="mt-2.5 text-xs text-text-muted">
         {resume ? (
-          <Link to="/" className="underline-offset-2 hover:text-text hover:underline">
+          <Link
+            to="/"
+            className="underline-offset-2 hover:text-text hover:underline"
+          >
             {label}
           </Link>
         ) : (
@@ -118,7 +121,8 @@ export default function AppShell() {
     onboarding = useOnboarding(),
     // While the Overview onboarding is showing, the header and sidebar read "Set up your workspace" (see Paper).
     // With other organizations on the account the organization switcher stays, so setup can always be left.
-    settingUp = !demo && onboarding.active && loc.pathname === "/" && !ws.orgs.length;
+    settingUp =
+      !demo && onboarding.active && loc.pathname === "/" && !ws.orgs.length;
   // Below the tablet breakpoint the sidebar is an off-canvas drawer: close it on navigation and on Escape.
   useEffect(() => setNavOpen(false), [loc.pathname]);
   useEffect(() => {
@@ -225,16 +229,18 @@ export default function AppShell() {
                     />
                   </span>
                   <span className="md:max-lg:hidden">{label}</span>
-                  {counts?.[to as keyof typeof counts]?.value > 0 && (
-                    <span
-                      className={`nav-count nav-count-${counts[to as keyof typeof counts]!.tone} ml-1`}
-                      aria-hidden
-                    >
-                      {counts[
-                        to as keyof typeof counts
-                      ]!.value.toLocaleString()}
-                    </span>
-                  )}
+                  {(() => {
+                    const count = counts?.[to as keyof typeof counts];
+
+                    return count && count.value > 0 ? (
+                      <span
+                        className={`nav-count nav-count-${count.tone} ml-1`}
+                        aria-hidden
+                      >
+                        {count.value.toLocaleString()}
+                      </span>
+                    ) : null;
+                  })()}
                 </>
               )}
             </NavLink>
@@ -309,10 +315,20 @@ export default function AppShell() {
             that the square sticky header is what meets the viewport corner. This zero-height sticky layer keeps
             drawing the same corner at the viewport top (shell colour outside the curve, hairline on it) at any
             scroll position. Size follows the container's radius token; colours are theme tokens. */}
-        <div aria-hidden className="pointer-events-none sticky top-0 z-20 hidden h-0 md:block">
-          <svg viewBox="0 0 20 20" className="absolute left-0 top-0 block size-(--radius-3xl)">
+        <div
+          aria-hidden
+          className="pointer-events-none sticky top-0 z-20 hidden h-0 md:block"
+        >
+          <svg
+            viewBox="0 0 20 20"
+            className="absolute left-0 top-0 block size-(--radius-3xl)"
+          >
             <path d="M0 0H20A20 20 0 0 0 0 20Z" className="fill-bg-subtle" />
-            <path d="M20 .5A19.5 19.5 0 0 0 .5 20" className="fill-none stroke-border" vectorEffect="non-scaling-stroke" />
+            <path
+              d="M20 .5A19.5 19.5 0 0 0 .5 20"
+              className="fill-none stroke-border"
+              vectorEffect="non-scaling-stroke"
+            />
           </svg>
         </div>
         <div className="min-h-screen overflow-clip bg-bg md:rounded-tl-3xl md:border-l md:border-t md:border-border">
