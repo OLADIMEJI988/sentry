@@ -1,6 +1,8 @@
 import { AlertTriangle, CheckCircle2, Info, XCircle } from "lucide-react";
 import { EmptyIllustration, type EmptyArtName } from "./EmptyIllustrations";
-import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
+import type { CSSProperties, ReactNode } from "react";
+import { useTheme } from "../app/theme";
 import type { AssetStatus } from "../types";
 
 /* ---------------------------------------------------------------------------
@@ -179,7 +181,7 @@ export function Card({
       className={`card ${className}`}
     >
       {title && (
-        <header className="flex min-h-[45px] flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border px-5 py-2.5">
+        <header className="flex min-h-[55px] flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border px-5 py-2.5">
           <div className="min-w-0">
             <h2 id={titleId} className="text-md font-medium text-text">
               {title}
@@ -290,19 +292,42 @@ export const EmptyState = ({
   </div>
 );
 
+/**
+ * Brand loading state: the Sentry mark held perfectly still while a soft band of light sweeps across it
+ * (styles: `.logo-sweep` in index.css). Rendered through a portal into <body> so it centres on the viewport
+ * even when the caller sits inside a transformed ancestor (AppShell's animated <main>).
+ * - `fullPage`: opaque, blocks the app. Used while the workspace itself is loading.
+ * - default: transparent and click-through, so the sidebar stays usable during route-level Suspense.
+ * `label` is exposed to assistive tech only; the visual is the logo alone.
+ */
 export const LoadingState = ({
   label = "Loading equipment telemetry...",
+  fullPage = false,
 }: {
   label?: string;
-}) => (
-  <div
-    role="status"
-    className="flex items-center gap-2 p-10 text-sm text-text-secondary"
-  >
-    <span className="size-3.5 animate-spin rounded-full border-2 border-border-strong border-t-text" />
-    {label}
-  </div>
-);
+  fullPage?: boolean;
+}) => {
+  const resolved = useTheme()?.resolved ?? "light";
+  const src = resolved === "dark" ? "/logo_light.png" : "/logo_dark.png";
+  return createPortal(
+    <div
+      role="status"
+      className={`fixed inset-0 flex items-center justify-center ${fullPage ? "z-50 bg-bg" : "pointer-events-none z-20"}`}
+    >
+      <div
+        className="logo-sweep"
+        style={{ "--logo-sweep-src": `url(${src})` } as CSSProperties}
+      >
+        <img src={src} alt="" draggable={false} />
+        <span className="logo-sweep__shine" aria-hidden>
+          <span />
+        </span>
+      </div>
+      <span className="sr-only">{label}</span>
+    </div>,
+    document.body,
+  );
+};
 export const ErrorState = ({
   title = "Telemetry unavailable",
   detail = "Recent readings could not be retrieved. Reload the page, or check sensor connectivity for this asset.",

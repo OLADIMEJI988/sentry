@@ -203,13 +203,17 @@ export function OrgAssets() {
         </EmptyState>
       ) : (
         <>
-          <div className="mb-4.5 flex flex-wrap items-center gap-3" role="search">
+          <div
+            className="mb-5 flex flex-wrap items-center justify-between gap-3"
+            role="search"
+          >
+            {/* Search — far left */}
             <div className="relative">
               <label>
                 <span className="sr-only">Search assets</span>
                 <AnimatedIcon
                   icon={SearchIcon}
-                  className="pointer-events-none absolute left-3 top-2.5 size-icon text-icon"
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-icon text-icon"
                 />
                 <input
                   ref={sc.ref}
@@ -222,30 +226,34 @@ export function OrgAssets() {
               </label>
               <ShortcutHint active={sc.active} />
             </div>
-            <Sel
-              label="Status"
-              value={status}
-              set={setStatus}
-              opts={opts.status}
-            />
-            <Sel
-              label="System"
-              value={system}
-              set={setSystem}
-              opts={opts.system}
-            />
-            <Sel label="Type" value={type} set={setType} opts={opts.type} />
-            <Sel
-              label="Signal"
-              value={signal}
-              set={setSignal}
-              opts={opts.signal}
-            />
-            {filtered && (
-              <button onClick={clear} className={btn("ghost", "sm")}>
-                Clear filters
-              </button>
-            )}
+
+            {/* Filters — far right */}
+            <div className="flex flex-wrap items-center justify-end gap-4">
+              <Sel
+                label="Status"
+                value={status}
+                set={setStatus}
+                opts={opts.status}
+              />
+              <Sel
+                label="System"
+                value={system}
+                set={setSystem}
+                opts={opts.system}
+              />
+              <Sel label="Type" value={type} set={setType} opts={opts.type} />
+              <Sel
+                label="Signal"
+                value={signal}
+                set={setSignal}
+                opts={opts.signal}
+              />
+              {filtered && (
+                <button onClick={clear} className={btn("ghost", "sm")}>
+                  Clear filters
+                </button>
+              )}
+            </div>
           </div>
           <div className="card overflow-hidden">
             <div className="@container overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -388,10 +396,10 @@ export function OrgAssets() {
                 </tbody>
               </table>
             </div>
-            <Pager p={pg} />
           </div>
         </>
       )}
+      <Pager p={pg} />
       <ImportAssets />
     </>
   );

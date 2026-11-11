@@ -26,7 +26,8 @@ const Alerts = lazy(() => import("../pages/Alerts"));
 const Maintenance = lazy(() => import("../pages/Maintenance"));
 function Routing() {
   const { mode, loading } = useWorkspace();
-  if (loading) return <LoadingState label="Loading your workspace..." />;
+  if (loading)
+    return <LoadingState fullPage label="Loading your workspace..." />;
   return mode === "demo" ? (
     <Routes>
       <Route element={<AppShell />}>

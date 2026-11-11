@@ -65,81 +65,81 @@ function WorkTable({
     );
   return (
     <>
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[760px] text-left text-sm">
-        <thead className="border-b border-border bg-bg-subtle">
-          <tr>
-            {[
-              "Asset",
-              "Task",
-              "Assigned to",
-              "Priority",
-              "Status",
-              "Created",
-            ].map((h) => (
-              <th key={h} scope="col" className={thCls}>
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {pg.rows.map((m) => (
-            <tr key={m.id} className={rowHover}>
-              <td className={tdCls}>
-                <Link
-                  className="font-semibold text-text hover:underline"
-                  to={`/assets/${m.assetId}`}
-                >
-                  <Mono>{m.assetId}</Mono>
-                </Link>
-                <div className="text-xs text-text-muted">
-                  {assets.get(m.assetId)?.name}
-                </div>
-              </td>
-              <td className={tdCls}>
-                {m.title}
-                {m.description && (
-                  <div className="line-clamp-2 max-w-xs text-xs text-text-muted">
-                    {m.description}
-                  </div>
-                )}
-              </td>
-              <td className={`${tdCls} text-xs`}>
-                {m.assignee && m.assignee !== "Unassigned" ? (
-                  m.assignee
-                ) : (
-                  <span className="text-text-muted">Unassigned</span>
-                )}
-              </td>
-              <td className={tdCls}>
-                {m.priority ? (
-                  <Badge tone={PRI[m.priority]?.tone ?? "neutral"}>
-                    {m.priority}
-                  </Badge>
-                ) : (
-                  <span className="text-xs text-text-muted">—</span>
-                )}
-              </td>
-              <td className={tdCls}>
-                <Select
-                  aria-label={`Status of ${m.title}`}
-                  variant="compact"
-                  value={m.status}
-                  onChange={(v) => setStatus(m.id, v)}
-                  options={toOptions(MAINT_STATUSES)}
-                  className="w-auto"
-                />
-              </td>
-              <td className={`${tdCls} text-xs tabular-nums text-text-muted`}>
-                {when(m.at)}
-              </td>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[760px] text-left text-sm">
+          <thead className="border-b border-border bg-bg-subtle">
+            <tr>
+              {[
+                "Asset",
+                "Task",
+                "Assigned to",
+                "Priority",
+                "Status",
+                "Created",
+              ].map((h) => (
+                <th key={h} scope="col" className={thCls}>
+                  {h}
+                </th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-    <Pager p={pg} />
+          </thead>
+          <tbody className="divide-y divide-border">
+            {pg.rows.map((m) => (
+              <tr key={m.id} className={rowHover}>
+                <td className={tdCls}>
+                  <Link
+                    className="font-semibold text-text hover:underline"
+                    to={`/assets/${m.assetId}`}
+                  >
+                    <Mono>{m.assetId}</Mono>
+                  </Link>
+                  <div className="text-xs text-text-muted">
+                    {assets.get(m.assetId)?.name}
+                  </div>
+                </td>
+                <td className={tdCls}>
+                  {m.title}
+                  {m.description && (
+                    <div className="line-clamp-2 max-w-xs text-xs text-text-muted">
+                      {m.description}
+                    </div>
+                  )}
+                </td>
+                <td className={`${tdCls} text-xs`}>
+                  {m.assignee && m.assignee !== "Unassigned" ? (
+                    m.assignee
+                  ) : (
+                    <span className="text-text-muted">Unassigned</span>
+                  )}
+                </td>
+                <td className={tdCls}>
+                  {m.priority ? (
+                    <Badge tone={PRI[m.priority]?.tone ?? "neutral"}>
+                      {m.priority}
+                    </Badge>
+                  ) : (
+                    <span className="text-xs text-text-muted">—</span>
+                  )}
+                </td>
+                <td className={tdCls}>
+                  <Select
+                    aria-label={`Status of ${m.title}`}
+                    variant="compact"
+                    value={m.status}
+                    onChange={(v) => setStatus(m.id, v)}
+                    options={toOptions(MAINT_STATUSES)}
+                    className="w-auto"
+                  />
+                </td>
+                <td className={`${tdCls} text-xs tabular-nums text-text-muted`}>
+                  {when(m.at)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <Pager p={pg} />
     </>
   );
 }
@@ -182,13 +182,13 @@ export function OrgMaintenance() {
           </>
         }
       />
-      <div className="space-y-6">
+      <div className="space-y-8">
         <Card
           title="Active work orders"
           titleId="awo"
           sub="Required, scheduled and in-progress work. Change a status to move it between sections."
           className="overflow-hidden"
-          bodyClassName="p-0"
+          bodyClassName="min-h-[260px] p-0"
           actions={
             <div className="flex flex-wrap gap-1.5">
               {counts.map(([s, n]) => (
@@ -211,12 +211,12 @@ export function OrgMaintenance() {
             }
           />
         </Card>
-        <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+        <div>
           <Card
             title="Completed work"
             titleId="cw"
             className="self-start overflow-hidden"
-            bodyClassName="p-0"
+            bodyClassName="min-h-[220px] p-0"
           >
             <WorkTable
               rows={done}
@@ -225,7 +225,7 @@ export function OrgMaintenance() {
               empty="No completed work yet."
             />
           </Card>
-          <Card
+          {/* <Card
             title="Upcoming inspections"
             titleId="ui"
             sub="Condition-monitoring readings due per asset schedule."
@@ -285,14 +285,14 @@ export function OrgMaintenance() {
                   : "Inspections are scheduled once you add equipment."}
               </EmptyState>
             )}
-          </Card>
+          </Card> */}
         </div>
       </div>
-      {!assets.length && (
+      {/* {!assets.length && (
         <EmptyState art="assets" className="mt-6" title="No equipment yet">
           Add an asset to begin scheduling inspections and maintenance.
         </EmptyState>
-      )}
+      )} */}
     </>
   );
 }

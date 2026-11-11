@@ -260,7 +260,7 @@ export default function AppShell() {
                 aria-checked={pref === v}
                 title={label}
                 onClick={() => setPref(v)}
-                className={`relative flex h-control-xs flex-1 items-center justify-center rounded-sm transition-colors ${pref === v ? "text-text" : "text-text-secondary hover:text-text"}`}
+                className={`relative cursor-pointer flex h-control-xs flex-1 items-center justify-center rounded-sm transition-colors ${pref === v ? "text-text" : "text-text-secondary hover:text-text"}`}
               >
                 {pref === v && (
                   <SlidingThumb

@@ -194,7 +194,8 @@ export function OrgOverview() {
           </EmptyState>
         )}
         <div className="grid content-start items-start gap-6 md:grid-cols-2 lg:grid-cols-1">
-          <Card title="What changed today" titleId="chg">
+          <Card title="What changed today" titleId="chg"
+>
             {recent.length ? (
               <>
                 {!today.length && (

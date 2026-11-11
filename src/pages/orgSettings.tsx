@@ -110,7 +110,7 @@ export function OrgSettings() {
                 aria-checked={pref === v}
                 title={detail}
                 onClick={() => setPref(v)}
-                className={`${segCls(pref === v)} relative flex flex-1 items-center justify-center gap-1.5 !border-transparent !bg-transparent sm:flex-initial`}
+                className={`${segCls(pref === v)} relative cursor-pointer flex flex-1 items-center justify-center gap-1.5 !border-transparent !bg-transparent sm:flex-initial`}
               >
                 {pref === v && (
                   <SlidingThumb

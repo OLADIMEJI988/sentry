@@ -354,9 +354,9 @@ export function Readings() {
               </li>
             ))}
           </ul>
-          <Pager p={pg} />
         </div>
       )}
+      <Pager p={pg} />
       {rows.length > 0 && <ImportReadings />}
     </>
   );
