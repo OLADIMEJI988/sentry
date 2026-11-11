@@ -467,10 +467,10 @@ export function ReadingEntry() {
         </section>
       )}
       <form onSubmit={submit} className="max-w-xl card p-5">
-        <h2 className="mb-3 text-md font-medium">
+        <h2 className="mb-5 text-md font-medium">
           {first && !res ? "Your first reading is ready." : "Enter readings"}
         </h2>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-5 sm:grid-cols-2">
           {a.signals.map((s) => (
             <label key={s.name} className={lab}>
               <span>
@@ -491,13 +491,13 @@ export function ReadingEntry() {
         </div>
         <button
           disabled={busy || a.lifecycle !== "Active"}
-          className={`${btn("primary")} mt-5`}
+          className={`${btn("primary")} mt-7`}
         >
           {busy ? "Analyzing…" : "Submit readings"}
         </button>
       </form>
       {hist.length > 0 && (
-        <section className="mt-6 max-w-xl">
+        <section className="mt-8 max-w-xl">
           <h2 className="mb-2 text-md font-medium">Recent readings</h2>
           <ul className="card divide-y divide-border overflow-hidden text-xs">
             {hist.map((r) => (
