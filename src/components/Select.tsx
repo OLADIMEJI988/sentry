@@ -292,7 +292,7 @@ export default function Select<T extends string = string>({
               left: pos.left,
               width: pos.width,
               maxWidth: 320,
-              maxHeight: 280,
+              maxHeight: 230,
             }}
             className="z-[60] overflow-y-auto overscroll-contain rounded-xl border border-border bg-bg p-1 shadow-popover [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
