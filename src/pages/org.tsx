@@ -470,7 +470,7 @@ export function ReadingEntry() {
         <h2 className="mb-5 text-md font-medium">
           {first && !res ? "Your first reading is ready." : "Enter readings"}
         </h2>
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           {a.signals.map((s) => (
             <label key={s.name} className={lab}>
               <span>
@@ -491,7 +491,7 @@ export function ReadingEntry() {
         </div>
         <button
           disabled={busy || a.lifecycle !== "Active"}
-          className={`${btn("primary")} mt-7`}
+          className={`${btn("primary")} mt-6`}
         >
           {busy ? "Analyzing…" : "Submit readings"}
         </button>

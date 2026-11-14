@@ -234,7 +234,7 @@ export default function AppShell() {
 
                     return count && count.value > 0 ? (
                       <span
-                        className={`nav-count nav-count-${count.tone} ml-1`}
+                        className={`nav-count nav-count-${count.tone} ml-3`}
                         aria-hidden
                       >
                         {count.value.toLocaleString()}
