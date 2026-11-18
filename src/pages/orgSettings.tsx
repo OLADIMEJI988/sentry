@@ -65,6 +65,7 @@ export function OrgSettings() {
     [saved, setSaved] = useState(false),
     [u, setU] = useState({ name: "", role: "Technician" }),
     [confirm, setConfirm] = useState(false),
+    [confirmReset, setConfirmReset] = useState(false),
     [tzErr, setTzErr] = useState(false);
   if (!f || !ws.org)
     return (
@@ -272,6 +273,22 @@ export function OrgSettings() {
             </button>
           </section>
         )}
+        {/* Local Mode only: the complement of Logout above. Signed-in users never see it, because there ws.reset
+            is the server-side organization delete, not the local reset. */}
+        {!ws.user && (
+          <section className="rounded-3xl border border-error/30 p-5">
+            <h2 className="text-md font-medium">Reset Workspace</h2>
+            <p className="mb-3 text-xs text-text-muted">
+              Erase this workspace from this browser and start again.
+            </p>
+            <button
+              onClick={() => setConfirmReset(true)}
+              className={`${btn("outline")} !text-error`}
+            >
+              Reset Workspace
+            </button>
+          </section>
+        )}
       </div>
       <Modal
         open={confirm}
@@ -298,6 +315,36 @@ export function OrgSettings() {
           </button>
         </ModalFooter>
       </Modal>
+      {!ws.user && (
+        <Modal
+          open={confirmReset}
+          title="Confirm Reset"
+          onClose={() => setConfirmReset(false)}
+        >
+          <p className="text-sm text-text-secondary">
+            This permanently erases the assets, readings, investigations and
+            team in this local workspace. This cannot be undone.
+          </p>
+          <ModalFooter>
+            <button
+              onClick={() => setConfirmReset(false)}
+              className={btn("outline")}
+            >
+              Cancel
+            </button>
+            <button
+              onClick={() => {
+                setConfirmReset(false);
+                ws.reset();
+                nav("/");
+              }}
+              className={btn("danger")}
+            >
+              Reset Workspace
+            </button>
+          </ModalFooter>
+        </Modal>
+      )}
     </>
   );
 }

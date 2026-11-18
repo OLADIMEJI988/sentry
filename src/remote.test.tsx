@@ -62,7 +62,11 @@ describe('the app against the real server', () => {
     await fetch(`${base}/api/orgs`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${reg.token}` }, body: JSON.stringify({ name: 'Logout Co', industry: 'Manufacturing', location: 'Plant', timezone: 'UTC' }) })
     localStorage.setItem('sentinel.token', reg.token)
     go('/settings')
-    fireEvent.click(await screen.findByRole('button', { name: 'Logout' }))
+    const out = await screen.findByRole('button', { name: 'Logout' })
+    // signed in: Logout only. Here ws.reset is the server-side organization delete, so it must never be offered.
+    expect(screen.queryByText('Reset Workspace')).toBeNull()
+    expect(screen.queryByRole('button', { name: /reset|delete/i })).toBeNull()
+    fireEvent.click(out)
     expect(screen.getByRole('dialog', { name: 'Confirm Logout' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())

@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
 import { MemoryRouter } from 'react-router-dom'
 import App from './app/App'
 import { analyzeAsset } from './analysis/analyze'
 import { EmptyState } from './components/ui'
-import type { EmptyArtName } from './components/EmptyIllustrations'
+import { EmptyIllustration, type EmptyArtName } from './components/EmptyIllustrations'
 import type { OrgAsset, Reading } from './types'
 
 beforeAll(() => { globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver })
@@ -126,5 +127,66 @@ describe('Empty states appear only when there is no data', () => {
     await seed(names(2), true); go('/investigations')
     const t = await screen.findByText('No active investigations')
     expect(t.parentElement!.querySelector('svg')).toBeTruthy()
+  })
+})
+
+describe('Illustration motion', () => {
+  const arts: EmptyArtName[] = ['attention', 'assets', 'readings', 'investigations', 'alerts', 'records', 'search', 'schedule', 'changes']
+  const css = readFileSync(`${process.cwd()}/src/index.css`, 'utf8')
+  const motionStart = css.indexOf('@media (prefers-reduced-motion: no-preference)')
+
+  it.each(arts)('%s: animates individual elements, never the whole illustration, and every one carries its own timing', art => {
+    const { container } = render(<EmptyIllustration name={art} />)
+    const svg = container.querySelector('svg')!
+    const moving = [...svg.querySelectorAll<SVGElement>('.ill-m')]
+    expect(moving.length).toBeGreaterThan(3) // decor plus scene-specific elements
+    expect(svg.classList.contains('ill-m')).toBe(false) // the SVG itself is never the animated object
+    expect(svg.parentElement!.classList.contains('ill-m')).toBe(false)
+    for (const el of moving) expect(Number.parseFloat(el.style.getPropertyValue('--dur'))).toBeGreaterThan(0)
+    // not one shared rhythm: scene elements run on at least three different cycle lengths
+    expect(new Set(moving.map(el => el.style.getPropertyValue('--dur'))).size).toBeGreaterThanOrEqual(3)
+  })
+  it.each(arts)('%s: every scene has its own motion (an element no other scene uses)', art => {
+    const own = (a: EmptyArtName) => { const { container, unmount } = render(<EmptyIllustration name={a} />); const set = new Set([...container.querySelectorAll('.ill-m')].flatMap(e => [...e.classList]).filter(c => /^ill-(att|inv|chg|sch|read|arc|wrench|tick|scan|glint|flow|swing|wave)/.test(c))); unmount(); return set }
+    const mine = own(art), others = new Set(arts.filter(a => a !== art).flatMap(a => [...own(a)]))
+    expect([...mine].filter(c => !others.has(c)).length).toBeGreaterThan(0)
+  })
+  it('keeps the original artwork: overlays are extra nodes that are hidden until motion is allowed', () => {
+    for (const art of arts) {
+      const { container, unmount } = render(<EmptyIllustration name={art} />)
+      expect(container.querySelectorAll('.ill-front, .ill-back').length).toBeGreaterThan(0)
+      for (const fx of container.querySelectorAll('.ill-fx')) expect(fx.getAttribute('class')).not.toMatch(/ill-(front|back|paper)\b/)
+      unmount()
+    }
+  })
+  it('reduced motion: all motion CSS sits inside the no-preference query; overlays are hidden outside it', () => {
+    expect(motionStart).toBeGreaterThan(0)
+    expect(css.slice(0, motionStart)).not.toMatch(/@keyframes ill-|animation-name:\s*ill-/) // nothing animates unless motion is allowed
+    expect(css.slice(0, motionStart)).toMatch(/\.ill-fx\s*\{\s*opacity:\s*0/)
+    expect(css.slice(motionStart)).toMatch(/@keyframes ill-twinkle/)
+  })
+  it('theme: light and dark tokens are both defined for glow, glint and highlight', () => {
+    for (const token of ['--ill-signal', '--ill-glint', '--ill-sheen', '--ill-wash']) {
+      expect(css).toMatch(new RegExp(`:root\\[data-theme="dark"\\] \\.ill \\{[^}]*${token}`))
+      expect(css).toMatch(new RegExp(`\\n\\.ill \\{[^}]*${token}`))
+    }
+  })
+  it('pauses while scrolled out of view, without re-rendering the artwork', () => {
+    let cb: (e: Partial<IntersectionObserverEntry>[]) => void = () => {}
+    const real = globalThis.IntersectionObserver
+    globalThis.IntersectionObserver = class { constructor(c: typeof cb) { cb = c } observe() {} disconnect() {} } as unknown as typeof IntersectionObserver
+    try {
+      const { container } = render(<EmptyIllustration name="attention" />)
+      const box = container.firstElementChild as HTMLElement, svg = box.querySelector('svg')
+      act(() => cb([{ isIntersecting: false }])); expect(box.dataset.paused).toBe('true')
+      act(() => cb([{ isIntersecting: true }])); expect(box.dataset.paused).toBe('false')
+      expect(box.querySelector('svg')).toBe(svg) // same node: no remount
+    } finally { globalThis.IntersectionObserver = real }
+  })
+  it('works where IntersectionObserver does not exist', () => {
+    const real = globalThis.IntersectionObserver
+    // @ts-expect-error simulate an environment without the API
+    delete globalThis.IntersectionObserver
+    try { expect(() => render(<EmptyIllustration name="alerts" />)).not.toThrow() } finally { globalThis.IntersectionObserver = real }
   })
 })

@@ -88,8 +88,8 @@ function Frame({
 }) {
   const first = step === 1;
   return (
-    <div className="mx-auto w-full max-w-[67rem] min-[90rem]:max-w-[66.5rem] px-4 pt-4 md:pt-10 lg:pt-14 lg:max-[1339px]:px-6 short:pt-7 tight:pt-3">
-      <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_clamp(24rem,calc(22vw+9.7rem),29.5rem)] lg:gap-x-[clamp(3rem,calc(7vw-1.4rem),4.5rem)] min-[1400px]:!grid-cols-[minmax(0,440px)_minmax(0,1fr)] min-[1400px]:!gap-x-18 lg:grid-rows-[auto_1fr] lg:items-start short:gap-y-6">
+    <div className="mx-auto w-full max-w-[69rem] min-[90rem]:max-w-[66.5rem] px-4 pt-4 md:pt-10 lg:pt-14 lg:max-[1339px]:px-6 short:pt-7 tight:pt-3">
+      <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_clamp(24rem,calc(22vw+10.7rem),32.5rem)] lg:gap-x-[clamp(3rem,calc(7vw-1.4rem),4.5rem)] min-[1400px]:!grid-cols-[minmax(0,440px)_minmax(0,1fr)] min-[1400px]:!gap-x-18 lg:grid-rows-[auto_1fr] lg:items-start short:gap-y-6">
         <div className="lg:col-start-1 lg:row-start-1">
           <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.08em] text-accent lg:max-[1339px]:text-xxs min-[90rem]:font-semibold min-[90rem]:tracking-[0.06em]">
             <span

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import App from './app/App'
 import { assets } from './data/assets'
@@ -179,8 +179,26 @@ describe('settings and ranges', () => {
     fireEvent.change(screen.getByLabelText('Member name'), { target: { value: 'Priya Shah' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add member' }))
     expect(screen.getByText('Priya Shah')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Reset workspace' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Reset Workspace' })).toBeTruthy() // local mode: reset, not logout
     expect(screen.queryByRole('button', { name: 'Logout' })).toBeNull() // local mode: not signed in
+  })
+  it('local mode: Reset Workspace is the last section, confirms first, then clears the local workspace', async () => {
+    seed(); go('/settings', 'org')
+    const reset = await screen.findByRole('button', { name: 'Reset Workspace' })
+    const headings = screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent)
+    expect(headings[0]).toBe('Appearance'); expect(headings.at(-1)).toBe('Reset Workspace') // final item on the page
+    // Cancel changes nothing
+    fireEvent.click(reset)
+    expect(screen.getByRole('dialog', { name: 'Confirm Reset' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(JSON.parse(localStorage.getItem('sentinel.ws.v2')!).assets.length).toBe(1)
+    // Confirm runs the existing workspace reset and returns to initial setup
+    fireEvent.click(screen.getByRole('button', { name: 'Reset Workspace' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reset Workspace' }))
+    expect(await screen.findByLabelText('Organization name')).toBeTruthy() // onboarding: no organization any more
+    const saved = JSON.parse(localStorage.getItem('sentinel.ws.v2')!)
+    expect(saved.org).toBeNull(); expect(saved.assets).toEqual([]); expect(saved.readings).toEqual([]); expect(saved.users).toEqual([])
   })
   it('re-analyzes existing readings when an expected range is edited', async () => {
     seed(); go('/assets/P-1', 'org')
