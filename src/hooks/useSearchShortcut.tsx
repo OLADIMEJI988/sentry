@@ -82,11 +82,16 @@ export function useSearchShortcut(priority = 0) {
  * The "⌘K" indicator, pinned to the far right inside a `relative` field wrapper. Give the input `pr-14` so typed
  * text never runs underneath it. It ignores the pointer, and is hidden on narrow and touch screens (no keyboard).
  */
+
 export function ShortcutHint({ active }: { active: boolean }) {
-  if (!active) return null
+  if (!active) return null;
+
   return (
-    <kbd aria-hidden className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-sans text-xs font-light tracking-wide text-text-muted max-sm:hidden pointer-coarse:hidden">
+    <kbd
+      aria-hidden
+      className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-sans text-xs font-light tracking-wide text-text-muted"
+    >
       {shortcutLabel()}
     </kbd>
-  )
+  );
 }
