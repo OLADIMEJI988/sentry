@@ -73,7 +73,7 @@ function SetupCard({ resume }: { resume: boolean }) {
     >
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-sm font-medium text-text">Workspace setup</span>
-        <span className="text-xs font-light text-accent">
+        <span className="text-xs font-medium text-[#735ee9]">
           {p.step} of {SETUP_STEPS.length}
         </span>
       </div>
@@ -89,7 +89,7 @@ function SetupCard({ resume }: { resume: boolean }) {
         {SETUP_STEPS.map((st, i) => (
           <span
             key={st.id}
-            className={`h-1 flex-1 rounded-full ${i < p.step ? "bg-accent" : "bg-fill-pressed"}`}
+            className={`h-1 flex-1 rounded-full ${i < p.step ? "bg-[#735ee9]" : "bg-fill-pressed"}`}
           />
         ))}
       </div>

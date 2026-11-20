@@ -44,8 +44,8 @@ export const btn = (
 /** Form field classes. Pair with <label className={labelCls}>Text<input className={inputCls} /></label>. */
 export const labelCls = "field-label";
 export const hintCls = "field-hint";
-export const inputCls = "field mt-2";
-export const compactCls = "field field-sm";
+export const inputCls = "field mt-2 focus:outline-none focus:ring-2 focus:ring-[#735ee9]/20 focus:border-[#735ee9]/50 cursor-pointer";
+export const compactCls = "field field-sm focus:outline-none focus:ring-2 focus:ring-[#735ee9]/20 focus:border-[#735ee9]/50 cursor-pointer";
 
 /** Table classes: panel radius 20, 40px header on bg-subtle, 11/600 uppercase column heads. */
 export const thCls =

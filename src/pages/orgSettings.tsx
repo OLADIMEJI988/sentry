@@ -106,8 +106,8 @@ export function OrgSettings() {
           <section className="card p-5">
             <h2 className="text-md font-medium">Appearance</h2>
             <p className="mb-3 text-xs text-text-muted">
-              Choose how Sentry looks on this device. This preference is stored in
-              your browser, not synced to your account.
+              Choose how Sentry looks on this device. This preference is stored
+              in your browser, not synced to your account.
             </p>
 
             <div
@@ -216,7 +216,7 @@ export function OrgSettings() {
                 type="time"
                 value={f.readingTime ?? ""}
                 onChange={set("readingTime")}
-                className={inp}
+                className={`${inp} time-input-icon`}
               />
               <span className="mt-1 block">
                 Scheduled readings are set for this time of day. Leave blank to
@@ -292,7 +292,9 @@ export function OrgSettings() {
 
           {ws.user && (
             <section className="rounded-3xl border border-error/30 p-5">
-              <h2 className="text-md font-medium">Logout from your workspace</h2>
+              <h2 className="text-md font-medium">
+                Logout from your workspace
+              </h2>
               <p className="mb-3 text-xs text-text-muted">
                 Securely sign out of your account on this device.
               </p>

@@ -147,7 +147,7 @@
      active nav pill and filled fields (sampled at #1F1F1F against a #0A0A0A
      canvas). */
   --color-bg: #0a0a0c;
-  --color-bg-subtle: #0E0E10;
+  --color-bg-subtle: #0e0e10;
   --color-fill: #1f1f22;
   --color-fill-hover: #27272b;
   --color-fill-pressed: #2d2d32;
@@ -254,6 +254,13 @@
     width: var(--spacing-icon-lg);
     height: var(--spacing-icon-lg);
     flex-shrink: 0;
+  }
+  .time-input-icon {
+    color-scheme: light;
+  }
+
+  :root[data-theme="dark"] .time-input-icon {
+    color-scheme: dark;
   }
   /* Icons: Phosphor-style outline, 1.4px stroke, round caps (lucide matches the geometry). */
   svg.lucide,
@@ -548,12 +555,27 @@
   }
 
   /* Empty-state illustrations: flat shapes coloured purely from theme tokens, so they follow light/dark. */
-  .ill-back { fill: var(--color-fill-pressed); }
-  .ill-front { fill: var(--color-fill); }
-  .ill-paper { fill: var(--color-bg); }
-  .ill-dot { fill: var(--color-border-strong); }
-  .ill-shadow { fill: var(--color-fill-hover); }
-  .ill-stroke { fill: none; stroke: var(--color-border-strong); stroke-linecap: round; stroke-linejoin: round; }
+  .ill-back {
+    fill: var(--color-fill-pressed);
+  }
+  .ill-front {
+    fill: var(--color-fill);
+  }
+  .ill-paper {
+    fill: var(--color-bg);
+  }
+  .ill-dot {
+    fill: var(--color-border-strong);
+  }
+  .ill-shadow {
+    fill: var(--color-fill-hover);
+  }
+  .ill-stroke {
+    fill: none;
+    stroke: var(--color-border-strong);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
 
   /* Surfaces: 20px radius, hairline border, no shadow. */
   .card {
@@ -696,16 +718,31 @@
   will-change: transform, opacity;
 }
 @keyframes logo-sweep {
-  0% { transform: translateX(-110%) skewX(-18deg); opacity: 0; }
-  10% { opacity: 1; }
-  55% { opacity: 1; }
-  70%, 100% { transform: translateX(210%) skewX(-18deg); opacity: 0; }
+  0% {
+    transform: translateX(-110%) skewX(-18deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 1;
+  }
+  70%,
+  100% {
+    transform: translateX(210%) skewX(-18deg);
+    opacity: 0;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   /* Static logo. Needed explicitly: the global rule above would otherwise turn this infinite loop into a flicker. */
-  .logo-sweep__shine { display: none; }
+  .logo-sweep__shine {
+    display: none;
+  }
   /* Static logo means the real, full-brightness logo. */
-  .logo-sweep { --logo-sweep-rest: 1 !important; }
+  .logo-sweep {
+    --logo-sweep-rest: 1 !important;
+  }
 }
 
 [data-theme="dark"] .btn-primary.onboarding-primary {
@@ -746,12 +783,28 @@
   --ill-sheen: rgb(255 255 255 / 0.28);
   --ill-wash: 0.2;
 }
-.ill-fx { opacity: 0; }
-.ill-signal { fill: none; stroke: var(--ill-signal); stroke-linecap: round; stroke-linejoin: round; }
-.ill-hot { fill: var(--ill-signal); }
-.ill-glint { fill: var(--ill-glint); }
-.ill-sheen { fill: var(--ill-sheen); }
-.ill-wash { fill: var(--color-accent); fill-opacity: var(--ill-wash); }
+.ill-fx {
+  opacity: 0;
+}
+.ill-signal {
+  fill: none;
+  stroke: var(--ill-signal);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ill-hot {
+  fill: var(--ill-signal);
+}
+.ill-glint {
+  fill: var(--ill-glint);
+}
+.ill-sheen {
+  fill: var(--ill-sheen);
+}
+.ill-wash {
+  fill: var(--color-accent);
+  fill-opacity: var(--ill-wash);
+}
 
 @media (prefers-reduced-motion: no-preference) {
   /* Shared plumbing: each element supplies --dur / --delay (and optionally --ease / --dir). */
@@ -765,191 +818,641 @@
     transform-box: fill-box;
     transform-origin: center;
   }
-  [data-paused="true"] .ill-m { animation-play-state: paused; }
-  .ill-fx.ill-show { opacity: 1; }
+  [data-paused="true"] .ill-m {
+    animation-play-state: paused;
+  }
+  .ill-fx.ill-show {
+    opacity: 1;
+  }
 
   /* ---- Decor (shared by every scene; timings differ per element) ---- */
-  .ill-tw { animation-name: ill-twinkle; }
-  .ill-tw-glow { animation-name: ill-twinkle-glow; }
-  .ill-spin { animation-name: ill-spin; }
-  .ill-spin45 { animation-name: ill-spin45; }
-  .ill-float { animation-name: ill-float; }
+  .ill-tw {
+    animation-name: ill-twinkle;
+  }
+  .ill-tw-glow {
+    animation-name: ill-twinkle-glow;
+  }
+  .ill-spin {
+    animation-name: ill-spin;
+  }
+  .ill-spin45 {
+    animation-name: ill-spin45;
+  }
+  .ill-float {
+    animation-name: ill-float;
+  }
   @keyframes ill-twinkle {
-    0%, 55%, 100% { transform: scale(0.8); opacity: 0.55; }
-    75% { transform: scale(1.2) rotate(10deg); opacity: 1; }
+    0%,
+    55%,
+    100% {
+      transform: scale(0.8);
+      opacity: 0.55;
+    }
+    75% {
+      transform: scale(1.2) rotate(10deg);
+      opacity: 1;
+    }
   }
   @keyframes ill-twinkle-glow {
-    0%, 55%, 100% { transform: scale(0.8); opacity: 0.55; }
-    75% { transform: scale(1.28) rotate(10deg); opacity: 1; fill: var(--ill-glow); }
+    0%,
+    55%,
+    100% {
+      transform: scale(0.8);
+      opacity: 0.55;
+    }
+    75% {
+      transform: scale(1.28) rotate(10deg);
+      opacity: 1;
+      fill: var(--ill-glow);
+    }
   }
   /* A plus turned a quarter looks identical, and a burst an eighth, so the jump back at the loop is invisible. */
-  @keyframes ill-spin { 0%, 50% { transform: rotate(0); } 75%, 100% { transform: rotate(90deg); } }
-  @keyframes ill-spin45 { 0%, 50% { transform: rotate(0); } 75%, 100% { transform: rotate(45deg); } }
-  @keyframes ill-float { from { transform: translate(0, 0); } to { transform: translate(var(--fx, 0px), var(--fy, -3px)); } }
+  @keyframes ill-spin {
+    0%,
+    50% {
+      transform: rotate(0);
+    }
+    75%,
+    100% {
+      transform: rotate(90deg);
+    }
+  }
+  @keyframes ill-spin45 {
+    0%,
+    50% {
+      transform: rotate(0);
+    }
+    75%,
+    100% {
+      transform: rotate(45deg);
+    }
+  }
+  @keyframes ill-float {
+    from {
+      transform: translate(0, 0);
+    }
+    to {
+      transform: translate(var(--fx, 0px), var(--fy, -3px));
+    }
+  }
 
   /* ---- Shared: a ring that leaves an element and fades (starts hidden, so a start delay never shows it early) ---- */
-  .ill-ping { animation-name: ill-ping; --ease: cubic-bezier(0.2, 0.6, 0.3, 1); }
-  .ill-ping-slow { animation-name: ill-ping-wide; --ease: cubic-bezier(0.2, 0.6, 0.3, 1); }
-  @keyframes ill-ping { 0% { transform: scale(1); opacity: 0; } 2% { opacity: 0.55; } 32%, 100% { transform: scale(1.6); opacity: 0; } }
-  @keyframes ill-ping-wide { 0% { transform: scale(1); opacity: 0; } 3% { opacity: 0.4; } 45%, 100% { transform: scale(2.4); opacity: 0; } }
-  .ill-spin-slow { animation-name: ill-spin-slow; }
-  @keyframes ill-spin-slow { to { transform: rotate(360deg); } }
+  .ill-ping {
+    animation-name: ill-ping;
+    --ease: cubic-bezier(0.2, 0.6, 0.3, 1);
+  }
+  .ill-ping-slow {
+    animation-name: ill-ping-wide;
+    --ease: cubic-bezier(0.2, 0.6, 0.3, 1);
+  }
+  @keyframes ill-ping {
+    0% {
+      transform: scale(1);
+      opacity: 0;
+    }
+    2% {
+      opacity: 0.55;
+    }
+    32%,
+    100% {
+      transform: scale(1.6);
+      opacity: 0;
+    }
+  }
+  @keyframes ill-ping-wide {
+    0% {
+      transform: scale(1);
+      opacity: 0;
+    }
+    3% {
+      opacity: 0.4;
+    }
+    45%,
+    100% {
+      transform: scale(2.4);
+      opacity: 0;
+    }
+  }
+  .ill-spin-slow {
+    animation-name: ill-spin-slow;
+  }
+  @keyframes ill-spin-slow {
+    to {
+      transform: rotate(360deg);
+    }
+  }
 
   /* ---- attention: signal along the pulse line, then the badge answers (5.6s; the badge peaks at 38-41%) ---- */
-  .ill-att-trail { animation-name: ill-att-trail; }
-  .ill-att-head { animation-name: ill-att-head; }
-  .ill-att-pop { animation-name: ill-att-pop; }
+  .ill-att-trail {
+    animation-name: ill-att-trail;
+  }
+  .ill-att-head {
+    animation-name: ill-att-head;
+  }
+  .ill-att-pop {
+    animation-name: ill-att-pop;
+  }
   /* Trail and head share the same keyframe times and easing, so the dot sits exactly at the end of the drawn line. */
   @keyframes ill-att-trail {
-    0% { stroke-dashoffset: 100; opacity: 0; animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1); }
-    1% { opacity: 1; }
-    38% { stroke-dashoffset: 0; animation-timing-function: linear; }
-    62% { stroke-dashoffset: 0; opacity: 1; animation-timing-function: cubic-bezier(0.5, 0, 0.6, 1); }
-    88% { stroke-dashoffset: -100; opacity: 1; }
-    89%, 100% { stroke-dashoffset: -100; opacity: 0; }
+    0% {
+      stroke-dashoffset: 100;
+      opacity: 0;
+      animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1);
+    }
+    1% {
+      opacity: 1;
+    }
+    38% {
+      stroke-dashoffset: 0;
+      animation-timing-function: linear;
+    }
+    62% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+      animation-timing-function: cubic-bezier(0.5, 0, 0.6, 1);
+    }
+    88% {
+      stroke-dashoffset: -100;
+      opacity: 1;
+    }
+    89%,
+    100% {
+      stroke-dashoffset: -100;
+      opacity: 0;
+    }
   }
   @keyframes ill-att-head {
-    0% { stroke-dashoffset: 0; opacity: 0; animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1); }
-    1% { opacity: 1; }
-    38% { stroke-dashoffset: -100; opacity: 1; }
-    42%, 100% { stroke-dashoffset: -100; opacity: 0; }
+    0% {
+      stroke-dashoffset: 0;
+      opacity: 0;
+      animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1);
+    }
+    1% {
+      opacity: 1;
+    }
+    38% {
+      stroke-dashoffset: -100;
+      opacity: 1;
+    }
+    42%,
+    100% {
+      stroke-dashoffset: -100;
+      opacity: 0;
+    }
   }
-  @keyframes ill-att-pop { 0%, 36%, 100% { transform: scale(1); } 41% { transform: scale(1.09); } 49% { transform: scale(1); } }
+  @keyframes ill-att-pop {
+    0%,
+    36%,
+    100% {
+      transform: scale(1);
+    }
+    41% {
+      transform: scale(1.09);
+    }
+    49% {
+      transform: scale(1);
+    }
+  }
 
   /* ---- assets: dashed ring turning in the casing, particles rising through the outlet ---- */
-  .ill-flow { animation-name: ill-flow; }
+  .ill-flow {
+    animation-name: ill-flow;
+  }
   @keyframes ill-flow {
-    0% { transform: translateY(0); opacity: 0; }
-    18% { opacity: 0.95; }
-    75% { opacity: 0.95; }
-    100% { transform: translateY(-17px); opacity: 0; }
+    0% {
+      transform: translateY(0);
+      opacity: 0;
+    }
+    18% {
+      opacity: 0.95;
+    }
+    75% {
+      opacity: 0.95;
+    }
+    100% {
+      transform: translateY(-17px);
+      opacity: 0;
+    }
   }
 
   /* ---- readings: a wave of light along the dotted path, then the endpoint pulses (5.6s) ---- */
-  .ill-wave { animation-name: ill-wave; }
-  .ill-read-halo { animation-name: ill-read-halo; }
-  .ill-read-dot { animation-name: ill-read-dot; }
-  @keyframes ill-wave {
-    0% { transform: scale(0.6); opacity: 0; }
-    5% { transform: scale(1.5); opacity: 1; }
-    12% { opacity: 0.55; }
-    22%, 100% { transform: scale(1); opacity: 0; }
+  .ill-wave {
+    animation-name: ill-wave;
   }
-  @keyframes ill-read-halo { 0%, 100% { transform: scale(1); opacity: 0.25; } 6% { transform: scale(1.4); opacity: 0.5; } 32% { transform: scale(1); opacity: 0.25; } }
-  @keyframes ill-read-dot { 0%, 100% { transform: scale(1); } 6% { transform: scale(1.22); } 20% { transform: scale(1); } }
+  .ill-read-halo {
+    animation-name: ill-read-halo;
+  }
+  .ill-read-dot {
+    animation-name: ill-read-dot;
+  }
+  @keyframes ill-wave {
+    0% {
+      transform: scale(0.6);
+      opacity: 0;
+    }
+    5% {
+      transform: scale(1.5);
+      opacity: 1;
+    }
+    12% {
+      opacity: 0.55;
+    }
+    22%,
+    100% {
+      transform: scale(1);
+      opacity: 0;
+    }
+  }
+  @keyframes ill-read-halo {
+    0%,
+    100% {
+      transform: scale(1);
+      opacity: 0.25;
+    }
+    6% {
+      transform: scale(1.4);
+      opacity: 0.5;
+    }
+    32% {
+      transform: scale(1);
+      opacity: 0.25;
+    }
+  }
+  @keyframes ill-read-dot {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    6% {
+      transform: scale(1.22);
+    }
+    20% {
+      transform: scale(1);
+    }
+  }
 
   /* ---- investigations: highlight steps down the rows (row 1 at 0%, row 2 at 27%, row 3 at 55%) (7.6s) ---- */
-  .ill-inv-band { animation-name: ill-inv-band; }
-  .ill-inv-dot { animation-name: ill-inv-dot; }
-  .ill-inv-sheen { animation-name: ill-inv-sheen; }
+  .ill-inv-band {
+    animation-name: ill-inv-band;
+  }
+  .ill-inv-dot {
+    animation-name: ill-inv-dot;
+  }
+  .ill-inv-sheen {
+    animation-name: ill-inv-sheen;
+  }
   @keyframes ill-inv-band {
-    0% { transform: translateY(0); opacity: 0; }
-    6% { opacity: 1; }
-    18% { transform: translateY(0); }
-    27% { transform: translateY(20px); }
-    46% { transform: translateY(20px); }
-    55% { transform: translateY(38px); }
-    76% { transform: translateY(38px); opacity: 1; }
-    84% { transform: translateY(38px); opacity: 0; }
-    85%, 100% { transform: translateY(0); opacity: 0; }
+    0% {
+      transform: translateY(0);
+      opacity: 0;
+    }
+    6% {
+      opacity: 1;
+    }
+    18% {
+      transform: translateY(0);
+    }
+    27% {
+      transform: translateY(20px);
+    }
+    46% {
+      transform: translateY(20px);
+    }
+    55% {
+      transform: translateY(38px);
+    }
+    76% {
+      transform: translateY(38px);
+      opacity: 1;
+    }
+    84% {
+      transform: translateY(38px);
+      opacity: 0;
+    }
+    85%,
+    100% {
+      transform: translateY(0);
+      opacity: 0;
+    }
   }
   /* One keyframe set, two start delays (26% / 55% of the cycle): lit while the band rests on that row. */
   @keyframes ill-inv-dot {
-    0% { transform: scale(0.7); opacity: 0; }
-    3% { transform: scale(1.25); opacity: 1; }
-    7% { transform: scale(1); }
-    20% { opacity: 1; }
-    25%, 100% { transform: scale(1); opacity: 0; }
+    0% {
+      transform: scale(0.7);
+      opacity: 0;
+    }
+    3% {
+      transform: scale(1.25);
+      opacity: 1;
+    }
+    7% {
+      transform: scale(1);
+    }
+    20% {
+      opacity: 1;
+    }
+    25%,
+    100% {
+      transform: scale(1);
+      opacity: 0;
+    }
   }
   @keyframes ill-inv-sheen {
-    0% { transform: translateX(-28px); opacity: 0; }
-    4% { opacity: 1; }
-    14% { transform: translateX(58px); opacity: 1; }
-    16%, 100% { transform: translateX(58px); opacity: 0; }
+    0% {
+      transform: translateX(-28px);
+      opacity: 0;
+    }
+    4% {
+      opacity: 1;
+    }
+    14% {
+      transform: translateX(58px);
+      opacity: 1;
+    }
+    16%,
+    100% {
+      transform: translateX(58px);
+      opacity: 0;
+    }
   }
 
   /* ---- alerts: pendulum clapper, ripples that move outward on each side (never in step) ---- */
-  .ill-swing { animation-name: ill-swing; transform-box: view-box; transform-origin: 120px 96px; --dir: alternate; }
-  .ill-arc-in { animation-name: ill-arc-in; }
-  .ill-arc-out { animation-name: ill-arc-out; }
-  @keyframes ill-swing { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
-  @keyframes ill-arc-in { 0%, 100% { opacity: 0.55; } 14%, 50% { opacity: 1; } 80% { opacity: 0.55; } }
+  .ill-swing {
+    animation-name: ill-swing;
+    transform-box: view-box;
+    transform-origin: 120px 96px;
+    --dir: alternate;
+  }
+  .ill-arc-in {
+    animation-name: ill-arc-in;
+  }
+  .ill-arc-out {
+    animation-name: ill-arc-out;
+  }
+  @keyframes ill-swing {
+    from {
+      transform: rotate(-6deg);
+    }
+    to {
+      transform: rotate(6deg);
+    }
+  }
+  @keyframes ill-arc-in {
+    0%,
+    100% {
+      opacity: 0.55;
+    }
+    14%,
+    50% {
+      opacity: 1;
+    }
+    80% {
+      opacity: 0.55;
+    }
+  }
   @keyframes ill-arc-out {
-    0%, 8% { transform: translateX(0); opacity: 0; }
-    28% { opacity: 0.7; }
-    52% { opacity: 0.7; }
-    74%, 100% { transform: translateX(calc(var(--dir-x, 1) * 5px)); opacity: 0; }
+    0%,
+    8% {
+      transform: translateX(0);
+      opacity: 0;
+    }
+    28% {
+      opacity: 0.7;
+    }
+    52% {
+      opacity: 0.7;
+    }
+    74%,
+    100% {
+      transform: translateX(calc(var(--dir-x, 1) * 5px));
+      opacity: 0;
+    }
   }
 
   /* ---- records: ratchet about the wrench head (0-50%), then the boxes tick in (46% + 0.45s steps) (7.4s) ---- */
-  .ill-wrench { animation-name: ill-wrench; transform-box: view-box; transform-origin: 0 0; }
-  .ill-tick { animation-name: ill-tick; }
+  .ill-wrench {
+    animation-name: ill-wrench;
+    transform-box: view-box;
+    transform-origin: 0 0;
+  }
+  .ill-tick {
+    animation-name: ill-tick;
+  }
   @keyframes ill-wrench {
-    0%, 2% { transform: rotate(35deg); animation-timing-function: ease-in-out; }
-    10% { transform: rotate(20deg); animation-timing-function: ease-out; }
-    16% { transform: rotate(33deg); animation-timing-function: ease-in-out; }
-    26% { transform: rotate(18deg); animation-timing-function: ease-out; }
-    32% { transform: rotate(31deg); animation-timing-function: ease-in-out; }
-    42% { transform: rotate(15deg); animation-timing-function: ease-in-out; }
-    50%, 100% { transform: rotate(35deg); }
+    0%,
+    2% {
+      transform: rotate(35deg);
+      animation-timing-function: ease-in-out;
+    }
+    10% {
+      transform: rotate(20deg);
+      animation-timing-function: ease-out;
+    }
+    16% {
+      transform: rotate(33deg);
+      animation-timing-function: ease-in-out;
+    }
+    26% {
+      transform: rotate(18deg);
+      animation-timing-function: ease-out;
+    }
+    32% {
+      transform: rotate(31deg);
+      animation-timing-function: ease-in-out;
+    }
+    42% {
+      transform: rotate(15deg);
+      animation-timing-function: ease-in-out;
+    }
+    50%,
+    100% {
+      transform: rotate(35deg);
+    }
   }
   @keyframes ill-tick {
-    0% { stroke-dashoffset: 100; opacity: 0; animation-timing-function: ease-out; }
-    1% { opacity: 1; }
-    8% { stroke-dashoffset: 0; }
-    30% { stroke-dashoffset: 0; opacity: 1; }
-    38% { stroke-dashoffset: 0; opacity: 0; }
-    39%, 100% { stroke-dashoffset: 100; opacity: 0; }
+    0% {
+      stroke-dashoffset: 100;
+      opacity: 0;
+      animation-timing-function: ease-out;
+    }
+    1% {
+      opacity: 1;
+    }
+    8% {
+      stroke-dashoffset: 0;
+    }
+    30% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+    38% {
+      stroke-dashoffset: 0;
+      opacity: 0;
+    }
+    39%,
+    100% {
+      stroke-dashoffset: 100;
+      opacity: 0;
+    }
   }
 
   /* ---- search: two-axis drift (different periods, so the loop is long and organic) + a glint across the glass ---- */
-  .ill-scan-x { animation-name: ill-scan-x; --dir: alternate; }
-  .ill-scan-y { animation-name: ill-scan-y; --dir: alternate; }
-  .ill-glint-sweep { animation-name: ill-glint-sweep; }
+  .ill-scan-x {
+    animation-name: ill-scan-x;
+    --dir: alternate;
+  }
+  .ill-scan-y {
+    animation-name: ill-scan-y;
+    --dir: alternate;
+  }
+  .ill-glint-sweep {
+    animation-name: ill-glint-sweep;
+  }
   /* Biased left and up, toward the documents: the handle tip already reaches the edge of the decor zone. */
-  @keyframes ill-scan-x { from { transform: translateX(-7px); } to { transform: translateX(1px); } }
-  @keyframes ill-scan-y { from { transform: translateY(-4px); } to { transform: translateY(2px); } }
+  @keyframes ill-scan-x {
+    from {
+      transform: translateX(-7px);
+    }
+    to {
+      transform: translateX(1px);
+    }
+  }
+  @keyframes ill-scan-y {
+    from {
+      transform: translateY(-4px);
+    }
+    to {
+      transform: translateY(2px);
+    }
+  }
   @keyframes ill-glint-sweep {
-    0% { transform: translateX(-34px); opacity: 0; }
-    6% { opacity: 1; }
-    38% { transform: translateX(34px); opacity: 1; }
-    42%, 100% { transform: translateX(34px); opacity: 0; }
+    0% {
+      transform: translateX(-34px);
+      opacity: 0;
+    }
+    6% {
+      opacity: 1;
+    }
+    38% {
+      transform: translateX(34px);
+      opacity: 1;
+    }
+    42%,
+    100% {
+      transform: translateX(34px);
+      opacity: 0;
+    }
   }
 
   /* ---- schedule: selector hops day to day, then books one (7.2s) ---- */
-  .ill-sch-hop { animation-name: ill-sch-hop; }
-  .ill-sch-book { animation-name: ill-sch-book; }
+  .ill-sch-hop {
+    animation-name: ill-sch-hop;
+  }
+  .ill-sch-book {
+    animation-name: ill-sch-book;
+  }
   @keyframes ill-sch-hop {
-    0% { transform: translate(0, 0); opacity: 0; }
-    5%, 12% { transform: translate(0, 0); opacity: 1; }
-    26%, 34% { transform: translate(72px, 0); opacity: 1; }
-    48%, 56% { transform: translate(24px, 28px); opacity: 1; }
-    68%, 84% { transform: translate(48px, 14px); opacity: 1; }
-    92% { transform: translate(48px, 14px); opacity: 0; }
-    93%, 100% { transform: translate(0, 0); opacity: 0; }
+    0% {
+      transform: translate(0, 0);
+      opacity: 0;
+    }
+    5%,
+    12% {
+      transform: translate(0, 0);
+      opacity: 1;
+    }
+    26%,
+    34% {
+      transform: translate(72px, 0);
+      opacity: 1;
+    }
+    48%,
+    56% {
+      transform: translate(24px, 28px);
+      opacity: 1;
+    }
+    68%,
+    84% {
+      transform: translate(48px, 14px);
+      opacity: 1;
+    }
+    92% {
+      transform: translate(48px, 14px);
+      opacity: 0;
+    }
+    93%,
+    100% {
+      transform: translate(0, 0);
+      opacity: 0;
+    }
   }
   @keyframes ill-sch-book {
-    0%, 67% { transform: scale(0.6); opacity: 0; }
-    72% { transform: scale(1.12); opacity: 1; }
-    76% { transform: scale(1); }
-    88% { opacity: 1; }
-    94%, 100% { transform: scale(1); opacity: 0; }
+    0%,
+    67% {
+      transform: scale(0.6);
+      opacity: 0;
+    }
+    72% {
+      transform: scale(1.12);
+      opacity: 1;
+    }
+    76% {
+      transform: scale(1);
+    }
+    88% {
+      opacity: 1;
+    }
+    94%,
+    100% {
+      transform: scale(1);
+      opacity: 0;
+    }
   }
 
   /* ---- changes: a pulse down the line (0-60% of 5.6s, linear, so node arrival times are exact) ---- */
-  .ill-chg-trail { animation-name: ill-chg-trail; }
-  .ill-chg-node { animation-name: ill-chg-node; }
+  .ill-chg-trail {
+    animation-name: ill-chg-trail;
+  }
+  .ill-chg-node {
+    animation-name: ill-chg-node;
+  }
   @keyframes ill-chg-trail {
-    0% { stroke-dashoffset: 12; opacity: 0; animation-timing-function: linear; }
-    2% { opacity: 1; }
-    56% { opacity: 1; }
-    60%, 100% { stroke-dashoffset: -100; opacity: 0; }
+    0% {
+      stroke-dashoffset: 12;
+      opacity: 0;
+      animation-timing-function: linear;
+    }
+    2% {
+      opacity: 1;
+    }
+    56% {
+      opacity: 1;
+    }
+    60%,
+    100% {
+      stroke-dashoffset: -100;
+      opacity: 0;
+    }
   }
   @keyframes ill-chg-node {
-    0% { transform: scale(0.6); opacity: 0; }
-    4% { transform: scale(1.22); opacity: 1; }
-    9% { transform: scale(1); }
-    46% { opacity: 1; }
-    56%, 100% { transform: scale(1); opacity: 0; }
+    0% {
+      transform: scale(0.6);
+      opacity: 0;
+    }
+    4% {
+      transform: scale(1.22);
+      opacity: 1;
+    }
+    9% {
+      transform: scale(1);
+    }
+    46% {
+      opacity: 1;
+    }
+    56%,
+    100% {
+      transform: scale(1);
+      opacity: 0;
+    }
   }
 }

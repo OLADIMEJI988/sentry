@@ -98,7 +98,7 @@ function Frame({
             />
             Step {step} of {LAST_STEP} · {SETUP_STEPS[step - 1].title}
           </p> */}
-          <h1 className="mt-4 text-[2.25rem] font-semibold leading-[1.05] tracking-[-0.035em] text-text sm:text-[2.75rem] lg:max-[1399px]:text-[2.2rem] min-[90rem]:mt-5 min-[90rem]:text-[2.75rem] min-[90rem]:leading-[52px] short:mt-3">
+          <h1 className="mt-4 text-[2.25rem] font-medium leading-[1.05] tracking-[-0.035em] text-text sm:text-[2.75rem] lg:max-[1399px]:text-[2.2rem] min-[90rem]:mt-5 min-[90rem]:text-[2.75rem] min-[90rem]:leading-[52px] short:mt-3">
             {HEADLINE[step - 1]}
           </h1>
           <p className="mt-5 max-w-110 text-md leading-6 text-text-secondary max-[1339px]:text-sm short:mt-4">
@@ -123,7 +123,7 @@ function Frame({
                 {i < SETUP_STEPS.length - 1 && (
                   <span
                     aria-hidden
-                    className={`absolute bottom-0 left-3 top-2 w-px -translate-x-1/2 min-[90rem]:bottom-0 min-[90rem]:!top-[30px] ${done ? "bg-accent" : "bg-border"}`}
+                    className={`absolute bottom-0 left-3 top-2 w-px -translate-x-1/2 min-[90rem]:bottom-0 min-[90rem]:!top-[30px] ${done ? "bg-[#735ee9]" : "bg-border"}`}
                   />
                 )}
                 <span
@@ -137,7 +137,7 @@ function Frame({
                 </span>
                 <div className="min-w-0 pt-0.5 min-[90rem]:pt-0">
                   <div
-                    className={`text-sm min-[90rem]:leading-6 ${isCurrent ? "font-semibold text-text" : done ? "font-medium text-text-secondary" : "font-medium text-text-label"}`}
+                    className={`text-sm min-[90rem]:leading-6 ${isCurrent ? "font-medium text-text" : done ? "font-medium text-text-secondary" : "font-medium text-text-label"}`}
                   >
                     {s.title}
                   </div>
