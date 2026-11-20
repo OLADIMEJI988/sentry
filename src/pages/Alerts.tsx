@@ -20,7 +20,7 @@ export default function Alerts() {
   return (<>
     <PageHeader title="Alerts" meta={<span>Each alert carries the evidence behind it</span>} />
     <SegmentedTabs aria-label="Alert filter" value={tab} onChange={setTab} countCls="text-xs font-semibold text-text-secondary" tabs={tabs.map(t => ({ value: t, label: t, count: count(t) }))} />
-    {shown.length ? <div className="card overflow-hidden"><ul className="divide-y divide-border">
+    {shown.length ? <><div className="card overflow-hidden"><ul className="divide-y divide-border">
       {pg.rows.map(a => (
         <li key={a.id} className="grid gap-4 p-5 md:grid-cols-[1fr_auto]">
           <div>
@@ -31,5 +31,5 @@ export default function Alerts() {
           {a.state === 'Resolved' ? <Link to={`/assets/${a.assetId}`} className={`${btn('outline')} self-start`}>View asset</Link>
             : <button onClick={() => { if (!a.inv) open(a.assetId, a.title.replace(/ requires.*/, '')); nav(`/investigations/${a.assetId}`) }} className={`${btn('outline')} self-start`}>{a.inv ? 'Open investigation' : 'Start investigation'}</button>}
         </li>))}
-    </ul><Pager p={pg} /></div> : <EmptyState art="alerts" title={`No ${tab.toLowerCase()} alerts`}>Equipment is within expected operating patterns for this view.</EmptyState>}</>)
+    </ul></div><Pager p={pg} /></> : <EmptyState art="alerts" title={`No ${tab.toLowerCase()} alerts`}>Equipment is within expected operating patterns for this view.</EmptyState>}</>)
 }

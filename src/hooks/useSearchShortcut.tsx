@@ -23,8 +23,8 @@ export const isMac = (): boolean => {
   const p = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform || navigator.platform || ''
   return /mac|iphone|ipad|ipod/i.test(p)
 }
-/** Label shown inside the field: "⌘K" on macOS, "Ctrl K" elsewhere. */
-export const shortcutLabel = () => (isMac() ? '⌘K' : 'Ctrl K')
+/** Label shown inside the field: "⌘K" everywhere. */
+export const shortcutLabel = () => '⌘K'
 
 const owner = (): Entry | undefined =>
   entries.reduce<Entry | undefined>((best, e) => (!best || e.priority >= best.priority ? e : best), undefined)
@@ -85,7 +85,7 @@ export function useSearchShortcut(priority = 0) {
 export function ShortcutHint({ active }: { active: boolean }) {
   if (!active) return null
   return (
-    <kbd aria-hidden className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-sans text-xs font-semibold tracking-wide text-text-muted max-sm:hidden pointer-coarse:hidden">
+    <kbd aria-hidden className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-sans text-xs font-light tracking-wide text-text-muted max-sm:hidden pointer-coarse:hidden">
       {shortcutLabel()}
     </kbd>
   )

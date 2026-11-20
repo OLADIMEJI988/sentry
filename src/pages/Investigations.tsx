@@ -43,6 +43,7 @@ export default function Investigations() {
           patterns.
         </EmptyState>
       ) : (
+        <>
         <div className="card overflow-hidden">
           <ul className="divide-y divide-border">
             {pg.rows.map((i) => (
@@ -76,8 +77,9 @@ export default function Investigations() {
               </li>
             ))}
           </ul>
-          <Pager p={pg} />
         </div>
+        <Pager p={pg} />
+        </>
       )}
     </>
   );

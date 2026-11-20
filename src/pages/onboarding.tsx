@@ -88,16 +88,16 @@ function Frame({
 }) {
   const first = step === 1;
   return (
-    <div className="mx-auto w-full max-w-[69rem] min-[90rem]:max-w-[66.5rem] px-4 pt-4 md:pt-10 lg:pt-14 lg:max-[1339px]:px-6 short:pt-7 tight:pt-3">
-      <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_clamp(24rem,calc(22vw+10.7rem),32.5rem)] lg:gap-x-[clamp(3rem,calc(7vw-1.4rem),4.5rem)] min-[1400px]:!grid-cols-[minmax(0,440px)_minmax(0,1fr)] min-[1400px]:!gap-x-18 lg:grid-rows-[auto_1fr] lg:items-start short:gap-y-6">
+    <div className="mx-auto w-full max-w-[69rem] min-[1400px]:max-w-[66.5rem] px-4 pt-4 md:pt-10 lg:pt-14 lg:max-[1339px]:px-4 short:pt-7 tight:pt-3">
+      <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-x-[clamp(3rem,calc(7vw-1.4rem),4.5rem)] min-[1400px]:!grid-cols-[minmax(0,440px)_minmax(0,1fr)] min-[1400px]:!gap-x-18 lg:grid-rows-[auto_1fr] lg:items-start short:gap-y-6">
         <div className="lg:col-start-1 lg:row-start-1">
-          <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.08em] text-accent lg:max-[1339px]:text-xxs min-[90rem]:font-semibold min-[90rem]:tracking-[0.06em]">
+          {/* <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.08em] text-accent lg:max-[1339px]:text-xxs min-[90rem]:font-semibold min-[90rem]:tracking-[0.06em]">
             <span
               aria-hidden
               className="size-1.5 shrink-0 rounded-full bg-accent"
             />
             Step {step} of {LAST_STEP} · {SETUP_STEPS[step - 1].title}
-          </p>
+          </p> */}
           <h1 className="mt-4 text-[2.25rem] font-semibold leading-[1.05] tracking-[-0.035em] text-text sm:text-[2.75rem] lg:max-[1399px]:text-[2.2rem] min-[90rem]:mt-5 min-[90rem]:text-[2.75rem] min-[90rem]:leading-[52px] short:mt-3">
             {HEADLINE[step - 1]}
           </h1>

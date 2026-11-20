@@ -168,12 +168,12 @@ export default function AppShell() {
   return (
     <div className="min-h-screen bg-bg-subtle md:grid md:grid-cols-[3.5rem_1fr] lg:grid-cols-[var(--container-sidebar)_1fr]">
       <ScrollToTop />
-      <a
+      {/* <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-inverse-text"
       >
         Skip to content
-      </a>
+      </a> */}
       {navOpen && (
         <div
           aria-hidden
@@ -416,7 +416,7 @@ export default function AppShell() {
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.15 }}
-            className="mx-auto w-full max-w-(--container-content) p-5 outline-none"
+            className="mx-auto w-full max-w-(--container-content) p-5 min-[1400px]:p-[28px] outline-none"
           >
             {ws.apiError && (
               <Alert tone="error" role="alert" className="mb-4">

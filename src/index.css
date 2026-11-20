@@ -119,7 +119,7 @@
   /* Layout */
   --breakpoint-2xl: 1440px;
   --container-popover: 204px;
-  --container-sidebar: 239px;
+  --container-sidebar: 236px;
   --container-modal: 804px;
   --container-settings: 675px;
   --container-content: 1201px;
@@ -147,7 +147,7 @@
      active nav pill and filled fields (sampled at #1F1F1F against a #0A0A0A
      canvas). */
   --color-bg: #0a0a0c;
-  --color-bg-subtle: #121214;
+  --color-bg-subtle: #0E0E10;
   --color-fill: #1f1f22;
   --color-fill-hover: #27272b;
   --color-fill-pressed: #2d2d32;

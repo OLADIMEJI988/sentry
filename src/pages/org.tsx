@@ -107,184 +107,186 @@ export function AddAsset() {
   };
   return (
     <>
-      <PageHeader
-        title="Add asset"
-        meta={
-          <span>
-            Sentry suggests readings and a schedule from the equipment type and
-            criticality.
-          </span>
-        }
-      />
-      <form onSubmit={submit} className="grid max-w-3xl gap-4">
-        <section className="grid gap-3 card p-5 sm:grid-cols-2">
-          <label className={lab}>
-            Asset name
-            <input
-              required
-              value={f.name}
-              onChange={t("name")}
-              className={inp}
-              placeholder="Cooling Pump 01"
-            />
-          </label>
-          <label className={lab}>
-            Asset ID
-            <input
-              required
-              value={f.id}
-              onChange={t("id")}
-              className={`${inp} tabular-nums`}
-              placeholder="P-204"
-            />
-          </label>
-          <label className={lab}>
-            Equipment type
-            <Select
-              value={type}
-              onChange={(v) => {
-                setType(v);
-                setSigs(
-                  EQUIPMENT[v].signals().map((s) => ({ ...s, on: true })),
-                );
-                setOv(null);
-              }}
-              options={toOptions(EQUIPMENT_TYPES)}
-              className="mt-2 w-full"
-            />
-          </label>
-          <label className={lab}>
-            Manufacturer
-            <input
-              value={f.manufacturer}
-              onChange={t("manufacturer")}
-              className={inp}
-            />
-          </label>
-          <label className={lab}>
-            Model
-            <input value={f.model} onChange={t("model")} className={inp} />
-          </label>
-          <label className={lab}>
-            Serial number
-            <input value={f.serial} onChange={t("serial")} className={inp} />
-          </label>
-          <label className={lab}>
-            Location
-            <input
-              value={f.location}
-              onChange={t("location")}
-              className={inp}
-            />
-          </label>
-          <label className={lab}>
-            System / department
-            <input value={f.system} onChange={t("system")} className={inp} />
-          </label>
-          <label className={`${lab} sm:col-span-2`}>
-            Criticality
-            <Select
-              value={crit}
-              onChange={(v) => {
-                setCrit(v);
-                setOv(null);
-              }}
-              options={toOptions<Criticality>([
-                "Low",
-                "Medium",
-                "High",
-                "Critical",
-              ])}
-              className="mt-2 w-full"
-            />
-            <span className="mt-1 block">{CRITICALITY_HELP}</span>
-          </label>
-        </section>
-        <section className="card p-5">
-          <h2 className="text-md font-medium">Recommended readings</h2>
-          <p className="mb-2 text-xs text-text-muted">
-            Starting ranges are generic defaults for {type.toLowerCase()}s. Edit
-            them to match the manufacturer's specification.
-          </p>
-          {sigs.map((s, i) => (
-            <div
-              key={s.name}
-              className="grid grid-cols-[1fr_80px_80px] items-center gap-2 py-1 text-sm"
-            >
-              <label className="flex items-center gap-2">
+      <div className="mx-auto w-full max-w-3xl">
+        <PageHeader
+          title="Add asset"
+          meta={
+            <span>
+              Sentry suggests readings and a schedule from the equipment type
+              and criticality.
+            </span>
+          }
+        />
+        <form onSubmit={submit} className="grid gap-4">
+          <section className="grid gap-3 card p-5 sm:grid-cols-2">
+            <label className={lab}>
+              Asset name
+              <input
+                required
+                value={f.name}
+                onChange={t("name")}
+                className={inp}
+                placeholder="Cooling Pump 01"
+              />
+            </label>
+            <label className={lab}>
+              Asset ID
+              <input
+                required
+                value={f.id}
+                onChange={t("id")}
+                className={`${inp} tabular-nums`}
+                placeholder="P-204"
+              />
+            </label>
+            <label className={lab}>
+              Equipment type
+              <Select
+                value={type}
+                onChange={(v) => {
+                  setType(v);
+                  setSigs(
+                    EQUIPMENT[v].signals().map((s) => ({ ...s, on: true })),
+                  );
+                  setOv(null);
+                }}
+                options={toOptions(EQUIPMENT_TYPES)}
+                className="mt-2 w-full"
+              />
+            </label>
+            <label className={lab}>
+              Manufacturer
+              <input
+                value={f.manufacturer}
+                onChange={t("manufacturer")}
+                className={inp}
+              />
+            </label>
+            <label className={lab}>
+              Model
+              <input value={f.model} onChange={t("model")} className={inp} />
+            </label>
+            <label className={lab}>
+              Serial number
+              <input value={f.serial} onChange={t("serial")} className={inp} />
+            </label>
+            <label className={lab}>
+              Location
+              <input
+                value={f.location}
+                onChange={t("location")}
+                className={inp}
+              />
+            </label>
+            <label className={lab}>
+              System / department
+              <input value={f.system} onChange={t("system")} className={inp} />
+            </label>
+            <label className={`${lab} sm:col-span-2`}>
+              Criticality
+              <Select
+                value={crit}
+                onChange={(v) => {
+                  setCrit(v);
+                  setOv(null);
+                }}
+                options={toOptions<Criticality>([
+                  "Low",
+                  "Medium",
+                  "High",
+                  "Critical",
+                ])}
+                className="mt-2 w-full"
+              />
+              <span className="mt-1 block">{CRITICALITY_HELP}</span>
+            </label>
+          </section>
+          <section className="card p-5">
+            <h2 className="text-md font-medium">Recommended readings</h2>
+            <p className="mb-2 text-xs text-text-muted">
+              Starting ranges are generic defaults for {type.toLowerCase()}s.
+              Edit them to match the manufacturer's specification.
+            </p>
+            {sigs.map((s, i) => (
+              <div
+                key={s.name}
+                className="grid grid-cols-[1fr_80px_80px] items-center gap-2 py-1 text-sm"
+              >
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={s.on}
+                    onChange={(e) =>
+                      setSigs(
+                        sigs.map((x, j) =>
+                          j === i ? { ...x, on: e.target.checked } : x,
+                        ),
+                      )
+                    }
+                  />
+                  {s.name}{" "}
+                  <span className="text-xs text-text-muted">{s.unit}</span>
+                </label>
                 <input
-                  type="checkbox"
-                  checked={s.on}
+                  aria-label={`${s.name} minimum`}
+                  type="number"
+                  step="any"
+                  value={s.lo}
                   onChange={(e) =>
                     setSigs(
                       sigs.map((x, j) =>
-                        j === i ? { ...x, on: e.target.checked } : x,
+                        j === i ? { ...x, lo: +e.target.value } : x,
                       ),
                     )
                   }
+                  className={inp}
                 />
-                {s.name}{" "}
-                <span className="text-xs text-text-muted">{s.unit}</span>
-              </label>
-              <input
-                aria-label={`${s.name} minimum`}
-                type="number"
-                step="any"
-                value={s.lo}
-                onChange={(e) =>
-                  setSigs(
-                    sigs.map((x, j) =>
-                      j === i ? { ...x, lo: +e.target.value } : x,
-                    ),
-                  )
-                }
-                className={inp}
+                <input
+                  aria-label={`${s.name} maximum`}
+                  type="number"
+                  step="any"
+                  value={s.hi}
+                  onChange={(e) =>
+                    setSigs(
+                      sigs.map((x, j) =>
+                        j === i ? { ...x, hi: +e.target.value } : x,
+                      ),
+                    )
+                  }
+                  className={inp}
+                />
+              </div>
+            ))}
+          </section>
+          <section className="card p-5">
+            <h2 className="text-md font-medium">
+              Recommended reading frequency:{" "}
+              {rec.days === 1 ? "every day" : `every ${rec.days} days`}
+            </h2>
+            <p className="text-xs text-text-muted">{rec.reason}</p>
+            <label className={`${lab} mt-3 w-72`}>
+              Reading interval
+              <Select
+                value={String(interval)}
+                onChange={(v) => setOv(+v)}
+                options={[1, 2, 3, 5, 7, 14].map((d) => ({
+                  value: String(d),
+                  label: `${d === 1 ? "Every day" : `Every ${d} days`}${d === rec.days ? " (recommended)" : ""}`,
+                }))}
+                className="mt-2 w-full"
               />
-              <input
-                aria-label={`${s.name} maximum`}
-                type="number"
-                step="any"
-                value={s.hi}
-                onChange={(e) =>
-                  setSigs(
-                    sigs.map((x, j) =>
-                      j === i ? { ...x, hi: +e.target.value } : x,
-                    ),
-                  )
-                }
-                className={inp}
-              />
-            </div>
-          ))}
-        </section>
-        <section className="card p-5">
-          <h2 className="text-md font-medium">
-            Recommended reading frequency:{" "}
-            {rec.days === 1 ? "every day" : `every ${rec.days} days`}
-          </h2>
-          <p className="text-xs text-text-muted">{rec.reason}</p>
-          <label className={`${lab} mt-3 w-72`}>
-            Reading interval
-            <Select
-              value={String(interval)}
-              onChange={(v) => setOv(+v)}
-              options={[1, 2, 3, 5, 7, 14].map((d) => ({
-                value: String(d),
-                label: `${d === 1 ? "Every day" : `Every ${d} days`}${d === rec.days ? " (recommended)" : ""}`,
-              }))}
-              className="mt-2 w-full"
-            />
-          </label>
-        </section>
-        {err && (
-          <p role="alert" className="text-sm text-error">
-            {err}
-          </p>
-        )}
-        <div>
-          <button className={btn("primary")}>Add asset</button>
-        </div>
-      </form>
+            </label>
+          </section>
+          {err && (
+            <p role="alert" className="text-sm text-error">
+              {err}
+            </p>
+          )}
+          <div>
+            <button className={btn("primary")}>Add asset</button>
+          </div>
+        </form>
+      </div>
     </>
   );
 }
@@ -407,119 +409,124 @@ export function ReadingEntry() {
   };
   return (
     <>
-      <PageHeader
-        title={`${a.id} · ${a.name}`}
-        meta={
-          <span>
-            {a.type} · {a.criticality} criticality · {a.lifecycle}
-          </span>
-        }
-      />
-      {a.lifecycle !== "Active" && (
-        <p className="mb-4 rounded-xl bg-warning-surface px-4 py-3 text-sm text-warning">
-          This asset is {a.lifecycle.toLowerCase()}; scheduled readings are
-          paused.
-        </p>
-      )}
-      {res && (
-        <section role="status" className="mb-6 card p-5">
-          <h2 className="text-md font-medium">Sentry assessment</h2>
-          <div className="my-2">
-            <Pill c={res.an.status} />{" "}
-            <span className="text-xs text-text-muted">
-              Risk: {res.an.riskLevel} · {res.an.dataSufficiency}
+      <div className="mx-auto w-full max-w-2xl">
+        <PageHeader
+          title={`${a.id} · ${a.name}`}
+          meta={
+            <span>
+              {a.type} · {a.criticality} criticality · {a.lifecycle}
             </span>
-          </div>
-          <ul className="mb-2 divide-y divide-border text-sm">
-            {a.signals
-              .filter((s) => res.v[s.name] != null)
-              .map((s) => {
-                const v = res.v[s.name],
-                  ok = v >= s.lo && v <= s.hi;
-                return (
-                  <li key={s.name} className="flex justify-between py-1">
-                    <span>
-                      {s.name}{" "}
-                      <span className="tabular-nums">
-                        {v} {s.unit}
+          }
+        />
+        {a.lifecycle !== "Active" && (
+          <p className="mb-4 rounded-xl bg-warning-surface px-4 py-3 text-sm text-warning">
+            This asset is {a.lifecycle.toLowerCase()}; scheduled readings are
+            paused.
+          </p>
+        )}
+        {res && (
+          <section role="status" className="mb-6 card p-5">
+            <h2 className="text-md font-medium">Sentry assessment</h2>
+            <div className="my-2">
+              <Pill c={res.an.status} />{" "}
+              <span className="text-xs text-text-muted">
+                Risk: {res.an.riskLevel} · {res.an.dataSufficiency}
+              </span>
+            </div>
+            <ul className="mb-2 divide-y divide-border text-sm">
+              {a.signals
+                .filter((s) => res.v[s.name] != null)
+                .map((s) => {
+                  const v = res.v[s.name],
+                    ok = v >= s.lo && v <= s.hi;
+                  return (
+                    <li key={s.name} className="flex justify-between py-1">
+                      <span>
+                        {s.name}{" "}
+                        <span className="tabular-nums">
+                          {v} {s.unit}
+                        </span>
                       </span>
-                    </span>
-                    <span className={ok ? "text-success" : "text-warning"}>
-                      {ok ? "Within" : "Outside"} expected range ({s.lo}–{s.hi})
-                    </span>
-                  </li>
-                );
-              })}
-          </ul>
-          <ul className="list-disc pl-5 text-sm">
-            {res.an.findings.map((f) => (
-              <li key={f}>{f}</li>
-            ))}
-          </ul>
-          <p className="mt-2 text-sm">
-            <b>Recommended:</b> {res.an.recommendedAction}
-          </p>
-          <p className="mt-1 text-xs text-text-muted">
-            Next reading recommended {when(res.an.nextReadingDue)}.{" "}
-            {res.an.dataSufficiency === "Insufficient history" &&
-              "Trend analysis starts once a few readings are recorded."}
-          </p>
-        </section>
-      )}
-      <form onSubmit={submit} className="max-w-xl card p-5">
-        <h2 className="mb-5 text-md font-medium">
-          {first && !res ? "Your first reading is ready." : "Enter readings"}
-        </h2>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {a.signals.map((s) => (
-            <label key={s.name} className={lab}>
-              <span>
-                {s.name} ({s.unit})
-              </span>
-              <input
-                type="number"
-                step="any"
-                value={vals[s.name] ?? ""}
-                onChange={(e) => setVals({ ...vals, [s.name]: e.target.value })}
-                className={`${inp} tabular-nums`}
-              />
-              <span className={hintCls}>
-                Expected {s.lo}–{s.hi}
-              </span>
-            </label>
-          ))}
-        </div>
-        <button
-          disabled={busy || a.lifecycle !== "Active"}
-          className={`${btn("primary")} mt-6`}
-        >
-          {busy ? "Analyzing…" : "Submit readings"}
-        </button>
-      </form>
-      {hist.length > 0 && (
-        <section className="mt-8 max-w-xl">
-          <h2 className="mb-2 text-md font-medium">Recent readings</h2>
-          <ul className="card divide-y divide-border overflow-hidden text-xs">
-            {hist.map((r) => (
-              <li key={r.id} className="flex justify-between gap-3 px-4 py-3">
-                <span className="tabular-nums text-text-secondary">
-                  {when(r.at)}
-                </span>
-                <span className="tabular-nums">
-                  {Object.entries(r.values)
-                    .map(([k, v]) => `${k} ${v}`)
-                    .join(" · ")}
-                </span>
-              </li>
-            ))}
-          </ul>
-          {analyses[a.id] && (
-            <p className="mt-2 text-xs text-text-muted">
-              Latest condition: {analyses[a.id].status}
+                      <span className={ok ? "text-success" : "text-warning"}>
+                        {ok ? "Within" : "Outside"} expected range ({s.lo}–
+                        {s.hi})
+                      </span>
+                    </li>
+                  );
+                })}
+            </ul>
+            <ul className="list-disc pl-5 text-sm">
+              {res.an.findings.map((f) => (
+                <li key={f}>{f}</li>
+              ))}
+            </ul>
+            <p className="mt-2 text-sm">
+              <b>Recommended:</b> {res.an.recommendedAction}
             </p>
-          )}
-        </section>
-      )}
+            <p className="mt-1 text-xs text-text-muted">
+              Next reading recommended {when(res.an.nextReadingDue)}.{" "}
+              {res.an.dataSufficiency === "Insufficient history" &&
+                "Trend analysis starts once a few readings are recorded."}
+            </p>
+          </section>
+        )}
+        <form onSubmit={submit} className="mx-auto w-full max-w-2xl card p-5">
+          <h2 className="mb-5 text-md font-medium">
+            {first && !res ? "Your first reading is ready." : "Enter readings"}
+          </h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {a.signals.map((s) => (
+              <label key={s.name} className={lab}>
+                <span>
+                  {s.name} ({s.unit})
+                </span>
+                <input
+                  type="number"
+                  step="any"
+                  value={vals[s.name] ?? ""}
+                  onChange={(e) =>
+                    setVals({ ...vals, [s.name]: e.target.value })
+                  }
+                  className={`${inp} tabular-nums`}
+                />
+                <span className={hintCls}>
+                  Expected {s.lo}–{s.hi}
+                </span>
+              </label>
+            ))}
+          </div>
+          <button
+            disabled={busy || a.lifecycle !== "Active"}
+            className={`${btn("primary")} mt-6`}
+          >
+            {busy ? "Analyzing…" : "Submit readings"}
+          </button>
+        </form>
+        {hist.length > 0 && (
+          <section className="mx-auto mt-8 w-full max-w-2xl">
+            <h2 className="mb-2 text-md font-medium">Recent readings</h2>
+            <ul className="card divide-y divide-border overflow-hidden text-xs">
+              {hist.map((r) => (
+                <li key={r.id} className="flex justify-between gap-3 px-4 py-3">
+                  <span className="tabular-nums text-text-secondary">
+                    {when(r.at)}
+                  </span>
+                  <span className="tabular-nums">
+                    {Object.entries(r.values)
+                      .map(([k, v]) => `${k} ${v}`)
+                      .join(" · ")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {analyses[a.id] && (
+              <p className="mt-2 text-xs text-text-muted">
+                Latest condition: {analyses[a.id].status}
+              </p>
+            )}
+          </section>
+        )}
+      </div>
     </>
   );
 }
