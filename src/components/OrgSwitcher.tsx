@@ -132,7 +132,7 @@ export default function OrgSwitcher() {
           aria-label="Organizations and plan"
           className="z-50 w-80 overflow-hidden rounded-xl font-normal border border-border bg-bg shadow-popover max-sm:fixed max-sm:inset-x-5 max-sm:top-14 max-sm:w-auto sm:absolute sm:left-0 sm:top-full sm:mt-1.5"
         >
-          <div className="p-1.5">
+          <div className="p-2">
             <div className="px-2 pb-1 pt-1.5 text-xs font-medium text-text-muted">
               Organizations
             </div>
@@ -195,7 +195,7 @@ export default function OrgSwitcher() {
             />
           </div>
 
-          <div className="space-y-2 border-t border-border p-1.5">
+          <div className="space-y-2 border-t border-border p-2">
             {ws.canCreateOrg ? (
               <button
                 type="button"
