@@ -26,11 +26,11 @@ import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 're
 export type EmptyArtName = 'attention' | 'assets' | 'readings' | 'investigations' | 'alerts' | 'records' | 'search' | 'schedule' | 'changes'
 
 type G = string // gradient id for the accent fill
-const W = 'var(--color-inverse-text)'
+export const W = 'var(--color-inverse-text)'
 
 const css = (o: Record<string, string | number>) => o as CSSProperties
 /** Timing for one animated element: cycle length and start delay in seconds, plus any extra custom properties. */
-const T = (dur: number, delay = 0, extra: Record<string, string | number> = {}) => css({ '--dur': `${dur}s`, '--delay': `${delay}s`, ...extra })
+export const T = (dur: number, delay = 0, extra: Record<string, string | number> = {}) => css({ '--dur': `${dur}s`, '--delay': `${delay}s`, ...extra })
 /** Deterministic pseudo-random in [0,1): decor timing varies per element without changing between renders. */
 const rnd = (a: number, b: number, k: number) => { const n = Math.sin(a * 12.9898 + b * 78.233 + k * 37.719) * 43758.5453; return n - Math.floor(n) }
 /** Decor timing: a per-element duration and a negative delay, so no two decor elements start (or beat) together. */
@@ -61,7 +61,7 @@ function Decor({ v, k }: { v: 0 | 1 | 2; k: number }) {
   return <><Sparkle x={40} y={36} s={5} k={k} /><Dot x={30} y={112} r={3} k={k} /><Ring x={208} y={52} r={4} k={k} /><Plus x={206} y={130} r={5} k={k} /><Sparkle x={30} y={150} s={3.5} k={k} /><Dot x={196} y={90} r={2} k={k} /></>
 }
 
-function Frame({ art, v, children }: { art: EmptyArtName; v: 0 | 1 | 2; children: (g: G) => ReactNode }) {
+export function Frame({ art, v, children }: { art: string; v: 0 | 1 | 2; children: (g: G) => ReactNode }) {
   const g = useId()
   const k = [...art].reduce((a, c) => a + c.charCodeAt(0), 0) // per-scene seed: scenes on one page don't beat in unison
   return (
@@ -81,7 +81,7 @@ function Frame({ art, v, children }: { art: EmptyArtName; v: 0 | 1 | 2; children
     </svg>)
 }
 
-const url = (g: G) => `url(#${g})`
+export const url = (g: G) => `url(#${g})`
 
 /** Points of a polyline sampled every `gap` units: reproduces a `stroke-dasharray="1 9"` dotted line as real dots, so each can be lit separately. */
 function dotsAlong(pts: [number, number][], gap = 10, first = 0.5) {
@@ -313,8 +313,7 @@ const ART: Record<EmptyArtName, () => ReactNode> = { attention: Attention, asset
  * with several empty states only ever animates the ones on screen. The flag is written straight to the DOM, so
  * toggling it never re-renders the artwork.
  */
-export const EmptyIllustration = ({ name, className = '' }: { name: EmptyArtName; className?: string }) => {
-  const Art = ART[name]
+export const IllustrationBox = ({ name, className = '', children }: { name: string; className?: string; children: ReactNode }) => {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = ref.current
@@ -323,5 +322,10 @@ export const EmptyIllustration = ({ name, className = '' }: { name: EmptyArtName
     io.observe(el)
     return () => io.disconnect()
   }, [])
-  return <div ref={ref} data-art={name} className={`mx-auto aspect-[4/3] flex-none ${className}`}><Art /></div>
+  return <div ref={ref} data-art={name} className={`mx-auto aspect-[4/3] flex-none ${className}`}>{children}</div>
+}
+
+export const EmptyIllustration = ({ name, className = '' }: { name: EmptyArtName; className?: string }) => {
+  const Art = ART[name]
+  return <IllustrationBox name={name} className={className}><Art /></IllustrationBox>
 }

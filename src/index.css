@@ -1455,4 +1455,98 @@
       opacity: 0;
     }
   }
+  /* ---- logout dialog: the door breathes on its hinge; a pulse leaves the doorway, the arrow steps out (5.6s) ---- */
+  .ill-door {
+    animation-name: ill-door;
+    transform-origin: 0% 50%;
+    --dir: alternate;
+  }
+  .ill-lo-trail {
+    animation-name: ill-lo-trail;
+  }
+  .ill-lo-arrow {
+    animation-name: ill-lo-arrow;
+  }
+  @keyframes ill-door {
+    from {
+      transform: scaleX(1);
+    }
+    to {
+      transform: scaleX(0.72);
+    }
+  }
+  @keyframes ill-lo-trail {
+    0% {
+      stroke-dashoffset: 14;
+      opacity: 0;
+      animation-timing-function: linear;
+    }
+    3% {
+      opacity: 1;
+    }
+    30% {
+      opacity: 1;
+    }
+    36%,
+    100% {
+      stroke-dashoffset: -100;
+      opacity: 0;
+    }
+  }
+  @keyframes ill-lo-arrow {
+    0%,
+    34% {
+      transform: translateX(0);
+      opacity: 1;
+    }
+    46% {
+      transform: translateX(8px);
+      opacity: 0;
+    }
+    47% {
+      transform: translateX(-8px);
+      opacity: 0;
+    }
+    60%,
+    100% {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+
+  /* ---- delete dialog: windows light up in turn then go dark in turn; the bin lid lifts as the last goes out (6.4s) ---- */
+  .ill-del-win {
+    animation-name: ill-del-win;
+  }
+  .ill-del-lid {
+    animation-name: ill-del-lid;
+    transform-origin: 0% 100%;
+  }
+  @keyframes ill-del-win {
+    0% {
+      opacity: 0;
+    }
+    8%,
+    38% {
+      opacity: 0.9;
+    }
+    52%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes ill-del-lid {
+    0%,
+    48% {
+      transform: rotate(0deg);
+    }
+    58%,
+    70% {
+      transform: rotate(-16deg);
+    }
+    82%,
+    100% {
+      transform: rotate(0deg);
+    }
+  }
 }

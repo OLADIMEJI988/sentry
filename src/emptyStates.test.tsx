@@ -7,6 +7,7 @@ import App from './app/App'
 import { analyzeAsset } from './analysis/analyze'
 import { EmptyState } from './components/ui'
 import { EmptyIllustration, type EmptyArtName } from './components/EmptyIllustrations'
+import { ModalIllustration } from './components/ModalIllustration'
 import type { OrgAsset, Reading } from './types'
 
 beforeAll(() => { globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver })
@@ -188,5 +189,20 @@ describe('Illustration motion', () => {
     // @ts-expect-error simulate an environment without the API
     delete globalThis.IntersectionObserver
     try { expect(() => render(<EmptyIllustration name="alerts" />)).not.toThrow() } finally { globalThis.IntersectionObserver = real }
+  })
+})
+
+describe('Dialog illustrations', () => {
+  const css = readFileSync(`${process.cwd()}/src/index.css`, 'utf8'), motion = css.slice(css.indexOf('@media (prefers-reduced-motion: no-preference)'))
+  it.each(['logout', 'delete'] as const)('%s: decorative, animates single elements with their own timing, and its keyframes sit under no-preference', name => {
+    const { container } = render(<ModalIllustration name={name} />)
+    const svg = container.querySelector('svg')!
+    expect(svg.getAttribute('aria-hidden')).toBe('true')
+    expect(svg.classList.contains('ill-m')).toBe(false)
+    const moving = [...svg.querySelectorAll<SVGElement>('.ill-m')]
+    expect(moving.length).toBeGreaterThan(3)
+    for (const el of moving) expect(Number.parseFloat(el.style.getPropertyValue('--dur'))).toBeGreaterThan(0)
+    for (const fx of svg.querySelectorAll('.ill-fx')) expect(fx.getAttribute('class')).not.toMatch(/ill-(front|back|paper)\b/)
+    for (const c of new Set(moving.flatMap(e => [...e.classList]).filter(c => /^ill-(door|lo-|del-)/.test(c)))) expect(motion).toContain(`.${c}`)
   })
 })

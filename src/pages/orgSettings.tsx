@@ -25,6 +25,7 @@ import {
 import Select, { toOptions } from "../components/Select";
 import SlidingThumb from "../components/SlidingThumb";
 import Modal, { ModalFooter } from "../components/Modal";
+import { ModalIllustration } from "../components/ModalIllustration";
 import { useWorkspace } from "../app/workspace";
 import { INDUSTRIES } from "../data/equipment";
 import { isValidTimeZone, TIMEZONES } from "../utils/time";
@@ -288,12 +289,12 @@ export function OrgSettings() {
               }}
               className="flex flex-wrap items-end gap-2"
             >
-              <label className={lab}>
+              <label className={`${lab} flex-1 min-w-0`}>
                 {ws.remote ? "Member email" : "Member name"}
                 <input
                   value={u.name}
                   onChange={(e) => setU({ ...u, name: e.target.value })}
-                  className={inp}
+                  className={`${inp} w-full`}
                 />
               </label>
 
@@ -377,7 +378,8 @@ export function OrgSettings() {
         title="Confirm Logout"
         onClose={() => setConfirm(false)}
       >
-        <p className="text-sm text-text-secondary">
+        <ModalIllustration name="logout" className="mb-3" />
+        <p className="text-sm text-text-secondary max-w-92.5 text-center mx-auto">
           Are you sure you want to log out of your Sentry account? You will need
           to sign in again to access your workspace.
         </p>
@@ -405,7 +407,8 @@ export function OrgSettings() {
           title="Delete organization"
           onClose={() => setConfirmDelete(false)}
         >
-          <p className="text-sm text-text-secondary mb-5">
+          <ModalIllustration name="delete" className="mb-3" />
+          <p className="text-sm text-text-secondary mb-5 max-w-92.5 text-center mx-auto">
             This permanently deletes <strong>{ws.org.name}</strong> and
             everything in it for every member. Type the organization name to
             confirm.
@@ -445,7 +448,8 @@ export function OrgSettings() {
           title="Confirm Delete"
           onClose={() => setConfirmReset(false)}
         >
-          <p className="text-sm text-text-secondary">
+          <ModalIllustration name="delete" className="mb-3" />
+          <p className="text-sm text-text-secondary max-w-92.5 text-center mx-auto">
             This permanently erases <strong>{ws.org.name}</strong>: its assets,
             readings, investigations and team. This cannot be undone.
           </p>
