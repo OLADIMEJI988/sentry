@@ -15,7 +15,7 @@ export function createApp(store: Persistence) {
     res.locals.userId = p.sub; next()
   }
   const body = (req: Request) => (req.body ?? {}) as Record<string, unknown>
-  const session = (userId: string) => ({ user: pub(userId), memberships: Object.values(store.db.orgs).flatMap(o => { const m = o.members.find(x => x.userId === userId); return m ? [{ orgId: o.org.id, orgName: o.org.name, role: m.role }] : [] }) })
+  const session = (userId: string) => ({ user: pub(userId), plan: svc.planOfUser(store.db, userId).id, memberships: Object.values(store.db.orgs).flatMap(o => { const m = o.members.find(x => x.userId === userId); return m ? [{ orgId: o.org.id, orgName: o.org.name, role: m.role }] : [] }) })
   const pub = (id: string) => { const u = store.db.users.find(x => x.id === id)!; return { id: u.id, name: u.name, email: u.email } }
 
   app.get('/api/health', (_q, r) => { r.json({ ok: true }) })
@@ -34,6 +34,9 @@ export function createApp(store: Persistence) {
   }))
   app.get('/api/me', auth, wrap((_q, res) => session(res.locals.userId)))
   app.post('/api/orgs', auth, wrap(async (req, res) => { const d = svc.createOrg(store.db, res.locals.userId, body(req)); await store.save(); return { orgId: d.org.id, orgName: d.org.name, workspace: svc.snapshot(store.db, d) } }))
+
+  // Plan changes. No payment provider is connected yet: when one is, this is where its confirmation (webhook) should set the plan.
+  app.put('/api/plan', auth, wrap(async (req, res) => { svc.setPlan(store.db, res.locals.userId, body(req)); await store.save(); return { plan: svc.planOfUser(store.db, res.locals.userId).id } }))
 
   // Every org route resolves the organization from the caller's own memberships: non-members get 404, and wrong roles get 403.
   const org = (method: 'get' | 'post' | 'patch' | 'delete', path: string, cap: Cap, fn: (c: Ctx) => unknown) =>

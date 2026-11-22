@@ -2,12 +2,20 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { analyzeAsset } from '../analysis/analyze'
 import { api, ApiError, getToken, setToken } from '../api/client'
 import { atTime, dayBounds, dayLabel, setDisplayTimezone } from '../utils/time'
+import { DEFAULT_PLAN, downgradeBlockers, hasRoom, isPlanId, memberLimitMessage, orgLimitMessage, planOf, PLANS, type Plan, type PlanId } from '../data/plans'
 import type { Analysis, InvStatus, OrgUser, SignalConfig, Lifecycle, OrgInvestigation, MaintenanceRecord, MaintStatus, OrgAsset, Organization, Reading } from '../types'
-export interface State { users: OrgUser[]; investigations: OrgInvestigation[]; mode: 'org' | 'demo'; org: Organization | null; assets: OrgAsset[]; readings: Reading[]; analyses: Record<string, Analysis>; maintenance: MaintenanceRecord[] }
+export interface State { users: OrgUser[]; investigations: OrgInvestigation[]; mode: 'org' | 'demo'; org: Organization | null; assets: OrgAsset[]; readings: Reading[]; analyses: Record<string, Analysis>; maintenance: MaintenanceRecord[]; /** Plan of this organization's owner, set by the server (signed in). Local mode uses the browser's own plan. */ orgPlan?: PlanId }
 export interface Membership { orgId: string; orgName: string; role: string }
 export interface AccountUser { id: string; name: string; email: string }
-type Extra = 'loading' | 'user' | 'remote' | 'memberships' | 'apiError' | 'clearError' | 'login' | 'register' | 'logout'
+type Extra = 'plan' | 'planInfo' | 'usage' | 'canCreateOrg' | 'canAddMember' | 'setPlan' | 'loading' | 'user' | 'remote' | 'memberships' | 'apiError' | 'clearError' | 'login' | 'register' | 'logout'
+/** What the active plan allows and how much of it is used. Limits come from src/data/plans.ts. */
+export interface Usage { organizations: number; members: number; /** Plan that governs members in the active organization (its owner's). */ memberPlan: Plan }
 interface WS extends State {
+  /** The account's plan (signed in) or this browser's plan (local mode). */
+  plan: PlanId; planInfo: Plan; usage: Usage
+  canCreateOrg: boolean; canAddMember: boolean
+  /** Moves to another plan. Resolves to an error message when refused (for example usage that would not fit), or null on success. */
+  setPlan: (id: PlanId) => Promise<string | null>
   loading: boolean; user: AccountUser | null; remote: boolean; memberships: Membership[]; apiError: string; clearError: () => void
   login: (email: string, password: string) => Promise<boolean>; register: (name: string, email: string, password: string) => Promise<boolean>; logout: () => void
   addAssets: (list: Omit<OrgAsset, 'createdAt' | 'lifecycle'>[]) => void | Promise<void>
@@ -29,6 +37,10 @@ interface WS extends State {
   setLifecycle: (id: string, l: Lifecycle) => void
   enterDemo: () => void; exitDemo: () => void; reset: () => void
 }
+const PLAN_KEY = 'sentinel.plan'
+const loadPlan = (): PlanId => { try { const v = localStorage.getItem(PLAN_KEY); return isPlanId(v) ? v : DEFAULT_PLAN } catch { return DEFAULT_PLAN } }
+// Everyone in a workspace counts toward its limit, the owner included, even when no owner row was recorded (local mode makes it optional).
+const peopleIn = (s: State) => (s.org ? s.users.length + (s.users.some(u => u.role === 'Owner') ? 0 : 1) : 0)
 const KEY = 'sentinel.ws.v2', EMPTY: State = { users: [], investigations: [], mode: 'org', org: null, assets: [], readings: [], analyses: {}, maintenance: [] }
 const load = (): State => { try { return { ...EMPTY, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') } } catch { return EMPTY } }
 // Other organizations are stored as separate, complete workspaces so data never mixes between them.
@@ -46,8 +58,13 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [st, setSt] = useState<State>(load), [others, setOthers] = useState<Record<string, State>>(loadOthers)
   setDisplayTimezone(st.org?.timezone) // idempotent; must be set before children render times
   // Signed in: the server is the source of truth. Signed out: local mode (data stays in this browser).
-  const [token, setTokenState] = useState(getToken), [user, setUser] = useState<AccountUser | null>(null), [memberships, setMemberships] = useState<Membership[]>([]), [activeOrg, setActiveOrg] = useState<string | null>(null), [apiError, setApiError] = useState(''), [sessionTried, setSessionTried] = useState(false)
+  const [token, setTokenState] = useState(getToken), [user, setUser] = useState<AccountUser | null>(null), [memberships, setMemberships] = useState<Membership[]>([]), [activeOrg, setActiveOrg] = useState<string | null>(null), [apiError, setApiError] = useState(''), [sessionTried, setSessionTried] = useState(false), [localPlan, setLocalPlan] = useState<PlanId>(loadPlan), [accountPlan, setAccountPlan] = useState<PlanId>(DEFAULT_PLAN)
   const remote = !!token && !!user
+  // Plan and usage. Signed in: organizations the account owns (invited-to organizations are not its own) on the server. Local mode: the ones in this browser.
+  const plan = remote ? accountPlan : localPlan, planInfo = planOf(plan)
+  const orgCount = remote ? memberships.filter(m => m.role === 'Owner').length : (st.org ? 1 : 0) + Object.values(others).filter(o => o.org).length
+  const memberPlan = remote ? planOf(st.orgPlan ?? accountPlan) : planInfo, memberCount = remote ? st.users.length : peopleIn(st)
+  const canCreateOrg = hasRoom(planInfo.limits.organizations, orgCount), canAddMember = hasRoom(memberPlan.limits.members, memberCount)
   const errMsg = (e: unknown) => (e instanceof Error ? e.message : 'Request failed')
   const adopt = (w: Partial<State>) => setSt(s => ({ ...EMPTY, ...w, mode: s.mode === 'demo' ? 'demo' : 'org' }))
   async function loadOrg(id: string) { const out = await api<{ workspace: Partial<State> }>('GET', `/orgs/${id}`); adopt(out.workspace); setActiveOrg(id); try { localStorage.setItem('sentinel.activeOrg', id) } catch { /* ignore */ } }
@@ -56,8 +73,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     let live = true; setSessionTried(false)
     ;(async () => {
       try {
-        const me = await api<{ user: AccountUser; memberships: Membership[] }>('GET', '/me'); if (!live) return
-        setMemberships(me.memberships)
+        const me = await api<{ user: AccountUser; plan?: PlanId; memberships: Membership[] }>('GET', '/me'); if (!live) return
+        setMemberships(me.memberships); setAccountPlan(planOf(me.plan).id)
         const saved = localStorage.getItem('sentinel.activeOrg'), id = me.memberships.find(m => m.orgId === saved)?.orgId ?? me.memberships[0]?.orgId
         if (id) await loadOrg(id); else { setActiveOrg(null); setSt(s => ({ ...EMPTY, mode: s.mode })) }
         if (live) setUser(me.user) // set last, so signed-in mode starts only once the workspace is loaded
@@ -73,11 +90,12 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const remoteActions = {
     orgs: memberships.filter(m => m.orgId !== activeOrg).map(m => ({ id: m.orgId, name: m.orgName })),
     createOrg: (o: Omit<Organization, 'id'>) => fire((async () => {
+      if (!canCreateOrg) { setApiError(orgLimitMessage(planInfo)); throw new Error(orgLimitMessage(planInfo)) }
       try { const out = await api<{ orgId: string; orgName: string; workspace: Partial<State> }>('POST', '/orgs', o); adopt(out.workspace); setActiveOrg(out.orgId); setMemberships(m => [...m, { orgId: out.orgId, orgName: out.orgName, role: 'Owner' }]); try { localStorage.setItem('sentinel.activeOrg', out.orgId) } catch { /* ignore */ } }
       catch (e) { setApiError(errMsg(e)); throw e }
     })()),
     updateOrg: (o: Organization) => fire(call('PATCH', '', { name: o.name, industry: o.industry, location: o.location, timezone: o.timezone, readingTime: o.readingTime ?? '' }).then(out => setMemberships(m => m.map(x => (x.orgId === activeOrg ? { ...x, orgName: out.workspace.org?.name ?? x.orgName } : x))))),
-    addUser: (email: string, role: string) => fire(call('POST', '/members', { email, role })),
+    addUser: (email: string, role: string) => { if (!canAddMember) { setApiError(memberLimitMessage(memberPlan)); return }; fire(call('POST', '/members', { email, role })) },
     addAsset: async (a: object) => { await call('POST', '/assets', a) }, // rejects on failure so callers can stay on the page
     addAssets: async (list: object[]) => { try { const out = await call<{ errors: string[] }>('POST', '/assets/bulk', { assets: list }); if (out.errors.length) setApiError(`${out.errors.length} asset(s) were not added: ${out.errors[0]}`) } catch { /* banner shows it */ } },
     updateSignals: async (id: string, signals: SignalConfig[]) => { try { await call('PATCH', `/assets/${id}`, { signals }) } catch { /* banner shows it */ } },
@@ -90,8 +108,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     addMaintenance: (assetId: string, title: string, extra?: Partial<MaintenanceRecord>) => fire(call('POST', '/maintenance', { assetId, title, ...extra })),
     setMaintenanceStatus: (id: string, status: MaintStatus) => fire(call('PATCH', `/maintenance/${id}`, { status })),
     switchOrg: (id: string) => fire(loadOrg(id).catch(e => { setApiError(errMsg(e)); throw e })),
-    newOrg: () => { setActiveOrg(null); setSt({ ...EMPTY }) },
-    reset: () => fire((async () => { try { await api('DELETE', `/orgs/${activeOrg}`); setMemberships(m => m.filter(x => x.orgId !== activeOrg)); setActiveOrg(null); setSt({ ...EMPTY }) } catch (e) { setApiError(errMsg(e)); throw e } })()),
+    newOrg: () => { if (!canCreateOrg) { setApiError(orgLimitMessage(planInfo)); return }; setActiveOrg(null); setSt({ ...EMPTY }) },
+    reset: () => fire((async () => { try { await api('DELETE', `/orgs/${activeOrg}`); const rest = memberships.filter(x => x.orgId !== activeOrg); setMemberships(rest); if (rest[0]) await loadOrg(rest[0].orgId); else { setActiveOrg(null); setSt({ ...EMPTY }) } } catch (e) { setApiError(errMsg(e)); throw e } })()),
   }
   useEffect(() => { try { localStorage.setItem(OTHERS, JSON.stringify(others)) } catch { /* storage unavailable */ } }, [others])
   useEffect(() => { if (token) return; try { localStorage.setItem(KEY, JSON.stringify(st)) } catch { /* storage unavailable */ } }, [st, token])
@@ -99,7 +117,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<WS>(() => {
     const local: Omit<WS, Extra> = {
     ...st,
-    createOrg: o => setSt(s => ({ ...s, org: { ...o, id: crypto.randomUUID() }, users: o.ownerName ? [{ id: crypto.randomUUID(), name: o.ownerName, role: 'Owner' }] : [] })),
+    createOrg: o => { if (!canCreateOrg) return setApiError(orgLimitMessage(planInfo)); setSt(s => ({ ...s, org: { ...o, id: crypto.randomUUID() }, users: o.ownerName ? [{ id: crypto.randomUUID(), name: o.ownerName, role: 'Owner' }] : [] })) },
     importReadings: async rs => {
       const seen = new Set(st.readings.map(r => `${r.assetId}|${r.at}`))
       const add = rs.filter(r => { const k = `${r.assetId}|${r.at}`; if (seen.has(k)) return false; seen.add(k); return true })
@@ -111,9 +129,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     },
     orgs: Object.values(others).filter(o => o.org).map(o => ({ id: o.org!.id, name: o.org!.name })),
     switchOrg: id => { const target = others[id]; if (!target) return; const next = { ...others }; delete next[id]; if (st.org) next[st.org.id] = st; setOthers(next); setSt({ ...EMPTY, ...target, mode: 'org' }) },
-    newOrg: () => { if (st.org) setOthers({ ...others, [st.org.id]: st }); setSt(EMPTY) },
+    newOrg: () => { if (!canCreateOrg) return setApiError(orgLimitMessage(planInfo)); if (st.org) setOthers({ ...others, [st.org.id]: st }); setSt(EMPTY) },
     updateOrg: org => setSt(s => ({ ...s, org })),
-    addUser: (name, role) => setSt(s => ({ ...s, users: [...s.users, { id: crypto.randomUUID(), name, role }] })),
+    addUser: (name, role) => { if (!canAddMember) return setApiError(memberLimitMessage(memberPlan)); setSt(s => ({ ...s, users: [...s.users, { id: crypto.randomUUID(), name, role }] })) },
     updateSignals: async (assetId, signals) => {
       const updated = { ...st.assets.find(a => a.id === assetId)!, signals }
       const an = st.readings.some(r => r.assetId === assetId) ? tm(await analyzeAsset(updated, st.readings)) : undefined
@@ -140,16 +158,29 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         analyses: status === 'Completed' && an ? { ...s.analyses, [m.assetId]: { ...an, nextReadingDue: Date.now() } } : s.analyses }
     }),
     addAssets: list => setSt(s => ({ ...s, assets: [...s.assets, ...list.map(a => ({ ...a, lifecycle: 'Active' as const, createdAt: Date.now() }))] })),
-    enterDemo: () => setSt(s => ({ ...s, mode: 'demo' })), exitDemo: () => setSt(s => ({ ...s, mode: 'org' })), reset: () => setSt(EMPTY),
+    enterDemo: () => setSt(s => ({ ...s, mode: 'demo' })), exitDemo: () => setSt(s => ({ ...s, mode: 'org' })), // Deletes the active organization only. When others exist in this browser, one of them becomes active instead of dropping into setup.
+    reset: () => { const first = Object.values(others).find(o => o.org); if (!first) return setSt(EMPTY); const next = { ...others }; delete next[first.org!.id]; setOthers(next); setSt({ ...EMPTY, ...first, mode: 'org' }) },
     }
     const extra = {
+      plan, planInfo, usage: { organizations: orgCount, members: memberCount, memberPlan }, canCreateOrg, canAddMember,
+      setPlan: async (id: PlanId) => {
+        if (!isPlanId(id)) return 'Unknown plan'
+        if (remote) {
+          try { const out = await api<{ plan: PlanId }>('PUT', '/plan', { plan: id }); setAccountPlan(planOf(out.plan).id); setSt(s => (s.org && memberships.find(m => m.orgId === activeOrg)?.role === 'Owner' ? { ...s, orgPlan: out.plan } : s)); return null }
+          catch (e) { return errMsg(e) }
+        }
+        const blockers = downgradeBlockers(PLANS[id], { organizations: orgCount, largestOrgMembers: Math.max(peopleIn(st), ...Object.values(others).map(peopleIn)) })
+        if (blockers.length) return `You can't move to ${PLANS[id].name} yet. ${blockers.join(' ')}`
+        try { localStorage.setItem(PLAN_KEY, id) } catch { /* storage unavailable */ }
+        setLocalPlan(id); return null
+      },
       loading: !!token && !sessionTried, user, remote, memberships, apiError, clearError: () => setApiError(''),
       login: (email: string, password: string) => authCall('/auth/login', { email, password }),
       register: (name: string, email: string, password: string) => authCall('/auth/register', { name, email, password }),
-      logout: () => { setToken(null); setTokenState(null); setUser(null); setMemberships([]); setActiveOrg(null); setApiError(''); setSt(load()) },
+      logout: () => { setToken(null); setTokenState(null); setUser(null); setMemberships([]); setActiveOrg(null); setApiError(''); setSt(load()); setAccountPlan(DEFAULT_PLAN); setLocalPlan(loadPlan()) },
     }
     return { ...local, ...(remote ? remoteActions : {}), ...extra } as WS
-  }, [st, others, token, user, memberships, activeOrg, apiError]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [st, others, token, user, memberships, activeOrg, apiError, localPlan, accountPlan]) // eslint-disable-line react-hooks/exhaustive-deps
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 

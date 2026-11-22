@@ -90,7 +90,7 @@ public/                 favicon and logos
 ## Web app routes
 
 Organization workspace (signed in or local mode):
-`/` Overview · `/assets` Assets · `/assets/new` Add asset · `/assets/:id` Asset detail · `/readings` Reading schedule · `/readings/:id` Enter readings · `/investigations` · `/investigations/:id` · `/alerts` · `/maintenance` · `/settings` · `/login`
+`/` Overview · `/assets` Assets · `/assets/new` Add asset · `/assets/:id` Asset detail · `/readings` Reading schedule · `/readings/:id` Enter readings · `/investigations` · `/investigations/:id` · `/alerts` · `/maintenance` · `/settings` · `/billing` · `/login`
 
 Demo workspace:
 `/` Overview · `/assets` Explorer · `/assets/:id` Detail + telemetry · `/investigations` · `/investigations/:id` Workspace · `/alerts` · `/maintenance`
@@ -126,11 +126,12 @@ A real HTTP API (Express + TypeScript, run with `tsx`) behind the app. **Signed 
 | `POST /api/auth/register` | public | Create an account; returns a token and the session |
 | `POST /api/auth/login` | public | Sign in; returns a token and the session |
 | `GET /api/me` | signed in | Current user and organization memberships |
-| `POST /api/orgs` | signed in | Create an organization (the creator becomes Owner) |
+| `POST /api/orgs` | signed in | Create an organization (the creator becomes Owner). `403` once the plan's organization limit is reached |
+| `PUT /api/plan` | signed in | Change the account's plan (`{ "plan": "startup" }`). `409` if current usage would not fit the target plan |
 | `GET /api/orgs/:orgId` | read | Workspace snapshot |
 | `PATCH /api/orgs/:orgId` | org | Edit organization settings |
 | `DELETE /api/orgs/:orgId` | org (Owner only) | Delete the organization |
-| `POST /api/orgs/:orgId/members` | org | Add a team member who already has an account |
+| `POST /api/orgs/:orgId/members` | org | Add a team member who already has an account. `403` once the owner's plan is full |
 | `POST /api/orgs/:orgId/assets` | assets | Add an asset |
 | `POST /api/orgs/:orgId/assets/bulk` | assets | Add assets in bulk (CSV import) |
 | `PATCH /api/orgs/:orgId/assets/:id` | assets | Edit an asset, lifecycle or expected ranges (re-analyzes readings) |
@@ -160,6 +161,25 @@ A MySQL/MariaDB schema for phpMyAdmin (Import tab → choose the file → Go). I
 
 To run the API tests against MySQL, create a **separate** `sentinel_test` database from the schema and run `MYSQL_TEST=1 MYSQL_PORT=3307 npm test`. The tests empty that database, and refuse to run against `sentinel`.
 
+## Plans and limits
+
+`src/data/plans.ts` is the single source of truth, imported by both the web app and the API, so what the UI shows is what the server enforces.
+
+| Plan | Price / month | Organizations | People per organization |
+|---|---|---|---|
+| Free | $0 | 1 | 2 (owner + 1) |
+| Startup | $29 | 3 | 3 (owner + 2) |
+| Growth | $99 | 10 | 15 |
+| Enterprise | $299 | 50 | 100 |
+
+- The plan belongs to the **account** (`users.plan`; local mode keeps it in `localStorage` under `sentinel.plan`). Organizations are limited per owner; people per organization follow the organization **owner's** plan.
+- Signed in and local mode are counted separately, so a Free user gets one organization in each.
+- Only organizations the user **owns** count; ones they were invited to do not.
+- To change a number, edit that plan's `limits`. To add a plan, add its id to `PLAN_IDS` and an entry to `PLANS`. To add a new kind of limit, add it to `PlanLimits`, give each plan a value, add a `LIMIT_ROWS` entry (comparison table) and enforce it where the thing is created.
+- UI: the organization switcher (`components/OrgSwitcher.tsx`) shows plan, usage and either "New organization" or an upgrade prompt; `/billing` (`pages/billing.tsx`) has the plans and comparison table; Settings > Team shows the people limit.
+- Existing accounts default to Free. Anyone already over a limit keeps what they have but cannot add more. Existing MySQL databases get the `users.plan` column added automatically on start.
+- **No payment provider is connected.** `PUT /api/plan` changes the plan directly and the billing page says so (`PAYMENTS_CONNECTED` in `plans.ts`). Before charging real money, set the plan from a payment provider's confirmation instead and restrict this endpoint. Highlights such as "Email support" are display only; only the organization and people limits are enforced.
+
 ## Workspace model (organization-driven)
 
 Sentry starts with an **empty organization**: setup → add asset → recommended readings and frequency → enter readings → analysis. State lives in `src/app/workspace.tsx` (organization, assets, readings, analyses). Signed in, it is loaded from and saved through the API; in local mode it is persisted to `localStorage`.
@@ -173,7 +193,7 @@ Sentry starts with an **empty organization**: setup → add asset → recommende
 - Settings (`src/pages/orgSettings.tsx`): edit the organization, manage team members and roles, and reset the workspace. Expected ranges are editable per asset and saving re-analyzes existing readings. Roles are enforced by the server when signed in; in local mode they are only recorded.
 - Analysis also flags in-range readings trending toward their limit, as a simple projection and explicitly not a validated prediction.
 - Work orders (`OrgWorkOrderModal`): priority, assignee from the team list, description, and a link to the originating investigation, which lists its work orders.
-- Multiple organizations: the top-bar selector switches between separate workspaces (each organization's assets, readings, investigations and maintenance are stored apart) and "+ New organization" starts another from zero.
+- Multiple organizations: the top-bar switcher switches between separate workspaces (each organization's assets, readings, investigations and maintenance are stored apart). "New organization" starts another from zero while the plan allows it (see Plans and limits).
 - CSV import (`src/utils/csv.ts`): readings (Readings page: `asset_id,date,<signal columns>`) and assets (Assets page: `asset_id,name,type` + optional criticality, manufacturer, model, serial, location, system). Quoted values containing commas are supported (not values spanning several lines). Bad rows are reported with their file line numbers, never dropped silently. Readings with the same asset and date as an existing one are ignored; imported assets are re-analyzed; imported equipment gets signals and a reading interval from its type and criticality.
 - Default reading time (Settings): future readings are scheduled for that time of day in the organization's timezone, DST-aware (`src/utils/time.ts`). Times shown in the UI (`when()`) also use the organization's timezone; the timezone field is validated against the browser's IANA list. Chart axis dates, alert dates and the Due today / Overdue day boundary also use the organization's timezone.
 - **Demo-parity layer** (`src/analysis/insights.ts`, `src/app/insights.ts`): everything the organization pages explain is derived from the organization's own readings, never stored or copied from the demo: per-signal baseline/trend/deviation start, sensor quality (missing values, schedule, history), review-priority score (severity + rate + duration + supporting signals, scaled by sensor confidence), plain-language summaries, change events, systems (from each asset's `system`, blank = "Unassigned"), facility status and workspace search. Overview, Assets (search + Status/System/Type/Signal filters + Trend), asset detail context sections, Investigations, Alerts (incl. Resolved) and Maintenance (Active / Completed / Upcoming inspections) use it.

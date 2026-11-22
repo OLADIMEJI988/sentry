@@ -1,8 +1,9 @@
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
+import type { PlanId } from '../src/data/plans'
 import type { Analysis, MaintenanceRecord, OrgAsset, OrgInvestigation, Organization, Reading } from '../src/types'
-export interface User { id: string; email: string; name: string; salt: string; hash: string; createdAt?: number }
+export interface User { id: string; email: string; name: string; salt: string; hash: string; createdAt?: number; /** Subscription plan (src/data/plans.ts). Missing = free. */ plan?: PlanId }
 export interface OrgData { createdAt?: number; org: Organization; members: { userId: string; role: string }[]; assets: OrgAsset[]; readings: Reading[]; analyses: Record<string, Analysis>; investigations: OrgInvestigation[]; maintenance: MaintenanceRecord[] }
 export interface DB { secret: string; users: User[]; orgs: Record<string, OrgData> }
 /** What the API needs from storage. `save()` may be async: routes await it before replying, so a success response means the data is stored. */

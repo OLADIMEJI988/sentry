@@ -179,23 +179,23 @@ describe('settings and ranges', () => {
     fireEvent.change(screen.getByLabelText('Member name'), { target: { value: 'Priya Shah' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add member' }))
     expect(screen.getByText('Priya Shah')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Reset Workspace' })).toBeTruthy() // local mode: reset, not logout
+    expect(screen.getByRole('button', { name: 'Delete organization' })).toBeTruthy() // local mode: delete, not logout
     expect(screen.queryByRole('button', { name: 'Logout' })).toBeNull() // local mode: not signed in
   })
-  it('local mode: Reset Workspace is the last section, confirms first, then clears the local workspace', async () => {
+  it('local mode: Delete organization is the last section, confirms first, then clears the local workspace', async () => {
     seed(); go('/settings', 'org')
-    const reset = await screen.findByRole('button', { name: 'Reset Workspace' })
+    const reset = await screen.findByRole('button', { name: 'Delete organization' })
     const headings = screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent)
-    expect(headings[0]).toBe('Appearance'); expect(headings.at(-1)).toBe('Reset Workspace') // final item on the page
+    expect(headings[0]).toBe('Appearance'); expect(headings.at(-1)).toBe('Delete organization') // final item on the page
     // Cancel changes nothing
     fireEvent.click(reset)
-    expect(screen.getByRole('dialog', { name: 'Confirm Reset' })).toBeTruthy()
+    expect(screen.getByRole('dialog', { name: 'Confirm Delete' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(JSON.parse(localStorage.getItem('sentinel.ws.v2')!).assets.length).toBe(1)
     // Confirm runs the existing workspace reset and returns to initial setup
-    fireEvent.click(screen.getByRole('button', { name: 'Reset Workspace' }))
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reset Workspace' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete organization' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete organization' }))
     expect(await screen.findByLabelText('Organization name')).toBeTruthy() // onboarding: no organization any more
     const saved = JSON.parse(localStorage.getItem('sentinel.ws.v2')!)
     expect(saved.org).toBeNull(); expect(saved.assets).toEqual([]); expect(saved.readings).toEqual([]); expect(saved.users).toEqual([])
@@ -214,13 +214,16 @@ describe('multiple organizations stay separate', () => {
     localStorage.setItem('sentinel.ws.v2', JSON.stringify({ mode: 'org', org: { id: 'a', name: 'Acme', industry: 'Manufacturing', location: 'Plant', timezone: 'UTC' }, assets: [asset] }))
     go('/', 'org')
     expect((await screen.findAllByText('P-1')).length).toBeGreaterThan(0)
-    await pickOption('Organization', '+ New organization')
+    // The switcher is a popover now, and the Free plan allows one organization: upgrade first, then create a second.
+    localStorage.setItem('sentinel.plan', 'startup'); cleanup(); go('/', 'org')
+    expect((await screen.findAllByText('P-1')).length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByLabelText('Organization')); fireEvent.click(await screen.findByRole('button', { name: 'New organization' }))
     fireEvent.change(await screen.findByLabelText('Organization name'), { target: { value: 'BlueRock Energy' } })
     fireEvent.change(screen.getByLabelText('Facility / location'), { target: { value: 'Site 2' } })
     fireEvent.click(screen.getByRole('button', { name: 'Create workspace' }))
     expect(await screen.findByRole('heading', { name: 'Add your first equipment' })).toBeTruthy()
     expect(screen.queryByText('P-1')).toBeNull()
-    await pickOption('Organization', 'Acme')
+    fireEvent.click(screen.getByLabelText('Organization')); fireEvent.click(await screen.findByRole('button', { name: 'Acme' }))
     expect((await screen.findAllByText('P-1')).length).toBeGreaterThan(0)
     expect(Object.keys(JSON.parse(localStorage.getItem('sentinel.ws.others')!))).toHaveLength(1)
   })
@@ -325,5 +328,68 @@ describe('page transitions do not duplicate pages', () => {
     await new Promise(r => setTimeout(r, 400)) // longer than any transition
     expect(screen.getAllByRole('heading', { name: 'Assets' })).toHaveLength(1)
     expect(document.querySelectorAll('main')).toHaveLength(1)
+  })
+})
+
+describe('local mode: deleting organizations one by one', () => {
+  it('keeps the other organizations and switches to one, instead of dropping into setup', async () => {
+    const mk = (id: string, name: string) => ({ mode: 'org', org: { id, name, industry: 'Manufacturing', location: 'Plant', timezone: 'UTC' }, assets: [], readings: [], analyses: {}, users: [], investigations: [], maintenance: [] })
+    localStorage.setItem('sentinel.ws.v2', JSON.stringify(mk('a', 'Acme'))); localStorage.setItem('sentinel.ws.others', JSON.stringify({ b: mk('b', 'BlueRock') }))
+    go('/settings', 'org')
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete organization' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete organization' }))
+    await waitFor(() => expect(JSON.parse(localStorage.getItem('sentinel.ws.v2')!).org.name).toBe('BlueRock'))
+    expect(JSON.parse(localStorage.getItem('sentinel.ws.others')!)).toEqual({})
+    // the last one can be deleted too (the first delete returned to Overview)
+    fireEvent.click(await screen.findByRole('link', { name: 'Settings' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete organization' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete organization' }))
+    expect(await screen.findByLabelText('Organization name')).toBeTruthy()
+    expect(JSON.parse(localStorage.getItem('sentinel.ws.v2')!).org).toBeNull()
+  })
+})
+
+describe('subscription plans', () => {
+  const org = { id: 'a', name: 'Acme', industry: 'Manufacturing', location: 'Plant', timezone: 'UTC' }
+  const seedOrg = (extra: object = {}) => localStorage.setItem('sentinel.ws.v2', JSON.stringify({ mode: 'org', org, ...extra }))
+  it('blocks a second organization on the Free plan and points to Billing', async () => {
+    seedOrg(); go('/settings', 'org') // not '/': while setup is showing on Overview the header reads "Set up your workspace"
+    await screen.findByLabelText('Organization'); fireEvent.click(screen.getByLabelText('Organization'))
+    const dlg = await screen.findByRole('dialog', { name: 'Organizations and plan' })
+    expect(within(dlg).queryByRole('button', { name: 'New organization' })).toBeNull()
+    expect(within(dlg).getByText(/Free plan limit reached \(1 of 1\)/)).toBeTruthy()
+    expect(within(dlg).getAllByText('Free').length).toBeGreaterThan(0)
+    fireEvent.click(within(dlg).getByRole('link', { name: 'Upgrade' }))
+    expect(await screen.findByRole('heading', { name: 'Billing' })).toBeTruthy()
+    expect(screen.queryByRole('dialog', { name: 'Organizations and plan' })).toBeNull()
+  })
+  it('lists all four plans with their limits and upgrades from the billing page', async () => {
+    seedOrg(); go('/billing', 'org')
+    for (const n of ['Free', 'Startup', 'Growth', 'Enterprise']) expect(await screen.findByRole('region', { name: n })).toBeTruthy()
+    const startup = screen.getByRole('region', { name: 'Startup' })
+    expect(within(startup).getByText('3 organizations')).toBeTruthy(); expect(within(startup).getByText('3 people (owner + 2)')).toBeTruthy()
+    expect(within(screen.getByRole('region', { name: 'Free' })).getByText('2 people (owner + 1)')).toBeTruthy()
+    fireEvent.click(within(startup).getByRole('button', { name: 'Upgrade to Startup' }))
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Upgrade to Startup' })).getByRole('button', { name: 'Confirm Startup' }))
+    expect(await screen.findByText("You're now on the Startup plan.")).toBeTruthy()
+    expect(localStorage.getItem('sentinel.plan')).toBe('startup')
+  })
+  it('allows one extra member on Free and two on Startup (local mode)', async () => {
+    seedOrg({ users: [{ id: 'u1', name: 'Owner', role: 'Owner' }] }); go('/settings', 'org')
+    const add = async (name: string) => { fireEvent.change(await screen.findByLabelText('Member name'), { target: { value: name } }); fireEvent.click(screen.getByRole('button', { name: 'Add member' })) }
+    await add('Sam'); expect(await screen.findByText('Sam')).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'Add member' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByText(/Free plan allows 2 people per organization/)).toBeTruthy()
+    cleanup(); localStorage.setItem('sentinel.plan', 'startup'); go('/settings', 'org')
+    await add('Kay'); expect(await screen.findByText('Kay')).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'Add member' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(JSON.parse(localStorage.getItem('sentinel.ws.v2')!).users).toHaveLength(3)
+  })
+  it('refuses a downgrade that would not fit current usage', async () => {
+    localStorage.setItem('sentinel.plan', 'startup'); seedOrg({ users: [{ id: 'u1', name: 'Owner', role: 'Owner' }, { id: 'u2', name: 'A', role: 'Viewer' }, { id: 'u3', name: 'B', role: 'Viewer' }] }); go('/billing', 'org')
+    fireEvent.click(within(await screen.findByRole('region', { name: 'Free' })).getByRole('button', { name: 'Switch to Free' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirm Free' }))
+    expect(await screen.findByText(/can't move to Free yet.*3 people and Free allows 2/)).toBeTruthy()
+    expect(localStorage.getItem('sentinel.plan')).toBe('startup')
   })
 })

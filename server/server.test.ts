@@ -49,6 +49,7 @@ describe('tenant isolation', () => {
 describe('roles are enforced on the server', () => {
   it('lets Technicians record readings but not manage assets, and Viewers only read', async () => {
     const owner = await signup('own@example.com'), tech = await signup('tech@example.com'), view = await signup('view@example.com'), org = await mkOrg(owner)
+    await call('PUT', '/api/plan', owner, { plan: 'startup' }) // this test is about roles; Free would stop at two people
     await call('POST', `/api/orgs/${org}/assets`, owner, pump)
     expect((await call('POST', `/api/orgs/${org}/members`, owner, { email: 'tech@example.com', role: 'Technician' })).status).toBe(200)
     await call('POST', `/api/orgs/${org}/members`, owner, { email: 'view@example.com', role: 'Viewer' })
@@ -105,5 +106,39 @@ describe('persistence', () => {
     const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path'), file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sentinel-')), 'db.json')
     const s1 = new Store(file); s1.db.users.push({ id: 'u', email: 'e@x.co', name: 'E', salt: 's', hash: 'h' }); s1.save()
     expect(new Store(file).db.users[0].email).toBe('e@x.co')
+  })
+})
+
+describe('subscription plans', () => {
+  it('limits the Free plan to one organization and one extra member, and lifts both on Startup', async () => {
+    const owner = await signup('plan-own@example.com'), m1 = await signup('plan-m1@example.com'), m2 = await signup('plan-m2@example.com')
+    expect((await call('GET', '/api/me', owner)).body.plan).toBe('free')
+    const org = await mkOrg(owner)
+    const second = await call('POST', '/api/orgs', owner, { name: 'Two', industry: 'Manufacturing', location: 'x', timezone: 'UTC' })
+    expect(second.status).toBe(403); expect(second.body.error).toMatch(/Free plan includes 1 organization/)
+    expect((await call('POST', `/api/orgs/${org}/members`, owner, { email: 'plan-m1@example.com', role: 'Viewer' })).status).toBe(200)
+    const full = await call('POST', `/api/orgs/${org}/members`, owner, { email: 'plan-m2@example.com', role: 'Viewer' })
+    expect(full.status).toBe(403); expect(full.body.error).toMatch(/Free plan allows 2 people/)
+    expect((await call('PUT', '/api/plan', owner, { plan: 'startup' })).body.plan).toBe('startup')
+    expect((await call('GET', `/api/orgs/${org}`, owner)).body.workspace.orgPlan).toBe('startup')
+    expect((await call('POST', `/api/orgs/${org}/members`, owner, { email: 'plan-m2@example.com', role: 'Viewer' })).status).toBe(200)
+    const m3 = await signup('plan-m3@example.com')
+    expect((await call('POST', `/api/orgs/${org}/members`, owner, { email: 'plan-m3@example.com', role: 'Viewer' })).status).toBe(403) // Startup: owner + 2
+    expect((await call('POST', '/api/orgs', owner, { name: 'Two', industry: 'Manufacturing', location: 'x', timezone: 'UTC' })).status).toBe(200)
+    void m1; void m2; void m3
+  })
+  it('rejects unknown plans, anonymous changes and downgrades that would not fit', async () => {
+    const t = await signup('plan-down@example.com')
+    expect((await call('PUT', '/api/plan', undefined, { plan: 'growth' })).status).toBe(401)
+    expect((await call('PUT', '/api/plan', t, { plan: 'platinum' })).status).toBe(400)
+    await call('PUT', '/api/plan', t, { plan: 'startup' }); await mkOrg(t, 'A'); await mkOrg(t, 'B')
+    const r = await call('PUT', '/api/plan', t, { plan: 'free' })
+    expect(r.status).toBe(409); expect(r.body.error).toMatch(/own 2 organizations/)
+    expect((await call('GET', '/api/me', t)).body.plan).toBe('startup')
+  })
+  it('does not count organizations a user was invited to against their own limit', async () => {
+    const a = await signup('plan-a@example.com'), b = await signup('plan-b@example.com'), orgA = await mkOrg(a, 'A')
+    await call('POST', `/api/orgs/${orgA}/members`, a, { email: 'plan-b@example.com', role: 'Admin' })
+    expect((await call('POST', '/api/orgs', b, { name: 'Mine', industry: 'Manufacturing', location: 'x', timezone: 'UTC' })).status).toBe(200)
   })
 })

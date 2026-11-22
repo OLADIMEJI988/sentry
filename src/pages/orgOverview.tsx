@@ -295,7 +295,7 @@ export function OrgOverview() {
           </Card>
         </div>
       </div>
-      {back.length > 0 && (
+      {/* {back.length > 0 && (
         <section className="mt-8">
           <h2 className="text-md font-medium">Returned to normal</h2>
           <ul className="mt-2 card divide-y divide-border overflow-hidden text-sm">
@@ -309,7 +309,7 @@ export function OrgOverview() {
             ))}
           </ul>
         </section>
-      )}
+      )} */}
       <section className="mt-8" aria-labelledby="sv">
         <h2 id="sv" className="text-md font-medium text-text">
           Monitored assets by system

@@ -107,7 +107,7 @@ export function AddAsset() {
   };
   return (
     <>
-      <div className="mx-auto w-full max-w-3xl">
+      <div className="mx-auto w-full max-w-2xl">
         <PageHeader
           title="Add asset"
           meta={

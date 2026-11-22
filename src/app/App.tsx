@@ -15,6 +15,7 @@ import {
   OrgInvestigations,
 } from "../pages/orgWork";
 import { OrgSettings } from "../pages/orgSettings";
+import { Billing } from "../pages/billing";
 import { AuthPage } from "../pages/auth";
 import { LoadingState } from "../components/ui";
 import { StoreProvider } from "./store";
@@ -58,6 +59,7 @@ function Routing() {
         />
         <Route path="alerts" element={<OrgAlerts />} />
         <Route path="settings" element={<OrgSettings />} />
+        <Route path="billing" element={<Billing />} />
         <Route path="login" element={<AuthPage />} />
         <Route path="readings" element={<Readings />} />
         <Route path="readings/:assetId" element={<ReadingEntry />} />

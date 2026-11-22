@@ -63,9 +63,9 @@ describe('the app against the real server', () => {
     localStorage.setItem('sentinel.token', reg.token)
     go('/settings')
     const out = await screen.findByRole('button', { name: 'Logout' })
-    // signed in: Logout only. Here ws.reset is the server-side organization delete, so it must never be offered.
-    expect(screen.queryByText('Reset Workspace')).toBeNull()
-    expect(screen.queryByRole('button', { name: /reset|delete/i })).toBeNull()
+    // signed in: the local "Reset Workspace" is never offered. Deleting the organization is a separate, Owner-only action with typed confirmation.
+    expect(screen.queryByText('Reset Workspace')).toBeNull(); expect(screen.queryByText('Confirm Delete')).toBeNull()
+    expect(screen.queryByRole('button', { name: /reset/i })).toBeNull()
     fireEvent.click(out)
     expect(screen.getByRole('dialog', { name: 'Confirm Logout' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
@@ -75,6 +75,20 @@ describe('the app against the real server', () => {
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Logout' }))
     await waitFor(() => expect(localStorage.getItem('sentinel.token')).toBeNull())
     expect(await screen.findByRole('button', { name: 'Create an account' })).toBeTruthy()
+  })
+
+  it('lets the Owner delete the organization only after typing its name', async () => {
+    const reg = await (await fetch(`${base}/api/auth/register`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Di', email: 'di@acme.test', password: 'correct-horse' }) })).json() as { token: string }
+    await fetch(`${base}/api/orgs`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${reg.token}` }, body: JSON.stringify({ name: 'Doomed Co', industry: 'Manufacturing', location: 'Plant', timezone: 'UTC' }) })
+    localStorage.setItem('sentinel.token', reg.token)
+    go('/settings')
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete organization' }))
+    const dlg = await screen.findByRole('dialog', { name: 'Delete organization' }), confirm = within(dlg).getByRole('button', { name: 'Delete organization' }) as HTMLButtonElement
+    expect(confirm.disabled).toBe(true)
+    fireEvent.change(within(dlg).getByLabelText('Organization name to confirm'), { target: { value: 'Doomed Co' } })
+    expect(confirm.disabled).toBe(false)
+    fireEvent.click(confirm)
+    await waitFor(async () => expect((await server('/api/me')).memberships).toEqual([]))
   })
 
   it('shows the server\'s reason when an action is refused', async () => {

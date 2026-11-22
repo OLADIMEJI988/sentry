@@ -24,7 +24,7 @@ import OrgMark from "../components/OrgMark";
 import ScrollToTop from "../components/ScrollToTop";
 import { useOnboarding, NEXT_CAPTION, SETUP_STEPS } from "../app/setupProgress";
 import { useScrollableAttr } from "./useScrollableAttr";
-import Select from "../components/Select";
+import OrgSwitcher from "../components/OrgSwitcher";
 import SlidingThumb from "../components/SlidingThumb";
 import { Alert, Badge, btn, LoadingState } from "../components/ui";
 import { alerts } from "../data/alerts";
@@ -346,20 +346,7 @@ export default function AppShell() {
               className={`flex min-w-0 items-center gap-2 text-md text-text max-sm:flex-1 ${demo ? "font-medium" : "font-semibold"}`}
             >
               {!demo && ws.org && !settingUp ? (
-                <Select
-                  aria-label="Organization"
-                  variant="quiet"
-                  value={ws.org.id}
-                  onChange={(v) =>
-                    v === "__new" ? ws.newOrg() : ws.switchOrg(v)
-                  }
-                  options={[
-                    { value: ws.org.id, label: ws.org.name },
-                    ...ws.orgs.map((o) => ({ value: o.id, label: o.name })),
-                    { value: "__new", label: "+ New organization" },
-                  ]}
-                  className="max-w-[240px] !text-md !font-semibold !text-text sm:max-w-xs"
-                />
+                <OrgSwitcher />
               ) : (
                 <span className="truncate">{orgName}</span>
               )}

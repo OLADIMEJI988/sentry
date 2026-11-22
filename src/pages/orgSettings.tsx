@@ -29,6 +29,7 @@ import { useWorkspace } from "../app/workspace";
 import { INDUSTRIES } from "../data/equipment";
 import { isValidTimeZone, TIMEZONES } from "../utils/time";
 import { ROLES, type Organization } from "../types";
+import { formatLimit } from "../data/plans";
 
 const inp = inputCls,
   lab = `block ${labelCls}`;
@@ -70,6 +71,8 @@ export function OrgSettings() {
     [u, setU] = useState({ name: "", role: "Technician" }),
     [confirm, setConfirm] = useState(false),
     [confirmReset, setConfirmReset] = useState(false),
+    [confirmDelete, setConfirmDelete] = useState(false),
+    [typed, setTyped] = useState(""),
     [tzErr, setTzErr] = useState(false);
 
   if (!f || !ws.org)
@@ -235,7 +238,13 @@ export function OrgSettings() {
           </form>
 
           <section className="card p-5">
-            <h2 className="text-md font-medium">Team</h2>
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="text-md font-medium">Team</h2>
+              <span className="text-xs tabular-nums text-text-muted">
+                {ws.usage.members} of{" "}
+                {formatLimit(ws.usage.memberPlan.limits.members)} people
+              </span>
+            </div>
             <p className="mb-2 text-xs text-text-muted">
               Roles are recorded now; permissions will apply once accounts are
               connected to a backend.
@@ -256,11 +265,23 @@ export function OrgSettings() {
               )}
             </ul>
 
+            {/* {!ws.canAddMember && (
+              <Alert tone="warning" className="mb-3">
+                The {ws.usage.memberPlan.name} plan allows{" "}
+                {ws.usage.memberPlan.limits.members} people per organization,
+                including the owner.{" "}
+                <Link to="/billing" className="font-medium underline underline-offset-2">
+                  Upgrade to add more
+                </Link>
+                .
+              </Alert>
+            )} */}
+
             <form
               onSubmit={(e) => {
                 e.preventDefault();
 
-                if (u.name.trim()) {
+                if (u.name.trim() && ws.canAddMember) {
                   ws.addUser(u.name.trim(), u.role);
                   setU({ ...u, name: "" });
                 }
@@ -286,7 +307,9 @@ export function OrgSettings() {
                 />
               </label>
 
-              <button className={btn("outline")}>Add member</button>
+              <button disabled={!ws.canAddMember} className={btn("outline")}>
+                Add member
+              </button>
             </form>
           </section>
 
@@ -307,19 +330,42 @@ export function OrgSettings() {
             </section>
           )}
 
+          {/* Signed in, Owner only: deletes the organization on the server (the API enforces Owner). Other organizations stay. */}
+          {ws.user &&
+            ws.users.find((x) => x.id === ws.user!.id)?.role === "Owner" && (
+              <section className="rounded-3xl border border-error/30 p-5">
+                <h2 className="text-md font-medium">Delete organization</h2>
+                <p className="mb-3 text-xs text-text-muted">
+                  Permanently delete {ws.org.name} with all its assets,
+                  readings, investigations and team access. This cannot be
+                  undone.
+                </p>
+                <button
+                  onClick={() => {
+                    setTyped("");
+                    setConfirmDelete(true);
+                  }}
+                  className={`${btn("outline")} !text-error`}
+                >
+                  Delete organization
+                </button>
+              </section>
+            )}
+
           {/* Local Mode only: the complement of Logout above. Signed-in users never see it, because there ws.reset
               is the server-side organization delete, not the local reset. */}
           {!ws.user && (
             <section className="rounded-3xl border border-error/30 p-5">
-              <h2 className="text-md font-medium">Reset Workspace</h2>
+              <h2 className="text-md font-medium">Delete organization</h2>
               <p className="mb-3 text-xs text-text-muted">
-                Erase this workspace from this browser and start again.
+                Erase {ws.org.name} from this browser. Your other organizations
+                are kept.
               </p>
               <button
                 onClick={() => setConfirmReset(true)}
                 className={`${btn("outline")} !text-error`}
               >
-                Reset Workspace
+                Delete organization
               </button>
             </section>
           )}
@@ -332,14 +378,11 @@ export function OrgSettings() {
         onClose={() => setConfirm(false)}
       >
         <p className="text-sm text-text-secondary">
-          Are you sure you want to log out of your Sanctuary account? You will
-          need to sign in again to access your workspace.
+          Are you sure you want to log out of your Sentry account? You will need
+          to sign in again to access your workspace.
         </p>
 
         <ModalFooter>
-          <button onClick={() => setConfirm(false)} className={btn("outline")}>
-            Cancel
-          </button>
           <button
             onClick={() => {
               setConfirm(false);
@@ -350,18 +393,61 @@ export function OrgSettings() {
           >
             Logout
           </button>
+          <button onClick={() => setConfirm(false)} className={btn("outline")}>
+            Cancel
+          </button>
         </ModalFooter>
       </Modal>
+
+      {ws.user && (
+        <Modal
+          open={confirmDelete}
+          title="Delete organization"
+          onClose={() => setConfirmDelete(false)}
+        >
+          <p className="text-sm text-text-secondary mb-5">
+            This permanently deletes <strong>{ws.org.name}</strong> and
+            everything in it for every member. Type the organization name to
+            confirm.
+          </p>
+          <input
+            aria-label="Organization name to confirm"
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            placeholder={ws.org.name}
+            className={inp}
+          />
+          <ModalFooter>
+            <button
+              disabled={typed.trim() !== ws.org.name}
+              onClick={() => {
+                setConfirmDelete(false);
+                ws.reset();
+                nav("/");
+              }}
+              className={btn("danger")}
+            >
+              Delete organization
+            </button>
+            <button
+              onClick={() => setConfirmDelete(false)}
+              className={btn("outline")}
+            >
+              Cancel
+            </button>
+          </ModalFooter>
+        </Modal>
+      )}
 
       {!ws.user && (
         <Modal
           open={confirmReset}
-          title="Confirm Reset"
+          title="Confirm Delete"
           onClose={() => setConfirmReset(false)}
         >
           <p className="text-sm text-text-secondary">
-            This permanently erases the assets, readings, investigations and
-            team in this local workspace. This cannot be undone.
+            This permanently erases <strong>{ws.org.name}</strong>: its assets,
+            readings, investigations and team. This cannot be undone.
           </p>
 
           <ModalFooter>
@@ -379,7 +465,7 @@ export function OrgSettings() {
               }}
               className={btn("danger")}
             >
-              Reset Workspace
+              Delete organization
             </button>
           </ModalFooter>
         </Modal>

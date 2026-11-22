@@ -1,13 +1,14 @@
 import mysql, { type Pool, type PoolConnection } from 'mysql2/promise'
 import type { DB, OrgData, Persistence } from './store'
 import crypto from 'node:crypto'
+import { planOf } from '../src/data/plans'
 
 export interface MysqlConfig { host: string; port: number; user: string; password: string; database: string }
 type Row = Record<string, unknown>
 interface Def { table: string; key: string[]; cols: string[] }
 // Dependency order: parents first. Deletes run in reverse order, upserts in this order.
 const DEFS: Def[] = [
-  { table: 'users', key: ['id'], cols: ['id', 'email', 'name', 'password_salt', 'password_hash', 'created_at'] },
+  { table: 'users', key: ['id'], cols: ['id', 'email', 'name', 'password_salt', 'password_hash', 'created_at', 'plan'] },
   { table: 'organizations', key: ['id'], cols: ['id', 'name', 'industry', 'location', 'timezone', 'reading_time', 'created_at'] },
   { table: 'memberships', key: ['org_id', 'user_id'], cols: ['org_id', 'user_id', 'role'] },
   { table: 'assets', key: ['org_id', 'id'], cols: ['org_id', 'id', 'name', 'type', 'manufacturer', 'model', 'serial', 'location', 'system_name', 'criticality', 'lifecycle', 'interval_days', 'created_at'] },
@@ -24,7 +25,7 @@ const json = (v: unknown): any => (typeof v === 'string' ? JSON.parse(v) : v) //
 /** Flattens the in-memory model into table rows. Loading and saving both go through this, so they cannot drift apart. */
 function rowsOf(db: DB): Record<string, Row[]> {
   const t: Record<string, Row[]> = Object.fromEntries(DEFS.map(d => [d.table, [] as Row[]]))
-  for (const u of db.users) t.users.push({ id: u.id, email: u.email, name: u.name, password_salt: u.salt, password_hash: u.hash, created_at: u.createdAt ?? 0 })
+  for (const u of db.users) t.users.push({ id: u.id, email: u.email, name: u.name, password_salt: u.salt, password_hash: u.hash, created_at: u.createdAt ?? 0, plan: u.plan ?? 'free' })
   for (const d of Object.values(db.orgs)) {
     const o = d.org
     t.organizations.push({ id: o.id, name: o.name, industry: o.industry, location: o.location, timezone: o.timezone, reading_time: o.readingTime || null, created_at: d.createdAt ?? 0 })
@@ -72,6 +73,9 @@ export class MysqlStore implements Persistence {
       const [t] = await pool.query<any[]>('SELECT table_name AS n FROM information_schema.tables WHERE table_schema = ?', [c.database])
       const have = new Set(t.map(r => String(r.n ?? r.TABLE_NAME).toLowerCase())), missing = DEFS.map(d => d.table).filter(n => !have.has(n))
       if (missing.length) throw new Error(`Database "${c.database}" is missing tables: ${missing.join(', ')}. Import database/sentinel_schema.sql first.`)
+      // Databases created before subscription plans existed: add the column in place instead of asking for a re-import.
+      const [c1] = await pool.query<any[]>("SELECT 1 AS x FROM information_schema.columns WHERE table_schema = ? AND table_name = 'users' AND column_name = 'plan'", [c.database])
+      if (!c1.length) await pool.query("ALTER TABLE `users` ADD COLUMN `plan` VARCHAR(20) NOT NULL DEFAULT 'free'")
       const store = new MysqlStore(pool, await MysqlStore.load(pool, secret))
       store.last = snapshotOf(store.db)
       return store
@@ -82,7 +86,7 @@ export class MysqlStore implements Persistence {
   private static async load(pool: Pool, secret = crypto.randomBytes(32).toString('hex')): Promise<DB> {
     const q = async (sql: string) => (await pool.query<any[]>(sql))[0]
     const db: DB = { secret, users: [], orgs: {} }
-    for (const u of await q('SELECT * FROM users ORDER BY created_at, id')) db.users.push({ id: u.id, email: u.email, name: u.name, salt: u.password_salt, hash: u.password_hash, createdAt: Number(u.created_at) })
+    for (const u of await q('SELECT * FROM users ORDER BY created_at, id')) db.users.push({ id: u.id, email: u.email, name: u.name, salt: u.password_salt, hash: u.password_hash, createdAt: Number(u.created_at), plan: planOf(u.plan).id })
     for (const o of await q('SELECT * FROM organizations ORDER BY created_at, id')) db.orgs[o.id] = { org: { id: o.id, name: o.name, industry: o.industry, location: o.location, timezone: o.timezone, ...(o.reading_time ? { readingTime: o.reading_time } : {}) }, createdAt: Number(o.created_at), members: [], assets: [], readings: [], analyses: {}, investigations: [], maintenance: [] }
     for (const m of await q('SELECT * FROM memberships')) db.orgs[m.org_id]?.members.push({ userId: m.user_id, role: m.role })
     const assets = new Map<string, OrgData['assets'][number]>()

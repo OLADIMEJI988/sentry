@@ -1,5 +1,6 @@
 import crypto from 'node:crypto'
 import { analyzeAsset } from '../src/analysis/analyze'
+import { downgradeBlockers, hasRoom, isPlanId, memberLimitMessage, orgLimitMessage, planOf, type Plan } from '../src/data/plans'
 import { EQUIPMENT, recommendInterval } from '../src/data/equipment'
 import { INV_STATUSES, MAINT_STATUSES, ROLES, type Analysis, type Criticality, type InvStatus, type MaintStatus, type OrgAsset, type Reading, type SignalConfig } from '../src/types'
 import { atTime, isValidTimeZone } from '../src/utils/time'
@@ -35,11 +36,24 @@ const readingOf = (d: OrgData, b: Body, at = Date.now()): Reading => {
   return { id: crypto.randomUUID(), assetId: asset.id, at: b.at === undefined ? at : Math.round(finite(b.at, 'at')), values }
 }
 
+// Subscription limits. The account's plan (User.plan) decides how many organizations it owns and how many people each of them holds.
+export const planOfUser = (db: DB, userId: string): Plan => planOf(db.users.find(u => u.id === userId)?.plan)
+export const ownedOrgs = (db: DB, userId: string) => Object.values(db.orgs).filter(o => o.members.some(m => m.userId === userId && m.role === 'Owner'))
+const ownerOf = (d: OrgData) => d.members.find(m => m.role === 'Owner')?.userId
+export function setPlan(db: DB, userId: string, b: Body) {
+  if (!isPlanId(b.plan)) throw bad('Unknown plan')
+  const target = planOf(b.plan), owned = ownedOrgs(db, userId), blockers = downgradeBlockers(target, { organizations: owned.length, largestOrgMembers: Math.max(0, ...owned.map(o => o.members.length)) })
+  if (blockers.length) throw new HttpError(409, `You can't move to ${target.name} yet. ${blockers.join(' ')}`)
+  const u = db.users.find(x => x.id === userId)!; u.plan = target.id
+}
+
 export function createOrg(db: DB, userId: string, b: Body): OrgData {
   const tz = str(b.timezone, 'timezone', 80); if (!isValidTimeZone(tz)) throw bad('Unknown timezone')
   const id = crypto.randomUUID()
   const d: OrgData = { createdAt: Date.now(), org: { id, name: str(b.name, 'Organization name'), industry: str(b.industry, 'industry', 60), location: str(b.location, 'location'), timezone: tz }, members: [{ userId, role: 'Owner' }], assets: [], readings: [], analyses: {}, investigations: [], maintenance: [] }
   if (b.readingTime) d.org.readingTime = readingTime(b.readingTime)
+  const plan = planOfUser(db, userId) // checked after the input is validated, so a bad request still reports what is wrong with it
+  if (!hasRoom(plan.limits.organizations, ownedOrgs(db, userId).length)) throw new HttpError(403, orgLimitMessage(plan))
   return (db.orgs[id] = d)
 }
 const readingTime = (v: unknown) => { if (v === '') return ''; if (typeof v !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) throw bad('readingTime must be HH:MM'); return v }
@@ -55,6 +69,8 @@ export function addMember(db: DB, d: OrgData, b: Body) {
   if (role === 'Owner') throw bad('An organization has one Owner')
   if (!user) throw new HttpError(404, 'No account with that email. Ask them to create an account first.')
   if (d.members.some(m => m.userId === user.id)) throw new HttpError(409, 'Already a member')
+  const owner = ownerOf(d), plan = owner ? planOfUser(db, owner) : planOf(undefined)
+  if (!hasRoom(plan.limits.members, d.members.length)) throw new HttpError(403, memberLimitMessage(plan))
   d.members.push({ userId: user.id, role })
 }
 
@@ -114,6 +130,6 @@ export function setMaintStatus(d: OrgData, id: string, b: Body) {
 }
 
 export const snapshot = (db: DB, d: OrgData) => ({
-  org: d.org, assets: d.assets, readings: d.readings, analyses: d.analyses, investigations: d.investigations, maintenance: d.maintenance,
+  org: d.org, orgPlan: (ownerOf(d) ? planOfUser(db, ownerOf(d)!) : planOf(undefined)).id, assets: d.assets, readings: d.readings, analyses: d.analyses, investigations: d.investigations, maintenance: d.maintenance,
   users: d.members.map(m => { const u = db.users.find(x => x.id === m.userId)!; return { id: u.id, name: u.name, email: u.email, role: m.role } }),
 })
