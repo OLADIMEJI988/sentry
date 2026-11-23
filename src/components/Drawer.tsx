@@ -43,7 +43,7 @@ export default function Drawer({
               <button
                 aria-label="Close"
                 onClick={onClose}
-                className={btn("ghost", "sm", true)}
+                className={btn("secondary", "sm", true)}
               >
                 <AnimatedIcon icon={XIcon} />
               </button>

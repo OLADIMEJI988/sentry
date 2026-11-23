@@ -228,7 +228,9 @@ export default function OrgSwitcher() {
             {(next || !ws.canCreateOrg) && (
               <div className="rounded-lg border border-border bg-bg-subtle p-3">
                 <div className="text-sm font-medium text-text">
-                  {next ? `Upgrade to ${next.name}` : "Organization limit reached"}
+                  {next
+                    ? `Upgrade to ${next.name}`
+                    : "Organization limit reached"}
                 </div>
                 <p className="mt-1 text-xs text-text-secondary">
                   {next

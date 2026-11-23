@@ -356,7 +356,7 @@ export default function AppShell() {
             <button
               aria-label="Notifications"
               onClick={() => setNotif(true)}
-              className={`${btn("ghost", "md", true)} relative max-sm:ml-auto`}
+              className={`${btn("secondary", "md", true)} relative max-sm:ml-auto`}
             >
               <AnimatedIcon icon={BellIcon} />
               {notices.length > 0 && (

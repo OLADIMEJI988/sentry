@@ -186,7 +186,7 @@ export function OrgMaintenance() {
         <Card
           title="Active work orders"
           titleId="awo"
-          sub="Required, scheduled and in-progress work. Change a status to move it between sections."
+          sub="Change a status to move it between sections."
           className="overflow-hidden"
           bodyClassName="min-h-[260px] p-0"
           actions={
