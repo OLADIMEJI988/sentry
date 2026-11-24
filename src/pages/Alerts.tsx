@@ -23,8 +23,8 @@ export default function Alerts() {
     {shown.length ? <><div className="card overflow-hidden"><ul className="divide-y divide-border">
       {pg.rows.map(a => (
         <li key={a.id} className="grid gap-4 p-5 md:grid-cols-[1fr_auto]">
-          <div>
-            <div className="flex items-center gap-2 text-xs"><Link to={`/assets/${a.assetId}`} className="font-semibold text-text underline-offset-2 hover:underline"><Mono>{a.assetId}</Mono></Link><span className="text-text-muted">{a.state} · {a.id}</span></div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2 text-xs"><Link to={`/assets/${a.assetId}`} className="font-semibold text-text underline-offset-2 hover:underline"><Mono>{a.assetId}</Mono></Link><span className="text-text-muted">{a.state} · {a.id}</span></div>
             <div className="mt-1 text-sm font-medium text-text">{a.title}</div><p className="text-sm text-text-secondary">{a.detail}</p>
             <div className="mt-2 text-xs"><span className="text-text-muted">Detected </span><span className="text-text-label">{a.detected}</span></div>
           </div>

@@ -43,7 +43,11 @@ const Section = ({
   title: string;
   sub?: string;
   children: React.ReactNode;
-}) => <Card title={title} sub={sub}>{children}</Card>;
+}) => (
+  <Card title={title} sub={sub}>
+    {children}
+  </Card>
+);
 
 export default function AssetDetail() {
   const { assetId } = useParams();
@@ -78,7 +82,7 @@ export default function AssetDetail() {
 
   if (!a)
     return (
-      <div className="mx-auto w-full max-w-5xl">
+      <div className="w-full">
         <PageHeader title="Asset not found" />
         <p className="text-sm text-text-secondary">
           No monitored asset matches “{assetId}”.{" "}
@@ -121,7 +125,7 @@ export default function AssetDetail() {
   const q = lowConf(a);
 
   return (
-    <div className="mx-auto w-full max-w-5xl">
+    <div className="w-full">
       <Link
         to="/assets"
         className="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-text-secondary hover:text-text"
@@ -154,7 +158,7 @@ export default function AssetDetail() {
             open(a.id, `${a.primarySignal} deviation`);
             nav(`/investigations/${a.id}`);
           }}
-          className={`${btn("primary")} mb-5`}
+          className={`${btn("outline")} mb-5`}
         >
           {investigations.some((i) => i.assetId === a.id)
             ? "Open investigation"
@@ -162,16 +166,16 @@ export default function AssetDetail() {
         </button>
       )}
 
-      <dl className="card mb-6 grid grid-cols-2 gap-x-6 gap-y-3 p-4 md:grid-cols-4">
+      <dl className="card mb-9 grid grid-cols-2 gap-x-6 gap-y-3 p-4 md:grid-cols-4">
         {[
           ["Asset ID", a.id],
           ["System", a.system],
           ["Location", a.location],
           ["Last maintenance", a.lastMaintenance],
         ].map(([k, v]) => (
-          <div key={k}>
+          <div key={k} className="min-w-0">
             <dt className="text-xs text-text-muted">{k}</dt>
-            <dd className="text-sm font-medium text-text">{v}</dd>
+            <dd className="truncate text-sm font-medium text-text">{v}</dd>
           </div>
         ))}
       </dl>
@@ -232,7 +236,7 @@ export default function AssetDetail() {
                 key={r}
                 aria-pressed={days === r}
                 onClick={() => setDays(r)}
-                className={segCls(days === r)}
+                className={`${segCls(days === r)} cursor-pointer`}
               >
                 {r}D
               </button>
@@ -246,10 +250,10 @@ export default function AssetDetail() {
         <TelemetryChart assetId={a.id} signal={signal} days={days} />
       </Card>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+      <div className="mb-8 mt-6 grid gap-6 lg:grid-cols-2">
         <Section title="What changed?">
           {changes.length ? (
-            <ol className="space-y-4 border-l border-border pl-4">
+            <ol className="space-y-5 border-l border-border pl-4">
               {changes.map((c, i) => (
                 <li key={c.w} className="relative">
                   <span
@@ -284,7 +288,7 @@ export default function AssetDetail() {
           title="Why this matters"
           sub="Observed evidence, kept separate from interpretation."
         >
-          <dl className="grid grid-cols-[130px_1fr] gap-y-3 text-sm">
+          <dl className="grid grid-cols-[130px_1fr] gap-y-5 text-sm">
             <dt className="text-text-secondary">Primary signal</dt>
             <dd>{primary?.name}</dd>
 
@@ -350,9 +354,7 @@ export default function AssetDetail() {
                   <span>{n}</span>
                   <span
                     className={`tabular-nums ${
-                      s?.change
-                        ? "font-medium text-warning"
-                        : "text-text-muted"
+                      s?.change ? "font-medium text-warning" : "text-text-muted"
                     }`}
                   >
                     {s?.change ? `↑ ${s.change}%` : "→ Normal"}
@@ -364,7 +366,7 @@ export default function AssetDetail() {
         </Section>
 
         <Section title="Signal quality">
-          <dl className="grid grid-cols-[130px_1fr] gap-y-3 text-sm">
+          <dl className="grid grid-cols-[130px_1fr] gap-y-5 text-sm">
             <dt className="text-text-secondary">Signal quality</dt>
             <dd className="flex items-center gap-1.5">
               <span

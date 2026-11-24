@@ -44,41 +44,41 @@ export default function Investigations() {
         </EmptyState>
       ) : (
         <>
-        <div className="card overflow-hidden">
-          <ul className="divide-y divide-border">
-            {pg.rows.map((i) => (
-              <li key={i.assetId}>
-                <Link
-                  to={`/investigations/${i.assetId}`}
-                  className="grid items-center gap-2 px-5 py-4 hover:bg-bg-subtle focus-visible:outline-offset-[-2px] md:grid-cols-[1fr_140px_200px_130px_16px]"
-                >
-                  <div>
-                    <Mono>
-                      <b className="text-text">{i.assetId}</b>
-                    </Mono>
-                    <div className="text-sm text-text-label">{i.title}</div>
-                  </div>
-                  <span className={`badge ${invTone(i.status)}`}>
-                    {i.status}
-                  </span>
-                  <div className="text-xs">
-                    <span className="text-text-muted">Assigned </span>
-                    <span className="text-text-label">{i.team}</span>
-                  </div>
-                  <div className="text-xs">
-                    <span className="text-text-muted">Started </span>
-                    <span className="text-text-label">{i.started}</span>
-                  </div>
-                  <AnimatedIcon
-                    icon={ChevronRightIcon}
-                    className="hidden size-icon-lg text-icon md:block"
-                  />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <Pager p={pg} />
+          <div className="card overflow-hidden">
+            <ul className="divide-y divide-border">
+              {pg.rows.map((i) => (
+                <li key={i.assetId}>
+                  <Link
+                    to={`/investigations/${i.assetId}`}
+                    className="grid items-center gap-3 px-5 py-4 hover:bg-bg-subtle focus-visible:outline-offset-[-2px] md:grid-cols-[1fr_150px_140px_150px_16px]"
+                  >
+                    <div className="min-w-0">
+                      <Mono>
+                        <b className="text-text">{i.assetId}</b>
+                      </Mono>
+                      <div className="text-sm text-text-label">{i.title}</div>
+                    </div>
+                    <span className={`w-fit badge ${invTone(i.status)}`}>
+                      {i.status}
+                    </span>
+                    <div className="text-xs">
+                      <span className="text-text-muted">Assigned </span>
+                      <span className="text-text-label">{i.team}</span>
+                    </div>
+                    <div className="text-xs">
+                      <span className="text-text-muted">Started </span>
+                      <span className="text-text-label">{i.started}</span>
+                    </div>
+                    <AnimatedIcon
+                      icon={ChevronRightIcon}
+                      className="hidden size-icon-lg text-icon md:block"
+                    />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <Pager p={pg} />
         </>
       )}
     </>

@@ -5,11 +5,11 @@ import {
   btn,
   Card,
   PageHeader,
-  Stat,
   StatusBadge,
   StatusDot,
   Mono,
 } from "../components/ui";
+import MetricCard from "../components/MetricCard";
 import SystemMap from "../components/SystemMap";
 import Tooltip from "../components/Tooltip";
 import {
@@ -19,29 +19,9 @@ import {
   systems,
   todayEvents,
 } from "../data/assets";
-const StatCard = ({
-  v,
-  l,
-  tone = "text-text",
-  to,
-}: {
-  v: number;
-  l: string;
-  tone?: string;
-  to?: string;
-}) => {
-  const body = <Stat value={v.toLocaleString()} label={l} tone={tone} />;
-  return to ? (
-    <Link
-      to={to}
-      className="card block p-4 transition-colors hover:bg-bg-subtle"
-    >
-      {body}
-    </Link>
-  ) : (
-    <div className="card p-4">{body}</div>
-  );
-};
+const StatCard = ({ v, l, to }: { v: number; l: string; to?: string }) => (
+  <MetricCard label={l} value={v.toLocaleString()} to={to} />
+);
 export default function Overview() {
   const nav = useNavigate();
   const items = attentionAssets();
@@ -60,21 +40,15 @@ export default function Overview() {
           </>
         }
       />
-      <div className="mb-10 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard v={f.monitored} l="Assets monitored" to="/assets" />
         <StatCard v={f.normal} l="Normal" to="/assets?status=normal" />
         <StatCard
           v={f.investigate}
           l="Investigation"
-          tone="text-warning"
           to="/assets?status=investigate"
         />
-        <StatCard
-          v={f.critical}
-          l="Critical"
-          tone="text-error"
-          to="/assets?status=critical"
-        />
+        <StatCard v={f.critical} l="Critical" to="/assets?status=critical" />
       </div>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Card
@@ -196,7 +170,7 @@ export default function Overview() {
         <h2 id="sv" className="text-md font-medium text-text">
           System view
         </h2>
-        <p className="mb-3 text-sm text-text-secondary">
+        <p className="mb-5 text-sm text-text-secondary">
           Monitored assets by system. Select an asset to open its detail.
         </p>
         <SystemMap />

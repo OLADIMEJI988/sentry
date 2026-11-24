@@ -13,7 +13,7 @@ import {
   EmptyState,
   PageHeader,
   rowHover,
-  StatusBadge,
+  statusMeta,
   tdCls,
   thCls,
   Mono,
@@ -141,13 +141,16 @@ export default function Assets() {
           </span>
         }
       />
-      <div className="mb-4 flex flex-wrap items-center gap-3" role="search">
+      <div
+        className="mb-5 flex flex-wrap items-center justify-between gap-3"
+        role="search"
+      >
         <div className="relative">
           <label>
             <span className="sr-only">Search assets</span>
             <AnimatedIcon
               icon={SearchIcon}
-              className="pointer-events-none absolute left-3 top-2.5 size-icon text-icon"
+              className="pointer-events-none absolute left-3 top-1/2 size-icon -translate-y-1/2 text-icon"
             />
             <input
               ref={sc.ref}
@@ -160,30 +163,32 @@ export default function Assets() {
           </label>
           <ShortcutHint active={sc.active} />
         </div>
-        <Sel
-          label="Status"
-          value={status}
-          set={setStatus}
-          opts={["normal", "investigate", "critical"]}
-        />
-        <Sel
-          label="System"
-          value={system}
-          set={setSystem}
-          opts={uniq((a) => a.system)}
-        />
-        <Sel
-          label="Type"
-          value={type}
-          set={setType}
-          opts={uniq((a) => a.type)}
-        />
-        <Sel
-          label="Signal"
-          value={signal}
-          set={setSignal}
-          opts={uniq((a) => a.primarySignal)}
-        />
+        <div className="flex flex-wrap items-center justify-end gap-4">
+          <Sel
+            label="Status"
+            value={status}
+            set={setStatus}
+            opts={["normal", "investigate", "critical"]}
+          />
+          <Sel
+            label="System"
+            value={system}
+            set={setSystem}
+            opts={uniq((a) => a.system)}
+          />
+          <Sel
+            label="Type"
+            value={type}
+            set={setType}
+            opts={uniq((a) => a.type)}
+          />
+          <Sel
+            label="Signal"
+            value={signal}
+            set={setSignal}
+            opts={uniq((a) => a.primarySignal)}
+          />
+        </div>
       </div>
       <div className="card overflow-hidden">
         <div className="@container overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -212,19 +217,19 @@ export default function Assets() {
                               : { k, d: 1 },
                           )
                         }
-                        className="flex items-center gap-1 uppercase hover:text-text"
+                        className="flex max-w-full items-center gap-1 overflow-hidden whitespace-nowrap uppercase hover:text-text"
                       >
-                        {h}
+                        <span className="truncate">{h}</span>
                         {sort.k === k &&
                           (sort.d === 1 ? (
                             <AnimatedIcon
                               icon={ArrowUpIcon}
-                              className="size-icon-sm"
+                              className="size-icon-sm shrink-0"
                             />
                           ) : (
                             <AnimatedIcon
                               icon={ArrowDownIcon}
-                              className="size-icon-sm"
+                              className="size-icon-sm shrink-0"
                             />
                           ))}
                       </button>
@@ -254,7 +259,11 @@ export default function Assets() {
                   </td>
                   <td className={tdCls}>{a.system}</td>
                   <td className={tdCls}>
-                    <StatusBadge status={a.status} />
+                    <span
+                      className={`badge ${statusMeta[a.status].bg} ${statusMeta[a.status].text}`}
+                    >
+                      {statusMeta[a.status].label}
+                    </span>
                   </td>
                   <td className={tdCls}>{a.primarySignal}</td>
                   <td className={tdCls}>

@@ -5,7 +5,7 @@ import { Frame, IllustrationBox, T, url, W } from './EmptyIllustrations'
  * shapes, a back layer behind a front layer, one accent per scene, motion on individual elements only, and all
  * motion CSS under `prefers-reduced-motion: no-preference` in index.css (reduced-motion users see the still artwork).
  */
-export type ModalArtName = 'logout' | 'delete'
+export type ModalArtName = 'logout' | 'delete' | 'plan-free' | 'plan-startup' | 'plan-growth' | 'plan-enterprise'
 
 /**
  * LOGOUT: leaving safely. A door stands ajar (it breathes open and shut on its hinge) and a pulse runs out of the
@@ -35,11 +35,11 @@ const Logout = () => (
  * building itself stays still.
  */
 const DEL = 6.4
-const WINDOWS = [0, 1, 2].flatMap(r => [0, 1].map(c => ({ x: 92 + c * 22, y: 66 + r * 22, i: r * 2 + c })))
+const WINDOWS = [0, 1, 2].flatMap(r => [0, 1].map(c => ({ x: 88 + c * 22, y: 66 + r * 22, i: r * 2 + c })))
 const Delete = () => (
   <Frame art="delete" v={2}>{g => <>
-    <rect className="ill-back" x="80" y="40" width="68" height="100" rx="12" />
-    <rect className="ill-front" x="72" y="48" width="68" height="94" rx="12" />
+    <rect className="ill-back" x="76" y="40" width="76" height="100" rx="12" />
+    <rect className="ill-front" x="68" y="48" width="76" height="94" rx="12" />
     {WINDOWS.map(w => <rect key={w.i} className="ill-back" x={w.x} y={w.y} width="14" height="12" rx="3.5" />)}
     {WINDOWS.map(w => <rect key={`l${w.i}`} className="ill-fx ill-hot ill-m ill-del-win" x={w.x} y={w.y} width="14" height="12" rx="3.5" style={T(DEL, w.i * 0.32)} />)}
     <circle className="ill-fx ill-signal ill-m ill-ping" strokeWidth="2.4" cx="164" cy="112" r="20" style={T(DEL, DEL * 0.5)} />
@@ -50,10 +50,86 @@ const Delete = () => (
     </g>
   </>}</Frame>)
 
-const ART: Record<ModalArtName, () => React.ReactNode> = { logout: Logout, delete: Delete }
+/**
+ * PLAN ILLUSTRATIONS (Billing upgrade dialog): one scene per plan, each with its own motion.
+ *  - FREE: a seedling in a pot. The plant sways gently and its two leaves breathe: a calm, welcoming start.
+ *  - STARTUP: a rocket on its pad. It hovers, the flame flickers and speed lines stream past: momentum.
+ *  - GROWTH: a chart card. The four bars grow one after another while a trend line draws itself up to the badge.
+ *  - ENTERPRISE: a tower between two smaller buildings. Windows light in a cascade, a band of light scans the
+ *    tower and the shield badge answers with a ring: scale, order and security.
+ */
+const PF = 7.2
+const Free = () => (
+  <Frame art="plan-free" v={0}>{g => <>
+    <path className="ill-back" d="M98 112C84 112 78 100 78 88C92 88 98 98 98 112Z" />
+    <path className="ill-back" d="M142 106C142 92 150 82 164 82C164 96 156 106 142 106Z" />
+    <circle className="ill-fx ill-signal ill-m ill-ping-slow" strokeWidth="2.4" cx="120" cy="80" r="26" style={T(PF, PF * 0.4)} />
+    <g className="ill-m ill-pf-sway" style={T(PF)}>
+      <rect x="118.5" y="76" width="3" height="38" rx="1.5" fill={url(g)} />
+      <g className="ill-m ill-pf-leaf" style={T(PF / 2, 0)}><path d="M120 94C104 94 96 84 96 72C110 72 120 80 120 94Z" fill={url(g)} /></g>
+      <g className="ill-m ill-pf-leaf" style={T(PF / 2, PF / 4)}><path d="M120 82C120 68 130 58 146 58C146 72 136 82 120 82Z" fill={url(g)} /></g>
+    </g>
+    <path className="ill-front" d="M96 120H144L137 150Q136 155 131 155H109Q104 155 103 150Z" />
+    <rect className="ill-back" x="92" y="110" width="56" height="12" rx="6" />
+    
+  </>}</Frame>)
 
-/** Sits above a dialog's text. A fixed 4:3 box (`w-40` = 160x120) that narrows with its container, so it never overflows on small screens. */
+const SU = 3.6
+const Startup = () => (
+  <Frame art="plan-startup" v={1}>{g => <>
+    <rect className="ill-back" x="82" y="146" width="76" height="10" rx="5" />
+    {[102, 138].map((x, i) => <path key={x} className="ill-stroke ill-m ill-su-streak" strokeWidth="3" strokeLinecap="round" d={`M${x} 112V130`} style={T(SU * 0.6, i * 0.5)} />)}
+    <g className="ill-m ill-su-lift" style={T(SU)}>
+      <path className="ill-back" d="M104 92L88 114L104 108Z" />
+      <path className="ill-back" d="M136 92L152 114L136 108Z" />
+      <path className="ill-m ill-su-flame" d="M111 110Q120 142 129 110Z" fill={url(g)} style={T(SU / 6)} />
+      <path className="ill-front" d="M120 38C137 53 141 78 137 106H103C99 78 103 53 120 38Z" />
+      <rect className="ill-back" x="109" y="104" width="22" height="7" rx="3" />
+      <circle cx="120" cy="70" r="10" fill={url(g)} />
+      <circle className="ill-paper" cx="120" cy="70" r="4.5" />
+    </g>
+  </>}</Frame>)
+
+const GR = 6.4
+const BARS = [22, 38, 56, 76].map((h, i) => ({ x: 76 + i * 22, h, i }))
+const TREND = 'M83 114L105 98L127 82L149 62'
+const Growth = () => (
+  <Frame art="plan-growth" v={2}>{g => <>
+    <rect className="ill-back" x="68" y="36" width="108" height="112" rx="12" />
+    <rect className="ill-front" x="60" y="44" width="108" height="112" rx="12" />
+    <path className="ill-stroke" strokeWidth="2" d="M72 144H156" />
+    {BARS.map(b => <rect key={b.i} className={`${b.i === 3 ? '' : 'ill-back '}ill-m ill-gr-bar`} x={b.x} y={144 - b.h} width="14" height={b.h} rx="4" fill={b.i === 3 ? url(g) : undefined} style={T(GR, b.i * 0.28)} />)}
+    <path className="ill-stroke" strokeWidth="3" strokeDasharray="2 7" d={TREND} />
+    <path className="ill-fx ill-signal ill-m ill-gr-line" strokeWidth="3" strokeLinecap="round" pathLength={100} strokeDasharray="100 100" d={TREND} style={T(GR, 1.1)} />
+    <circle className="ill-fx ill-signal ill-m ill-ping" strokeWidth="2.4" cx="168" cy="48" r="16" style={T(GR, GR * 0.5)} />
+    <circle cx="168" cy="48" r="16" fill={url(g)} />
+    <g className="ill-m ill-gr-arrow" style={T(GR / 2)}>
+      <path d="M168 55V41M161.5 47.5L168 41L174.5 47.5" stroke={W} strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
+    </g>
+  </>}</Frame>)
+
+const EN = 7.2
+const EWIN = [0, 1, 2, 3].flatMap(r => [0, 1, 2].map(c => ({ x: 99 + c * 16, y: 62 + r * 14, i: r * 3 + c })))
+const ELIT = [4, 0, 7, 2, 10, 5, 8, 1, 6, 11, 3, 9]
+const Enterprise = () => (
+  <Frame art="plan-enterprise" v={1}>{g => <>
+    <rect className="ill-back" x="68" y="92" width="36" height="64" rx="6" />
+    <rect className="ill-back" x="136" y="80" width="36" height="76" rx="6" />
+    {[0, 1, 2].map(r => <rect key={`a${r}`} className="ill-paper" x="72" y={102 + r * 16} width="15" height="7" rx="2.5" />)}
+    {[0, 1, 2, 3].map(r => <rect key={`b${r}`} className="ill-paper" x="153" y={90 + r * 16} width="15" height="7" rx="2.5" />)}
+    <rect className="ill-front" x="91" y="48" width="58" height="108" rx="8" />
+    {EWIN.map(w => <rect key={w.i} className="ill-back" x={w.x} y={w.y} width="10" height="8" rx="2.5" />)}
+    {EWIN.map(w => <rect key={`l${w.i}`} className="ill-fx ill-hot ill-m ill-en-win" x={w.x} y={w.y} width="10" height="8" rx="2.5" style={T(EN, ELIT.indexOf(w.i) * 0.34)} />)}
+    <rect className="ill-fx ill-sheen ill-m ill-en-scan" x="91" y="48" width="58" height="16" rx="6" style={T(EN)} />
+    <circle className="ill-fx ill-signal ill-m ill-ping" strokeWidth="2.4" cx="120" cy="140" r="16" style={T(EN / 2, 0.6)} />
+    <path d="M120 124L134 129V139C134 147 128 153 120 156C112 153 106 147 106 139V129Z" fill={url(g)} />
+    <path d="M113.5 140L118.5 145L127 135.5" stroke={W} strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
+  </>}</Frame>)
+
+const ART: Record<ModalArtName, () => React.ReactNode> = { logout: Logout, delete: Delete, 'plan-free': Free, 'plan-startup': Startup, 'plan-growth': Growth, 'plan-enterprise': Enterprise }
+
+/** Sits above a dialog's text. A fixed 4:3 box (`w-48` = 192x144) that narrows with its container, so it never overflows on small screens. */
 export const ModalIllustration = ({ name, className = '' }: { name: ModalArtName; className?: string }) => {
   const Art = ART[name]
-  return <IllustrationBox name={name} className={`w-40 max-w-full ${className}`}><Art /></IllustrationBox>
+  return <IllustrationBox name={name} className={`w-48 max-w-full ${className}`}><Art /></IllustrationBox>
 }

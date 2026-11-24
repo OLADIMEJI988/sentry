@@ -59,7 +59,9 @@ function Table({ rows, empty }: { rows: WorkOrderRow[]; empty: string }) {
                 <td className={tdCls}>
                   <Badge tone={tone(r.status)}>{r.status}</Badge>
                 </td>
-                <td className={`${tdCls} text-xs text-text-muted`}>{r.date}</td>
+                <td className={`${tdCls} text-xs tabular-nums text-text-muted`}>
+                  {r.date}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -70,7 +72,7 @@ function Table({ rows, empty }: { rows: WorkOrderRow[]; empty: string }) {
   );
 }
 const Panel = ({ t, children }: { t: string; children: React.ReactNode }) => (
-  <Card title={t} className="overflow-hidden" bodyClassName="p-0">
+  <Card title={t} className="overflow-hidden" bodyClassName="min-h-[220px] p-0">
     {children}
   </Card>
 );
@@ -101,7 +103,7 @@ export default function Maintenance() {
           </span>
         }
       />
-      <div className="space-y-6">
+      <div className="space-y-8">
         <Panel t="Active work orders">
           <Table rows={active} empty="No active work orders." />
         </Panel>

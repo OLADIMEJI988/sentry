@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Check } from "lucide-react";
 import { Alert, Badge, btn, Card, PageHeader, thCls, tdCls } from "../components/ui";
 import Modal, { ModalFooter } from "../components/Modal";
+import { ModalIllustration } from "../components/ModalIllustration";
 import { useWorkspace } from "../app/workspace";
 import {
   formatLimit,
@@ -250,13 +251,14 @@ export function Billing() {
       >
         {target && (
           <>
-            <p className="text-sm text-text-secondary">
+            <ModalIllustration name={`plan-${target.id}`} className="mb-3" />
+            <p className="text-sm text-text-secondary max-w-[340px] text-center mx-auto">
               {target.name} is {formatPrice(target.monthlyPrice)}
               {target.monthlyPrice > 0 && " per month"}. It includes{" "}
-              {LIMIT_ROWS.map((r) => r.detail(target.limits[r.key]).toLowerCase()).join(" and ")}.
+              {LIMIT_ROWS.map((r) => r.detail(target.limits[r.key]).toLowerCase()).join(" and ")}
             </p>
             {!PAYMENTS_CONNECTED && (
-              <Alert tone="warning" className="mt-3">
+              <Alert tone="neutral" className="mt-3">
                 Payments aren't connected yet, so this changes your plan right
                 away and nothing is charged.
               </Alert>

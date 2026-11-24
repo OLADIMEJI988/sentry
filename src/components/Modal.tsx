@@ -42,7 +42,7 @@ export default function Modal({
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 8, opacity: 0 }}
             transition={{ duration: 0.15 }}
-            className="flex h-full w-full flex-col overflow-hidden bg-bg shadow-dialog sm:h-auto sm:max-h-full sm:max-w-[520px] sm:rounded-4xl"
+            className="flex h-full w-full flex-col overflow-hidden bg-bg shadow-dialog sm:h-auto sm:max-h-full sm:max-w-[460px] sm:rounded-4xl"
           >
             <div className="flex items-center justify-between gap-3 px-6 pb-2 pt-5">
               <h2 className="text-md font-medium text-text">{title}</h2>

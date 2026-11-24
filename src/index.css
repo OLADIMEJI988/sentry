@@ -1550,3 +1550,171 @@
     }
   }
 }
+
+/* ---- billing plan dialogs (ModalIllustration.tsx): each plan has its own motion; still artwork under reduced motion ---- */
+@media (prefers-reduced-motion: no-preference) {
+  /* Free: the seedling sways from its pot and the leaves breathe (7.2s) */
+  .ill-pf-sway {
+    animation-name: ill-pf-sway;
+    transform-origin: 50% 100%;
+  }
+  .ill-pf-leaf {
+    animation-name: ill-pf-leaf;
+    transform-origin: 50% 100%;
+  }
+  @keyframes ill-pf-sway {
+    0%,
+    100% {
+      transform: rotate(-2.5deg);
+    }
+    50% {
+      transform: rotate(2.5deg);
+    }
+  }
+  @keyframes ill-pf-leaf {
+    0%,
+    100% {
+      transform: scale(0.94);
+    }
+    50% {
+      transform: scale(1.04);
+    }
+  }
+
+  /* Startup: the rocket hovers, the flame flickers and speed lines stream down past it (3.6s) */
+  .ill-su-lift {
+    animation-name: ill-su-lift;
+  }
+  .ill-su-flame {
+    animation-name: ill-su-flame;
+    transform-origin: 50% 0%;
+    animation-direction: alternate;
+    animation-timing-function: ease-in-out;
+  }
+  .ill-su-streak {
+    animation-name: ill-su-streak;
+    animation-timing-function: ease-in;
+  }
+  @keyframes ill-su-lift {
+    0%,
+    100% {
+      transform: translateY(2px);
+    }
+    50% {
+      transform: translateY(-7px);
+    }
+  }
+  @keyframes ill-su-flame {
+    from {
+      transform: scaleY(0.8);
+    }
+    to {
+      transform: scaleY(1.12);
+    }
+  }
+  @keyframes ill-su-streak {
+    0% {
+      transform: translateY(-8px);
+      opacity: 0;
+    }
+    25% {
+      opacity: 0.8;
+    }
+    100% {
+      transform: translateY(14px);
+      opacity: 0;
+    }
+  }
+
+  /* Growth: bars grow in turn, the trend line draws itself, the badge arrow nudges up (6.4s) */
+  .ill-gr-bar {
+    animation-name: ill-gr-bar;
+    transform-origin: 50% 100%;
+  }
+  .ill-gr-line {
+    animation-name: ill-gr-line;
+  }
+  .ill-gr-arrow {
+    animation-name: ill-gr-arrow;
+  }
+  @keyframes ill-gr-bar {
+    0% {
+      transform: scaleY(0.08);
+    }
+    22%,
+    82% {
+      transform: scaleY(1);
+    }
+    96%,
+    100% {
+      transform: scaleY(0.08);
+    }
+  }
+  @keyframes ill-gr-line {
+    0% {
+      stroke-dashoffset: 100;
+      opacity: 0;
+    }
+    6% {
+      opacity: 1;
+    }
+    40%,
+    82% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+    96%,
+    100% {
+      stroke-dashoffset: 0;
+      opacity: 0;
+    }
+  }
+  @keyframes ill-gr-arrow {
+    0%,
+    100% {
+      transform: translateY(1.5px);
+    }
+    50% {
+      transform: translateY(-1.5px);
+    }
+  }
+
+  /* Enterprise: windows light in a cascade, a band of light scans down the tower, the shield rings (7.2s) */
+  .ill-en-win {
+    animation-name: ill-en-win;
+  }
+  .ill-en-scan {
+    animation-name: ill-en-scan;
+  }
+  @keyframes ill-en-win {
+    0% {
+      opacity: 0;
+    }
+    6%,
+    30% {
+      opacity: 0.9;
+    }
+    42%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes ill-en-scan {
+    0% {
+      transform: translateY(0);
+      opacity: 0;
+    }
+    10% {
+      opacity: 1;
+    }
+    55% {
+      transform: translateY(88px);
+      opacity: 0.8;
+    }
+    65%,
+    100% {
+      transform: translateY(88px);
+      opacity: 0;
+    }
+  }
+}
