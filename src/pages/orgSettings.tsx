@@ -30,7 +30,7 @@ import { useWorkspace } from "../app/workspace";
 import { INDUSTRIES } from "../data/equipment";
 import { isValidTimeZone, TIMEZONES } from "../utils/time";
 import { ROLES, type Organization } from "../types";
-import { formatLimit } from "../data/plans";
+import { formatLimit, hasRoom } from "../data/plans";
 
 const inp = inputCls,
   lab = `block ${labelCls}`;
@@ -60,6 +60,45 @@ const themeOptions: {
     icon: MonitorIcon,
   },
 ];
+
+function Usage({
+  label,
+  used,
+  limit,
+}: {
+  label: string;
+  used: number;
+  limit: number | null;
+}) {
+  const full = !hasRoom(limit, used);
+
+  return (
+    <div className="min-w-[200px] flex-1">
+      <div className="flex items-baseline justify-between gap-3 text-sm">
+        <span className="text-text-secondary">{label}</span>
+        <span className="font-medium tabular-nums text-text">
+          {used} of {formatLimit(limit)}
+        </span>
+      </div>
+
+      {limit !== null && (
+        <div
+          role="progressbar"
+          aria-label={label}
+          aria-valuemin={0}
+          aria-valuemax={limit}
+          aria-valuenow={Math.min(used, limit)}
+          className="mt-2 h-1.5 overflow-hidden rounded-full bg-fill-pressed"
+        >
+          <div
+            className={`h-full rounded-full ${full ? "bg-fill" : "bg-fill"}`}
+            style={{ width: `${Math.min(100, (used / limit) * 100)}%` }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function OrgSettings() {
   const themeThumb = useId(),
@@ -107,6 +146,33 @@ export function OrgSettings() {
         />
 
         <div className="grid gap-4">
+          <Card
+            title="Current plan"
+            titleId="current-plan"
+            sub={`${ws.planInfo.name}: ${ws.planInfo.tagline}`}
+            actions={<Badge tone="success">{ws.planInfo.name}</Badge>}
+          >
+            <div className="flex flex-wrap gap-x-10 gap-y-4">
+              <Usage
+                label="Organizations you own"
+                used={ws.usage.organizations}
+                limit={ws.planInfo.limits.organizations}
+              />
+
+              {ws.org && (
+                <Usage
+                  label={`People in ${ws.org.name}`}
+                  used={ws.usage.members}
+                  limit={ws.usage.memberPlan.limits.members}
+                />
+              )}
+            </div>
+
+            <Link to="/billing" className={`${btn("outline")} mt-4`}>
+              Upgrade plan
+            </Link>
+          </Card>
+
           <section className="card p-5">
             <h2 className="text-md font-medium">Appearance</h2>
             <p className="mb-3 text-xs text-text-muted">
