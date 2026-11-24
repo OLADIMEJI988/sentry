@@ -356,11 +356,11 @@ export default function AppShell() {
             <button
               aria-label="Notifications"
               onClick={() => setNotif(true)}
-              className={`${btn("secondary", "md", true)} relative max-sm:ml-auto`}
+              className={`${btn("ghost", "md", true)} relative max-sm:ml-auto`}
             >
               <AnimatedIcon icon={BellIcon} />
               {notices.length > 0 && (
-                <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-error ring-2 ring-bg" />
+                <span className="absolute right-2 top-2 size-1.5 rounded-full bg-error ring-1 ring-bg" />
               )}
             </button>
             <Drawer
