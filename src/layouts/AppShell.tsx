@@ -109,6 +109,29 @@ function SetupCard({ resume }: { resume: boolean }) {
   );
 }
 
+/**
+ * Local-mode banner (unauthenticated): replaces the setup card and the old local-mode text.
+ * Same card treatment as SetupCard (border, bg, radius, tokens), so it follows light/dark themes.
+ * Sign in reuses the existing /login route.
+ */
+function LocalModeBanner() {
+  return (
+    <div
+      role="group"
+      aria-label="Local mode"
+      className="rounded-xl border border-border bg-bg p-3"
+    >
+      <div className="text-sm font-medium text-text">Local mode</div>
+      <p className="mt-1 text-xs text-text-muted">
+        Your data stays in this browser. Sign in to move to your account.
+      </p>
+      <Link to="/login" className={`${btn("primary", "sm")} mt-2.5 w-full`}>
+        Sign in
+      </Link>
+    </div>
+  );
+}
+
 export default function AppShell() {
   const loc = useLocation(),
     ws = useWorkspace(),
@@ -247,7 +270,12 @@ export default function AppShell() {
           ))}
         </nav>
         <div className="space-y-3 border-t border-border p-3 text-xs md:max-lg:hidden">
-          {!demo && <SetupCard resume={loc.pathname !== "/"} />}
+          {!demo &&
+            (ws.user ? (
+              <SetupCard resume={loc.pathname !== "/"} />
+            ) : (
+              <LocalModeBanner />
+            ))}
           <div
             role="radiogroup"
             aria-label="Theme"
@@ -296,17 +324,6 @@ export default function AppShell() {
             >
               Exit demo
             </button>
-          )}
-          {!ws.user && !demo && (
-            <div className="text-text-secondary">
-              Local mode · data stays in this browser.{" "}
-              <Link
-                to="/login"
-                className="underline underline-offset-2 hover:text-text"
-              >
-                Sign in
-              </Link>
-            </div>
           )}
         </div>
       </aside>

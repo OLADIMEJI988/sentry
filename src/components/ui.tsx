@@ -308,7 +308,7 @@ export const LoadingState = ({
   fullPage?: boolean;
 }) => {
   const resolved = useTheme()?.resolved ?? "light";
-  const src = resolved === "dark" ? "/logo_light.png" : "/logo_dark.png";
+  const src = resolved === "dark" ? "/logo_light_svg.svg" : "/logo_dark_svg.svg";
   return createPortal(
     <div
       role="status"
