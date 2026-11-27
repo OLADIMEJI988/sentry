@@ -125,7 +125,7 @@ function LocalModeBanner() {
       <p className="mt-1 text-xs text-text-muted">
         Your data stays in this browser. Sign in to move to your account.
       </p>
-      <Link to="/login" className={`${btn("primary", "sm")} mt-2.5 w-full`}>
+      <Link to="/login" className={`${btn("primary", "sm")} mt-2.5 min-h-0 w-full`}>
         Sign in
       </Link>
     </div>

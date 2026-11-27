@@ -66,7 +66,7 @@ export default function GlobalSearch() {
             }
           }}
           placeholder="Search: P-204, primary cooling, increasing vibration"
-          className="field field-sm pl-9 pr-14"
+          className="field field-sm min-h-0 pl-9 pr-14"
         />
       </label>
       <ShortcutHint active={sc.active} />

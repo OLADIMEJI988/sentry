@@ -79,7 +79,7 @@ export default function OrgSearch() {
             }
           }}
           placeholder="Search assets, systems, investigations"
-          className="field field-sm pl-9 pr-14 focus:outline-none focus:ring-2 focus:ring-[#735ee9]/20 focus:border-[#735ee9]/50 cursor-pointer"
+          className="field field-sm min-h-0 pl-9 pr-14 focus:outline-none focus:ring-2 focus:ring-[#735ee9]/20 focus:border-[#735ee9]/50 cursor-pointer"
         />
       </label>
       <ShortcutHint active={sc.active} />
