@@ -348,8 +348,8 @@ export default function AppShell() {
             />
           </svg>
         </div>
-        <div className="min-h-screen overflow-clip bg-bg md:rounded-tl-3xl md:border-l md:border-t md:border-border">
-          <div className="sticky top-0 z-10 flex min-h-[57px] flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-bg px-5 py-2">
+        <div className="flex min-h-screen flex-col overflow-clip bg-bg md:rounded-tl-3xl md:border-l md:border-t md:border-border">
+          <div className="sticky top-0 z-10 flex min-h-[57px] shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-bg px-5 py-2">
             <button
               aria-label="Open navigation"
               aria-expanded={navOpen}
@@ -420,7 +420,7 @@ export default function AppShell() {
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.15 }}
-            className="mx-auto w-full max-w-(--container-content) p-5 min-[1400px]:p-[28px] outline-none"
+            className="mx-auto flex w-full max-w-(--container-content) flex-1 flex-col p-5 min-[1400px]:p-[28px] outline-none"
           >
             {ws.apiError && (
               <Alert tone="error" role="alert" className="mb-4">
@@ -435,11 +435,16 @@ export default function AppShell() {
                 </div>
               </Alert>
             )}
-            <ErrorBoundary key={loc.pathname}>
-              <Suspense fallback={<LoadingState />}>
-                <Outlet />
-              </Suspense>
-            </ErrorBoundary>
+            {/* Page slot. Stays a plain block (so populated pages lay out exactly as before) and only becomes a
+                column flexbox when its direct child is a card-style <EmptyState> (data-empty-state), which then
+                grows into the height left under the header and above any sibling sections. */}
+            <div className="min-w-0 flex-1 has-[>[data-empty-state]]:flex has-[>[data-empty-state]]:flex-col">
+              <ErrorBoundary key={loc.pathname}>
+                <Suspense fallback={<LoadingState />}>
+                  <Outlet />
+                </Suspense>
+              </ErrorBoundary>
+            </div>
           </motion.main>
         </div>
       </div>

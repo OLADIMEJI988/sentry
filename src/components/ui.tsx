@@ -253,6 +253,7 @@ export function Alert({
 /**
  * Shared empty state: illustration, then heading, then description (and an optional action), centred.
  * `size="sm"` is for empty areas inside a card or table; `bare` drops the card chrome for those cases.
+ * Card (non-bare) states `grow`: as a direct child of a page they fill the height left under the header (AppShell's page slot turns flex for them; siblings below, e.g. import panels, keep their place). In grids/blocks `grow` is inert.
  * Without `art` it falls back to the text-only layout. Pass `className="lg:self-stretch"`-style grid
  * classes (or just omit self-start) and the card centres its content in whatever height it is given.
  */
@@ -274,7 +275,8 @@ export const EmptyState = ({
   action?: ReactNode;
 }) => (
   <div
-    className={`${bare ? "" : "card"} flex flex-col items-center justify-center px-6 text-center ${size === "sm" ? "py-6" : "py-10"} ${className}`}
+    data-empty-state={bare ? undefined : ""}
+    className={`${bare ? "" : "card grow"} flex flex-col items-center justify-center px-6 text-center ${size === "sm" ? "py-6" : "py-10"} ${className}`}
   >
     {art && (
       <EmptyIllustration

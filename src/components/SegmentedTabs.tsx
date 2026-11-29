@@ -32,7 +32,7 @@ export default function SegmentedTabs<T extends string>({
     <div
       role="tablist"
       aria-label={label}
-      className={`${segTrackCls} mb-4 w-full sm:w-auto`}
+      className={`${segTrackCls} mb-4 w-full sm:w-fit`}
     >
       {tabs.map((t) => {
         const on = t.value === value;
