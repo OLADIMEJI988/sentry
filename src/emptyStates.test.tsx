@@ -78,7 +78,7 @@ describe('Requires attention: empty state fills the row, populated card does not
 })
 
 describe('EmptyState component', () => {
-  const arts: EmptyArtName[] = ['attention', 'assets', 'readings', 'investigations', 'alerts', 'records', 'search', 'schedule', 'changes']
+  const arts: EmptyArtName[] = ['attention', 'assets', 'readings', 'investigations', 'alerts', 'records', 'completed', 'search', 'schedule', 'changes']
   it.each(arts)('%s: self-contained inline SVG, hidden from assistive tech, above the text', art => {
     const { container } = render(<EmptyState art={art} title="Title">Description</EmptyState>)
     const svg = container.querySelector('svg')!
@@ -109,6 +109,16 @@ describe('EmptyState component', () => {
     expect(box.className).toMatch(/\bw-\d+\b/) // callers choose a width only; height always follows from the 4:3 box
     expect(box.className).not.toMatch(/\bh-\d+\b/)
   })
+  // Height fill: the card grows (and flags itself so AppShell's page slot goes flex); bare states stay inert.
+  it('card states grow and mark themselves; bare states do not', () => {
+    const { container } = render(<><EmptyState title="Card" /><EmptyState bare title="Bare" /></>)
+    const [card, bare] = Array.from(container.children) as HTMLElement[]
+    expect(card.hasAttribute('data-empty-state')).toBe(true)
+    expect(card.className).toMatch(/\bgrow\b/)
+    expect(card.className).toContain('py-10') // internal padding untouched
+    expect(bare.hasAttribute('data-empty-state')).toBe(false)
+    expect(bare.className).not.toMatch(/\bgrow\b/)
+  })
   it('stays text-only without art (backwards compatible)', () => {
     const { container } = render(<EmptyState title="Plain">Text</EmptyState>)
     expect(container.querySelector('svg')).toBeNull()
@@ -124,6 +134,12 @@ describe('Empty states appear only when there is no data', () => {
     await screen.findByText('2 monitored')
     expect(screen.queryByText('No assets yet')).toBeNull()
   })
+  it('maintenance: only the Completed work empty state uses the completed art; Active keeps the records art', async () => {
+    await seed(names(2), true); go('/maintenance')
+    const done = await screen.findByText('No completed work yet.'), active = screen.getByText('No active work orders.')
+    expect(done.parentElement!.querySelector('[data-art]')!.getAttribute('data-art')).toBe('completed')
+    expect(active.parentElement!.querySelector('[data-art]')!.getAttribute('data-art')).toBe('records')
+  })
   it('investigations and alerts empty states carry illustrations', async () => {
     await seed(names(2), true); go('/investigations')
     const t = await screen.findByText('No active investigations')
@@ -132,7 +148,7 @@ describe('Empty states appear only when there is no data', () => {
 })
 
 describe('Illustration motion', () => {
-  const arts: EmptyArtName[] = ['attention', 'assets', 'readings', 'investigations', 'alerts', 'records', 'search', 'schedule', 'changes']
+  const arts: EmptyArtName[] = ['attention', 'assets', 'readings', 'investigations', 'alerts', 'records', 'completed', 'search', 'schedule', 'changes']
   const css = readFileSync(`${process.cwd()}/src/index.css`, 'utf8')
   const motionStart = css.indexOf('@media (prefers-reduced-motion: no-preference)')
 
@@ -148,7 +164,7 @@ describe('Illustration motion', () => {
     expect(new Set(moving.map(el => el.style.getPropertyValue('--dur'))).size).toBeGreaterThanOrEqual(3)
   })
   it.each(arts)('%s: every scene has its own motion (an element no other scene uses)', art => {
-    const own = (a: EmptyArtName) => { const { container, unmount } = render(<EmptyIllustration name={a} />); const set = new Set([...container.querySelectorAll('.ill-m')].flatMap(e => [...e.classList]).filter(c => /^ill-(att|inv|chg|sch|read|arc|wrench|tick|scan|glint|flow|swing|wave)/.test(c))); unmount(); return set }
+    const own = (a: EmptyArtName) => { const { container, unmount } = render(<EmptyIllustration name={a} />); const set = new Set([...container.querySelectorAll('.ill-m')].flatMap(e => [...e.classList]).filter(c => /^ill-(att|inv|chg|sch|read|arc|wrench|tick|scan|glint|flow|swing|wave|cmp)/.test(c))); unmount(); return set }
     const mine = own(art), others = new Set(arts.filter(a => a !== art).flatMap(a => [...own(a)]))
     expect([...mine].filter(c => !others.has(c)).length).toBeGreaterThan(0)
   })
@@ -194,7 +210,7 @@ describe('Illustration motion', () => {
 
 describe('Dialog illustrations', () => {
   const css = readFileSync(`${process.cwd()}/src/index.css`, 'utf8'), motion = css.slice(css.indexOf('@media (prefers-reduced-motion: no-preference)'))
-  it.each(['logout', 'delete'] as const)('%s: decorative, animates single elements with their own timing, and its keyframes sit under no-preference', name => {
+  it.each(['logout', 'delete', 'work-order'] as const)('%s: decorative, animates single elements with their own timing, and its keyframes sit under no-preference', name => {
     const { container } = render(<ModalIllustration name={name} />)
     const svg = container.querySelector('svg')!
     expect(svg.getAttribute('aria-hidden')).toBe('true')
@@ -203,6 +219,25 @@ describe('Dialog illustrations', () => {
     expect(moving.length).toBeGreaterThan(3)
     for (const el of moving) expect(Number.parseFloat(el.style.getPropertyValue('--dur'))).toBeGreaterThan(0)
     for (const fx of svg.querySelectorAll('.ill-fx')) expect(fx.getAttribute('class')).not.toMatch(/ill-(front|back|paper)\b/)
-    for (const c of new Set(moving.flatMap(e => [...e.classList]).filter(c => /^ill-(door|lo-|del-)/.test(c)))) expect(motion).toContain(`.${c}`)
+    for (const c of new Set(moving.flatMap(e => [...e.classList]).filter(c => /^ill-(door|lo-|del-|wrench|att-pop|ping)/.test(c)))) expect(motion).toContain(`.${c}`)
+  })
+})
+
+describe('Modal illustration size', () => {
+  // One rule for every dialog: ModalIllustration enlarges the original 12rem (192px) box by 15% (width and, through the 4:3 box, height).
+  const all = ['logout', 'delete', 'work-order', 'plan-free', 'plan-startup', 'plan-growth', 'plan-enterprise'] as const
+  it.each(all)('%s: 15% larger than the old w-48 box, still 4:3, still narrowing with its container', name => {
+    const { container } = render(<ModalIllustration name={name} className="mb-3" />)
+    const box = container.querySelector('svg')!.parentElement!
+    expect(box.className).toContain('w-[calc(12rem*1.15)]')
+    expect(box.className).not.toMatch(/\bw-48\b/)
+    expect(box.className).toContain('aspect-[4/3]')
+    expect(box.className).toContain('max-w-full')
+    expect(box.className).toContain('mb-3') // caller spacing is untouched
+    expect(box.className).not.toMatch(/\bh-\S+/) // height follows from the box, never set separately
+  })
+  it('page empty states are not enlarged', () => {
+    const { container } = render(<EmptyState art="records" title="Title" />)
+    expect(container.querySelector('svg')!.parentElement!.className).not.toContain('1.15')
   })
 })

@@ -23,7 +23,7 @@ import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 're
  * length (so they stay in sync) while unrelated ones (decor, drift) deliberately do not.
  */
 
-export type EmptyArtName = 'attention' | 'assets' | 'readings' | 'investigations' | 'alerts' | 'records' | 'search' | 'schedule' | 'changes'
+export type EmptyArtName = 'attention' | 'assets' | 'readings' | 'investigations' | 'alerts' | 'records' | 'completed' | 'search' | 'schedule' | 'changes'
 
 type G = string // gradient id for the accent fill
 export const W = 'var(--color-inverse-text)'
@@ -237,6 +237,38 @@ const Records = () => (
   }}</Frame>)
 
 /**
+ * COMPLETED: finished work waiting to be filed (Completed work section). A tray holds a work order with its
+ * checklist ticked off and a confirmation badge. Now and then the sheet lifts out of the tray and is dropped back in,
+ * the two boxes tick themselves off one after another, and the badge answers with a pop and a ring. The tray stays still.
+ * Reuses the badge pop / ring of ATTENTION; the sheet and the ticks have their own motion (`ill-cmp-*`). The ticks are
+ * the artwork's own (visible in the still version), so they animate in place instead of being overlays.
+ */
+const CMP = 6.4 // one cycle, shared by the sheet, the ticks, the badge and the ring so they stay locked together
+const Completed = () => (
+  <Frame art="completed" v={2}>{g => <>
+    <rect className="ill-dot" x="52" y="94" width="136" height="40" rx="14" />
+    <g className="ill-m ill-cmp-file" style={T(CMP)}>
+      <rect className="ill-back" x="98" y="20" width="68" height="100" rx="10" transform="rotate(8 132 70)" />
+      <rect className="ill-front" x="86" y="26" width="68" height="100" rx="10" />
+      <rect className="ill-back" x="96" y="38" width="28" height="8" rx="4" />
+      <path className="ill-stroke" strokeWidth="3" d="M96 55H142" />
+      {[65, 82].map((y, i) => <g key={y}>
+        <rect className="ill-paper" x="96" y={y} width="12" height="12" rx="4" />
+        <path className="ill-m ill-cmp-tick" d={`M99 ${y + 6}L101.2 ${y + 8.2}L105 ${y + 3.2}`} stroke="var(--color-accent)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" pathLength={100} strokeDasharray="100 100" style={T(CMP, i * 0.5)} />
+        <path className="ill-stroke" strokeWidth="5" d={`M115 ${y + 6}H${[142, 134][i]}`} />
+      </g>)}
+    </g>
+    <path className="ill-back" d="M52 112Q52 106 58 106H182Q188 106 188 112V140Q188 154 174 154H66Q52 154 52 140Z" />
+    <rect className="ill-front" x="82" y="124" width="36" height="7" rx="3.5" />
+    <circle className="ill-fx ill-signal ill-m ill-ping" strokeWidth="2.4" cx="172" cy="132" r="23" style={T(CMP, CMP * 0.9)} />
+    <g className="ill-m ill-att-pop" style={T(CMP, CMP * 0.53)}>
+      <circle className="ill-paper" cx="172" cy="132" r="23" />
+      <circle cx="172" cy="132" r="19" fill={url(g)} />
+      <path d="M164 132.5L169.5 138L180.5 126" stroke={W} strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+    </g>
+  </>}</Frame>)
+
+/**
  * SEARCH: nothing found, still looking. The magnifier drifts over the stack on two unsynchronised axes (so its
  * path never visibly repeats) and a glint sweeps across the glass now and then. The documents stay still.
  */
@@ -302,7 +334,7 @@ const Changes = () => (
     </g>)}
   </>}</Frame>)
 
-const ART: Record<EmptyArtName, () => ReactNode> = { attention: Attention, assets: Assets, readings: Readings, investigations: Investigations, alerts: Alerts, records: Records, search: Search, schedule: Schedule, changes: Changes }
+const ART: Record<EmptyArtName, () => ReactNode> = { attention: Attention, assets: Assets, readings: Readings, investigations: Investigations, alerts: Alerts, records: Records, completed: Completed, search: Search, schedule: Schedule, changes: Changes }
 
 /**
  * The wrapper, not the SVG, owns the proportions: every illustration is drawn on the same 240x180 canvas, so

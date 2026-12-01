@@ -120,3 +120,51 @@ describe('why it matters, comparison and search', () => {
 })
 
 async function buildInsightsFor(assets: OrgAsset[]) { return buildInsights({ assets, readings: [], analyses: {}, investigations: [], maintenance: [] }, NOW) }
+
+describe('one reading of a signal across both layers', () => {
+  const cfg = { name: 'Vibration', unit: 'mm/s', lo: 0, hi: 6.1 }
+  it('judges trend and deviation against the operating band, not as a percent of the value', () => {
+    const volts = [400, 400, 400, 404].map((v, i): Reading => ({ id: `A-${i}`, assetId: 'A', at: NOW - (3 - i) * DAY, values: { Voltage: v } }))
+    const v = signalInsight({ name: 'Voltage', unit: 'V', lo: 380, hi: 420 }, volts)
+    expect(v.changePct).toBe(1); expect(v.shift).toBeCloseTo(0.1); expect(v.deviating).toBe(true); expect(v.state).toBe('Rising')
+  })
+  it('does not let an earlier excursion become the baseline', () => {
+    const s = signalInsight(cfg, series('A', [12, 12, 5, 5, 5, 5, 5, 5, 5.1]))
+    expect(s.baseline).toBe(5); expect(s.trend).toBe('stable'); expect(s.deviating).toBe(false)
+  })
+  it('uses both prior readings as the baseline at three readings instead of a single one', () => {
+    const s = signalInsight(cfg, series('A', [5, 5.6, 5.3]))
+    expect(s.baseline).toBeCloseTo(5.3); expect(s.changePct).toBe(0)
+  })
+  it('ignores values that are not numbers', () => {
+    const rs = series('A', [5, 5, 5, 5]); rs[2].values.Vibration = NaN
+    expect(signalInsight(cfg, rs).count).toBe(3)
+  })
+  it('a falling signal is flagged by the analysis and shown as falling, so the two layers agree', async () => {
+    const A = asset('A', { signals: [{ name: 'Temperature', unit: '°C', lo: 10, hi: 75 }] })
+    const rs = [70, 60, 50, 40, 30].map((t, i) => ({ id: `A-${i}`, assetId: 'A', at: NOW - (4 - i) * DAY, values: { Temperature: t } }))
+    const ins = buildInsights(await snap([A], rs), NOW).byAsset.get('A')!
+    expect(ins.analysis!.status).not.toBe('Normal'); expect(ins.health).not.toBe('normal')
+    expect(ins.primary!.state).toBe('Falling'); expect(ins.summary).toMatch(/below its baseline and still falling.*Keep monitoring/)
+  })
+  it('shows the signal the analysis projected toward a limit as primary when nothing else deviates', async () => {
+    const A = asset('A', { intervalDays: 3, signals: [{ name: 'Vibration', unit: 'mm/s', lo: 0, hi: 6.1 }, { name: 'Pressure', unit: 'bar', lo: 4.5, hi: 5.5 }] })
+    const rs: Reading[] = [5.5, 5.7, 5.8, 5.9].map((v, i) => ({ id: `A-${i}`, assetId: 'A', at: NOW - (3 - i) * DAY, values: { Vibration: v, Pressure: 5 } }))
+    const ins = buildInsights(await snap([A], rs), NOW).byAsset.get('A')!
+    expect(ins.analysis!.supportingSignals).toEqual(['Vibration']); expect(ins.primaryName).toBe('Vibration')
+  })
+})
+
+describe('stale readings', () => {
+  it('say so in the summary, but are not ranked lower than the same readings seen fresh', async () => {
+    const A = asset('A', { criticality: 'Critical' }), rs = series('A', [5, 5, 5, 5, 5, 5, 5, 5, 12])
+    const ws = await snap([A], rs), fresh = buildInsights(ws, NOW).byAsset.get('A')!, stale = buildInsights(ws, NOW + 40 * DAY).byAsset.get('A')!
+    expect(stale.score).toBe(fresh.score)
+    expect(stale.summary).toMatch(/past its scheduled interval, so this reflects that reading/)
+    expect(fresh.summary).not.toMatch(/past its scheduled interval/)
+  })
+  it('still lowers priority for missing values, which are a measurement gap rather than elapsed time', async () => {
+    const A = asset('A'), full = series('A', [5, 5, 5, 5, 5, 5, 5, 5, 8], [60, 60, 60, 60, 60, 60, 60, 60, 60]), gappy = full.map((r, i) => (i % 2 ? { ...r, values: { Vibration: r.values.Vibration } } : r))
+    expect(buildInsights(await snap([A], gappy), NOW).byAsset.get('A')!.confidence).toBeLessThan(buildInsights(await snap([A], full), NOW).byAsset.get('A')!.confidence)
+  })
+})

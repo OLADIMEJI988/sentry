@@ -1718,3 +1718,55 @@
     }
   }
 }
+
+/* ---- completed work empty state (EmptyIllustrations.tsx): the sheet is lifted out of the tray and filed again, ticks off, the badge answers (6.4s) ---- */
+@media (prefers-reduced-motion: no-preference) {
+  .ill-cmp-file {
+    animation-name: ill-cmp-file;
+  }
+  .ill-cmp-tick {
+    animation-name: ill-cmp-tick;
+  }
+  @keyframes ill-cmp-file {
+    0%,
+    52% {
+      transform: translateY(0);
+      animation-timing-function: ease-in-out;
+    }
+    60% {
+      transform: translateY(-6px);
+      animation-timing-function: ease-in;
+    }
+    66% {
+      transform: translateY(2px);
+      animation-timing-function: ease-out;
+    }
+    72%,
+    100% {
+      transform: translateY(0);
+    }
+  }
+  /* visible as drawn (the still artwork) -> goes with the sheet as it lifts -> blank while it is out -> drawn in again once it is back (75-84%) */
+  @keyframes ill-cmp-tick {
+    0%,
+    52% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+    57%,
+    74% {
+      stroke-dashoffset: 100;
+      opacity: 0;
+    }
+    75% {
+      stroke-dashoffset: 100;
+      opacity: 1;
+      animation-timing-function: ease-out;
+    }
+    84%,
+    100% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+  }
+}

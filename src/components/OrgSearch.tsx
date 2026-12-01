@@ -88,7 +88,7 @@ export default function OrgSearch() {
           id={listId}
           role="listbox"
           aria-label="Search results"
-          className="absolute left-0 right-0 top-11 z-20 max-h-[70vh] overflow-auto rounded-xl border border-border bg-bg p-1 shadow-popover"
+          className="absolute left-0 right-0 top-11 z-20 max-h-[70vh] overflow-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-xl border border-border bg-bg p-1 shadow-popover"
         >
           {hits.length ? (
             hits.map((h, i) => (

@@ -11,6 +11,7 @@ import {
   rowHover,
 } from "../components/ui";
 import { Pager, usePagination } from "../components/Pagination";
+import type { EmptyArtName } from "../components/EmptyIllustrations";
 import { inspections, seedOrders, type WorkOrderRow } from "../data/workOrders";
 import { useStore } from "../app/store";
 const tone = (s: string): Tone =>
@@ -21,10 +22,18 @@ const tone = (s: string): Tone =>
       : s === "Open"
         ? "info"
         : "neutral";
-function Table({ rows, empty }: { rows: WorkOrderRow[]; empty: string }) {
+function Table({
+  rows,
+  empty,
+  art = "records",
+}: {
+  rows: WorkOrderRow[];
+  empty: string;
+  art?: EmptyArtName;
+}) {
   const pg = usePagination(rows);
   if (!rows.length)
-    return <EmptyState bare size="sm" art="records" title={empty} />;
+    return <EmptyState bare size="sm" art={art} title={empty} />;
   return (
     <>
       <div className="overflow-x-auto">
@@ -109,7 +118,11 @@ export default function Maintenance() {
         </Panel>
         <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
           <Panel t="Completed work">
-            <Table rows={done} empty="No completed work in this period." />
+            <Table
+              rows={done}
+              empty="No completed work in this period."
+              art="completed"
+            />
           </Panel>
           <Panel t="Upcoming inspections">
             <ul className="divide-y divide-border">

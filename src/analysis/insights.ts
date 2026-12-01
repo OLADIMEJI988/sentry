@@ -1,4 +1,5 @@
 import type { Analysis, Condition, MaintenanceRecord, OrgAsset, OrgInvestigation, Reading, SignalConfig } from '../types'
+import { assessSignal, bandOf, DEVIATION_SHIFT, SEVERE_EXCURSION, seriesOf, TREND_SHIFT } from './signal'
 
 /**
  * Presentation-side derivations for an organization workspace.
@@ -22,10 +23,12 @@ export interface SignalInsight extends SignalConfig {
   count: number
   latest?: number
   at?: number
-  /** Average of the older half of up to 20 readings before the latest one. */
+  /** Median of the older half of up to 20 in-range readings before the latest one (see signal.ts). */
   baseline?: number
   /** Latest value versus baseline, in percent. Undefined until there are at least 3 readings. */
   changePct?: number
+  /** Latest value versus baseline as a share of the operating band: what trend and deviation are judged on. */
+  shift?: number
   trend: TrendDir
   /** Direction of the most recent step (latest vs the reading before it). */
   momentum: 'rising' | 'falling' | 'steady'
@@ -89,8 +92,6 @@ export interface Snapshot { assets: OrgAsset[]; readings: Reading[]; analyses: R
 export const UNASSIGNED = 'Unassigned'
 export const systemOf = (a: Pick<OrgAsset, 'system'>) => a.system?.trim() || UNASSIGNED
 
-const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
-const round1 = (n: number) => Math.round(n * 10) / 10
 const fmtNum = (n: number) => (Math.abs(n) >= 100 ? String(Math.round(n)) : String(Math.round(n * 100) / 100))
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
@@ -102,28 +103,26 @@ export function agoLabel(t: number, now: number): string {
 
 /* ---------------------------------------------------------------- signals */
 
-export function signalInsight(cfg: SignalConfig, rs: Reading[]): SignalInsight {
-  const pts = rs.filter(r => r.values[cfg.name] != null).map(r => ({ at: r.at, v: r.values[cfg.name] }))
+export function signalInsight(cfg: SignalConfig, rs: Reading[], intervalDays?: number): SignalInsight {
+  const pts = seriesOf(rs, cfg.name), a = assessSignal(cfg, pts, intervalDays)
   const out: SignalInsight = { ...cfg, count: pts.length, trend: 'unknown', momentum: 'steady', state: 'No data', outside: null, deviating: false }
   const n = pts.length
   if (!n) return out
-  const last = pts[n - 1], band = cfg.hi - cfg.lo || 1
+  const last = pts[n - 1], band = bandOf(cfg)
   out.latest = last.v; out.at = last.at
-  out.outside = last.v > cfg.hi ? 'above' : last.v < cfg.lo ? 'below' : null
-  const dist = out.outside === 'above' ? (last.v - cfg.hi) / band : out.outside === 'below' ? (cfg.lo - last.v) / band : 0
-  if (n >= 3) {
-    const refs = pts.slice(-21, -1), older = refs.slice(0, Math.ceil(refs.length / 2)), base = mean(older.map(p => p.v))
-    out.baseline = base
-    out.changePct = round1(base !== 0 ? ((last.v - base) / Math.abs(base)) * 100 : ((last.v - base) / band) * 100)
-    out.trend = out.changePct >= 5 ? 'increasing' : out.changePct <= -5 ? 'decreasing' : 'stable'
-    const prev = pts[n - 2].v, step = prev !== 0 ? (last.v - prev) / Math.abs(prev) : 0
+  out.outside = a.outside
+  if (a.shift !== undefined) {
+    out.baseline = a.baseline; out.changePct = a.changePct; out.shift = a.shift
+    out.trend = a.shift >= TREND_SHIFT ? 'increasing' : a.shift <= -TREND_SHIFT ? 'decreasing' : 'stable'
+    const step = (last.v - pts[n - 2].v) / band
     out.momentum = step > 0.01 ? 'rising' : step < -0.01 ? 'falling' : 'steady'
   }
-  out.deviating = !!out.outside || Math.abs(out.changePct ?? 0) >= 8
-  out.state = out.outside === 'above' ? (dist > 0.5 ? 'Anomalous' : 'Elevated') : out.outside === 'below' ? (dist > 0.5 ? 'Very low' : 'Low') : (out.changePct ?? 0) >= 8 ? 'Rising' : (out.changePct ?? 0) <= -8 ? 'Falling' : 'Normal'
+  const sh = out.shift ?? 0
+  out.deviating = !!out.outside || Math.abs(sh) >= DEVIATION_SHIFT
+  out.state = out.outside === 'above' ? (a.excursion > SEVERE_EXCURSION ? 'Anomalous' : 'Elevated') : out.outside === 'below' ? (a.excursion > SEVERE_EXCURSION ? 'Very low' : 'Low') : sh >= DEVIATION_SHIFT ? 'Rising' : sh <= -DEVIATION_SHIFT ? 'Falling' : 'Normal'
   if (out.deviating) {
-    const dir = out.outside ?? ((out.changePct ?? 0) > 0 ? 'above' : 'below'), base = out.baseline
-    const dev = (v: number) => (dir === 'above' ? v > cfg.hi : v < cfg.lo) || (base !== undefined && base !== 0 && (dir === 'above' ? v > base : v < base) && Math.abs(v - base) / Math.abs(base) >= 0.08)
+    const dir = out.outside ?? (sh > 0 ? 'above' : 'below'), base = out.baseline
+    const dev = (v: number) => (dir === 'above' ? v > cfg.hi : v < cfg.lo) || (base !== undefined && (dir === 'above' ? v > base : v < base) && Math.abs(v - base) / band >= DEVIATION_SHIFT)
     let i = n - 1
     while (i > 0 && dev(pts[i - 1].v)) i--
     out.startedAt = pts[i].at
@@ -162,7 +161,12 @@ function qualityOf(asset: OrgAsset, an: Analysis | undefined, rs: Reading[], now
 
 const REC: Partial<Record<Condition, string>> = { Critical: 'Prompt review recommended.', 'High risk': 'Prompt review recommended.', 'Maintenance recommended': 'Maintenance may be required.', 'Investigation recommended': 'Investigation recommended.', Monitor: 'Keep monitoring.' }
 
-function explain(an: Analysis | undefined, p: SignalInsight | undefined, supporting: SignalInsight[], durationDays: number): string {
+/** The explanation, plus where the reading itself is out of date: the condition is stored from the latest reading and says nothing about its age. */
+function explain(an: Analysis | undefined, p: SignalInsight | undefined, supporting: SignalInsight[], durationDays: number, staleDays: number | null): string {
+  const text = explainCore(an, p, supporting, durationDays)
+  return an && staleDays && staleDays >= 1 ? `${text} The latest reading is ${plural(staleDays, 'day')} past its scheduled interval, so this reflects that reading.` : text
+}
+function explainCore(an: Analysis | undefined, p: SignalInsight | undefined, supporting: SignalInsight[], durationDays: number): string {
   if (!an) return 'No analysis yet. Record readings to begin.'
   if (!p || p.latest === undefined) return an.findings[0] ?? 'No readings yet.'
   const u = p.unit ? ` ${p.unit}` : '', ch = p.changePct, big = ch !== undefined && Math.abs(ch) >= 5
@@ -241,19 +245,24 @@ export function eventsFor(asset: OrgAsset, rs: Reading[]): ChangeEvt[] {
 /* --------------------------------------------------------------- building */
 
 export function buildAssetInsight(asset: OrgAsset, an: Analysis | undefined, rs: Reading[], now = Date.now()): AssetInsight {
-  const signals = asset.signals.map(s => signalInsight(s, rs))
-  const dev = signals.filter(s => s.deviating).sort((x, y) => (y.outside ? 1000 : 0) + Math.abs(y.changePct ?? 0) - ((x.outside ? 1000 : 0) + Math.abs(x.changePct ?? 0)))
-  const primary = dev[0] ?? signals.find(s => s.count > 0) ?? signals[0]
+  const signals = asset.signals.map(s => signalInsight(s, rs, asset.intervalDays))
+  // Ranked by band share, not by percent of the value, so signals on different scales compare fairly.
+  const dev = signals.filter(s => s.deviating).sort((x, y) => (y.outside ? 1000 : 0) + Math.abs(y.shift ?? 0) - ((x.outside ? 1000 : 0) + Math.abs(x.shift ?? 0)))
   const flagged = new Set(an?.supportingSignals ?? [])
+  // When the analysis flagged a signal that is not (yet) deviating, e.g. one projected toward a limit, that is the one to show.
+  const primary = dev[0] ?? signals.find(s => s.count > 0 && flagged.has(s.name)) ?? signals.find(s => s.count > 0) ?? signals[0]
   const supporting = signals.filter(s => s !== primary && (s.deviating || flagged.has(s.name)) && s.count > 0)
   const health: Health = !rs.length && (!an || an.status === 'Normal') ? 'unknown' : healthOf(an?.status)
   const startedAt = primary?.deviating ? primary.startedAt : undefined
   const last = rs[rs.length - 1], durationDays = startedAt && last ? Math.max(0, (last.at - startedAt) / DAY) : 0
-  const quality = qualityOf(asset, an, rs, now), confidence = Math.round((0.6 + 0.4 * (quality.score ?? 0.5)) * 100) / 100
+  const quality = qualityOf(asset, an, rs, now)
+  // Review priority is scaled by how complete the readings are, never by how old they are: stale data is a reason to
+  // re-read the asset (and is said so in the summary), not a reason to rank a flagged asset lower.
+  const reliability = rs.length < 3 ? 0.5 : (0.5 * (quality.coverage ?? 1) + 0.2 * Math.min(1, rs.length / 8)) / 0.7, confidence = Math.round((0.6 + 0.4 * reliability) * 100) / 100
   const sev = !an || !rs.length ? 0 : ({ Critical: 4, 'High risk': 3.2, 'Maintenance recommended': 2.4, 'Investigation recommended': 1.6, Monitor: 0.6, Normal: 0 } as Record<Condition, number>)[an.status]
-  const rate = primary?.deviating ? (Math.min(Math.abs(primary.changePct ?? 0), 50) / 50) * 2 : 0, dur = (Math.min(durationDays, 14) / 14) * 1.5, sup = Math.min(supporting.length, 3) * 0.5
+  const rate = primary?.deviating ? (Math.min(Math.abs(primary.shift ?? 0), 0.5) / 0.5) * 2 : 0, dur = (Math.min(durationDays, 14) / 14) * 1.5, sup = Math.min(supporting.length, 3) * 0.5
   const score = Math.round((sev + rate + dur + sup) * confidence * 100) / 100
-  return { asset, system: systemOf(asset), analysis: an, health, readingCount: rs.length, latestAt: last?.at, signals, primary, primaryName: primary?.name ?? '', trend: primary?.trend ?? 'unknown', supporting, durationDays, startedAt, quality, confidence, score, summary: explain(an, primary, supporting, durationDays) }
+  return { asset, system: systemOf(asset), analysis: an, health, readingCount: rs.length, latestAt: last?.at, signals, primary, primaryName: primary?.name ?? '', trend: primary?.trend ?? 'unknown', supporting, durationDays, startedAt, quality, confidence, score, summary: explain(an, primary, supporting, durationDays, rs.length ? quality.staleDays : null) }
 }
 
 export function buildInsights(ws: Snapshot, now = Date.now()): Insights {

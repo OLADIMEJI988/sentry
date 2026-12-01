@@ -12,6 +12,7 @@ import {
 } from "../components/ui";
 import Select, { toOptions } from "../components/Select";
 import { Pager, usePagination } from "../components/Pagination";
+import type { EmptyArtName } from "../components/EmptyIllustrations";
 import { dueState, useWorkspace } from "../app/workspace";
 import {
   MAINT_STATUSES,
@@ -49,17 +50,19 @@ function WorkTable({
   setStatus,
   empty,
   hint,
+  art = "records",
 }: {
   rows: MaintenanceRecord[];
   assets: Map<string, OrgAsset>;
   setStatus: (id: string, s: MaintStatus) => void;
   empty: string;
   hint?: string;
+  art?: EmptyArtName;
 }) {
   const pg = usePagination(rows);
   if (!rows.length)
     return (
-      <EmptyState bare size="sm" art="records" title={empty}>
+      <EmptyState bare size="sm" art={art} title={empty}>
         {hint}
       </EmptyState>
     );
@@ -223,6 +226,7 @@ export function OrgMaintenance() {
               assets={byId}
               setStatus={setMaintenanceStatus}
               empty="No completed work yet."
+              art="completed"
             />
           </Card>
           {/* <Card

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { CheckCircle2 } from 'lucide-react'
 import Modal, { ModalFooter } from './Modal'
+import { ModalIllustration } from './ModalIllustration'
 import { btn, hintCls, inputCls, labelCls } from './ui'
 import Select, { toOptions } from './Select'
 import { useStore } from '../app/store'
@@ -14,7 +14,7 @@ export default function WorkOrderModal({ open, onClose, assetId, issue, team }: 
   return (
     <Modal open={open} title="Create maintenance work order" onClose={close}>
       {done ? (
-        <div className="flex flex-col items-center py-4 text-center"><span className="grid size-10 place-items-center rounded-xl bg-success-surface"><CheckCircle2 className="size-5 text-success" aria-hidden /></span><p className="mt-3 text-md font-medium text-text" role="status">Work order {done.id} created</p><p className="mt-1 text-sm text-text-secondary">Assigned to {done.team} · {done.priority} priority</p><button onClick={close} className={`${btn('primary')} mt-5`}>Done</button></div>
+        <div className="flex flex-col items-center py-4 text-center"><ModalIllustration name="work-order" /><p className="mt-3 text-md font-medium text-text" role="status">Work order {done.id} created</p><p className="mt-1 text-sm text-text-secondary">Assigned to {done.team} · {done.priority} priority</p><button onClick={close} className={`${btn('primary')} mt-5`}>Done</button></div>
       ) : (
         <form onSubmit={submit} className="space-y-4">
           <label className={`block ${labelCls}`}>Asset<input readOnly value={assetId} className={`${inputCls} tabular-nums`} /></label>
