@@ -80,6 +80,15 @@ function BrandPanel() {
       className="relative hidden border-l border-border lg:block"
       style={{ background: panelBg, containerType: "size" }}
     >
+      {/* Decorative layers: drifting glows + fine grain. They sit before the content in DOM order, so the
+          headline, logo and tagline paint above them untouched. */}
+      <div aria-hidden className="brand-flow">
+        <i />
+        <i />
+        <i />
+        <i />
+      </div>
+      <div aria-hidden className="brand-grain" />
       <p style={{ ...panelText, left: "5.9cqw", top: "min(7.5cqw, 6cqh)" }}>
         Always watching what
         <br />

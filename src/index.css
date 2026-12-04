@@ -1770,3 +1770,98 @@
     }
   }
 }
+
+/*
+ * Auth brand panel: slow, seamless gradient flow + fine grain (see BrandPanel in pages/auth.tsx).
+ * The flow layer holds four soft radial glows in the panel's own palette. Only `transform` is animated, so it
+ * stays on the compositor. Every keyframe set starts and ends on the same pose and the four loops have
+ * different (long) durations, so the motion never visibly restarts or repeats in lockstep.
+ * Reduced motion: the glows are hidden, leaving the panel's static base gradient; the grain is static anyway.
+ */
+.brand-flow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  display: none;
+}
+.brand-flow i {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  will-change: transform;
+  animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  animation-iteration-count: infinite;
+}
+.brand-flow i:nth-child(1) {
+  left: -34%;
+  bottom: -14%;
+  width: 135%;
+  height: 52%;
+  background: radial-gradient(closest-side, rgba(124, 110, 226, 0.5), rgba(92, 76, 198, 0.2) 55%, transparent);
+  animation-name: brand-flow-a;
+  animation-duration: 14s;
+}
+.brand-flow i:nth-child(2) {
+  right: -34%;
+  top: -12%;
+  width: 125%;
+  height: 44%;
+  background: radial-gradient(closest-side, rgba(88, 76, 184, 0.5), rgba(64, 54, 146, 0.2) 55%, transparent);
+  animation-name: brand-flow-b;
+  animation-duration: 18s;
+}
+.brand-flow i:nth-child(3) {
+  right: -28%;
+  bottom: -12%;
+  width: 105%;
+  height: 44%;
+  background: radial-gradient(closest-side, rgba(78, 54, 184, 0.5), rgba(60, 44, 150, 0.2) 55%, transparent);
+  animation-name: brand-flow-c;
+  animation-duration: 16s;
+}
+/* faint wave of light drifting through the dark middle band */
+.brand-flow i:nth-child(4) {
+  left: -25%;
+  top: 36%;
+  width: 150%;
+  height: 26%;
+  background: radial-gradient(closest-side, rgba(70, 58, 172, 0.16), transparent);
+  animation-name: brand-flow-d;
+  animation-duration: 22s;
+}
+@keyframes brand-flow-a {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-4deg) scale(1); }
+  33% { transform: translate3d(14%, -12%, 0) rotate(3deg) scale(1.1); }
+  66% { transform: translate3d(5%, 6%, 0) rotate(-8deg) scale(0.96); }
+}
+@keyframes brand-flow-b {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(5deg) scale(1); }
+  33% { transform: translate3d(-12%, 14%, 0) rotate(-3deg) scale(1.12); }
+  66% { transform: translate3d(-4%, 5%, 0) rotate(9deg) scale(0.94); }
+}
+@keyframes brand-flow-c {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  33% { transform: translate3d(-16%, -10%, 0) rotate(-6deg) scale(1.08); }
+  66% { transform: translate3d(-6%, 8%, 0) rotate(5deg) scale(1.15); }
+}
+@keyframes brand-flow-d {
+  0%, 100% { transform: translate3d(-6%, 0, 0) rotate(-5deg) scaleY(1); }
+  33% { transform: translate3d(8%, -30%, 0) rotate(4deg) scaleY(1.25); }
+  66% { transform: translate3d(2%, 32%, 0) rotate(-2deg) scaleY(0.85); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .brand-flow {
+    display: block;
+  }
+}
+
+/* Fine, static film grain (fractal noise tile, grayscale).It sits over the animated glows. */
+.brand-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.11;
+  background-size: 140px 140px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0.9 0.9 0.9 0 -1.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}

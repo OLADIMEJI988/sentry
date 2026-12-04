@@ -195,7 +195,8 @@ export function OrgMaintenance() {
           actions={
             <div className="flex flex-wrap gap-1.5">
               {counts.map(([s, n]) => (
-                <Badge key={s} tone={n ? statusTone(s) : "neutral"}>
+                // <Badge key={s} tone={n ? statusTone(s) : "neutral"}>
+                <Badge key={s} tone={n ? "neutral" : "neutral"}>
                   {s} · {n}
                 </Badge>
               ))}
@@ -210,7 +211,7 @@ export function OrgMaintenance() {
             hint={
               maintenance.length
                 ? undefined
-                : "No maintenance recorded yet. When readings suggest maintenance, you can schedule it from the asset page."
+                : "No maintenance yet. Schedule it when readings indicate a need."
             }
           />
         </Card>
@@ -219,7 +220,7 @@ export function OrgMaintenance() {
             title="Completed work"
             titleId="cw"
             className="self-start overflow-hidden"
-            bodyClassName="min-h-[220px] p-0"
+            bodyClassName="min-h-[260px] p-0 flex items-center justify-center"
           >
             <WorkTable
               rows={done}
