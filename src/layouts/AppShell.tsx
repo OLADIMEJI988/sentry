@@ -338,7 +338,7 @@ export default function AppShell() {
         >
           <svg
             viewBox="0 0 20 20"
-            className="absolute left-0 top-0 block size-(--radius-3xl)"
+            className="absolute left-0 top-0 block size-(--radius-2xl)"
           >
             <path d="M0 0H20A20 20 0 0 0 0 20Z" className="fill-bg-subtle" />
             <path
@@ -348,7 +348,7 @@ export default function AppShell() {
             />
           </svg>
         </div>
-        <div className="flex min-h-screen flex-col overflow-clip bg-bg md:rounded-tl-3xl md:border-l md:border-t md:border-border">
+        <div className="flex min-h-screen flex-col overflow-clip bg-bg md:rounded-tl-2xl md:border-l md:border-t md:border-border">
           <div className="sticky top-0 z-10 flex min-h-[57px] shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-bg px-5 py-2">
             <button
               aria-label="Open navigation"
