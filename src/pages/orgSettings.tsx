@@ -26,6 +26,7 @@ import Select, { toOptions } from "../components/Select";
 import SlidingThumb from "../components/SlidingThumb";
 import Modal, { ModalFooter } from "../components/Modal";
 import { ModalIllustration } from "../components/ModalIllustration";
+import ResetPasswordFlow from "../components/ResetPasswordFlow";
 import { useWorkspace } from "../app/workspace";
 import { INDUSTRIES } from "../data/equipment";
 import { isValidTimeZone, TIMEZONES } from "../utils/time";
@@ -110,6 +111,7 @@ export function OrgSettings() {
     [saved, setSaved] = useState(false),
     [u, setU] = useState({ name: "", role: "Technician" }),
     [confirm, setConfirm] = useState(false),
+    [resetPw, setResetPw] = useState(false),
     [confirmReset, setConfirmReset] = useState(false),
     [confirmDelete, setConfirmDelete] = useState(false),
     [typed, setTyped] = useState(""),
@@ -380,6 +382,23 @@ export function OrgSettings() {
             </form>
           </section>
 
+          {/* Signed in: changes the account password (current password required). Ends in a sign-out. */}
+          {ws.user && (
+            <section className="rounded-3xl border border-error/30 p-5">
+              <h2 className="text-md font-medium">Reset password</h2>
+              <p className="mb-3 text-xs text-text-muted">
+                Change the password you use to sign in. You will be signed out
+                afterwards.
+              </p>
+              <button
+                onClick={() => setResetPw(true)}
+                className={`${btn("outline")} !text-error`}
+              >
+                Reset Password
+              </button>
+            </section>
+          )}
+
           {ws.user && (
             <section className="rounded-3xl border border-error/30 p-5">
               <h2 className="text-md font-medium">
@@ -466,6 +485,10 @@ export function OrgSettings() {
           </button>
         </ModalFooter>
       </Modal>
+
+      {ws.user && (
+        <ResetPasswordFlow open={resetPw} onClose={() => setResetPw(false)} />
+      )}
 
       {ws.user && (
         <Modal

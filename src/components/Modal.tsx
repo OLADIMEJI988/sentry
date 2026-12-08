@@ -15,14 +15,18 @@ export default function Modal({
   title,
   onClose,
   children,
+  dismissible = true,
 }: {
   open: boolean;
   title: string;
   onClose: () => void;
   children: React.ReactNode;
+  /** False for a moment that must not be skipped (a request in flight, a countdown): no close button, Escape or backdrop click. */
+  dismissible?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  useDialog(open, ref, onClose, "input:not([readonly]),textarea,select");
+  const close = dismissible ? onClose : () => {};
+  useDialog(open, ref, close, "input:not([readonly]),textarea,select");
   return (
     <AnimatePresence>
       {open && (
@@ -31,7 +35,7 @@ export default function Modal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+          onMouseDown={(e) => e.target === e.currentTarget && close()}
         >
           <motion.div
             ref={ref}
@@ -46,13 +50,15 @@ export default function Modal({
           >
             <div className="flex items-center justify-between gap-3 px-6 pb-2 pt-5">
               <h2 className="text-md font-medium text-text">{title}</h2>
-              <button
-                aria-label="Close"
-                onClick={onClose}
-                className={btn("secondary", "sm", true)}
-              >
-                <AnimatedIcon icon={XIcon} />
-              </button>
+              {dismissible && (
+                <button
+                  aria-label="Close"
+                  onClick={onClose}
+                  className={btn("secondary", "sm", true)}
+                >
+                  <AnimatedIcon icon={XIcon} />
+                </button>
+              )}
             </div>
             <div className="flex-1 overflow-y-auto px-6 pb-6 pt-2">
               {children}

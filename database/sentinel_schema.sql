@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   `password_hash` CHAR(128)       NOT NULL,
   `created_at`    BIGINT UNSIGNED NOT NULL,
   `plan`          VARCHAR(20)     NOT NULL DEFAULT 'free',
+  `session_version` INT UNSIGNED  NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_users_email` (`email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -35,6 +35,61 @@ describe('accounts', () => {
   })
 })
 
+describe('password changes', () => {
+  const login = (email: string, password: string) => call('POST', '/api/auth/login', undefined, { email, password })
+  const change = (t: string | undefined, currentPassword: string, newPassword: string) => call('POST', '/api/auth/change-password', t, { currentPassword, newPassword })
+  it('changes the password for a signed-in user after checking the current one', async () => {
+    const t = await signup('pw1@example.com')
+    expect((await change(undefined, 'correct-horse', 'a-new-password')).status).toBe(401)
+    const wrong = await change(t, 'not-my-password', 'a-new-password'); expect(wrong.status).toBe(403); expect(wrong.body.error).toBe('Current password is incorrect')
+    expect((await login('pw1@example.com', 'correct-horse')).status).toBe(200) // a refused change leaves the password alone
+    expect((await change(t, 'correct-horse', 'short')).status).toBe(400)
+    expect((await change(t, 'correct-horse', 'correct-horse')).status).toBe(400)
+    const ok = await change(t, 'correct-horse', 'a-new-password'); expect(ok.status).toBe(200); expect(ok.body.token).toBeUndefined(); expect(JSON.stringify(ok.body)).not.toMatch(/hash|salt|a-new-password/)
+    expect((await login('pw1@example.com', 'correct-horse')).status).toBe(401) // the old password is dead
+    const fresh = await login('pw1@example.com', 'a-new-password'); expect(fresh.status).toBe(200)
+    expect((await call('GET', '/api/me', fresh.body.token)).status).toBe(200)
+  })
+  it('ends every session that was signed in before the change', async () => {
+    const a = await signup('pw2@example.com'), b = (await login('pw2@example.com', 'correct-horse')).body.token as string
+    expect((await call('GET', '/api/me', a)).status).toBe(200)
+    expect((await change(a, 'correct-horse', 'a-new-password')).status).toBe(200)
+    expect((await call('GET', '/api/me', a)).status).toBe(401); expect((await call('GET', '/api/me', b)).status).toBe(401)
+    expect((await change(b, 'a-new-password', 'x-another-one')).status).toBe(401)
+  })
+  it('locks out repeated wrong current passwords', async () => {
+    const t = await signup('pw3@example.com')
+    for (let i = 0; i < 5; i++) expect((await change(t, `wrong-${i}`, 'a-new-password')).status).toBe(403)
+    expect((await change(t, 'correct-horse', 'a-new-password')).status).toBe(429)
+  })
+  it('resets a forgotten password when the in-app reset is switched on, and signs old sessions out', async () => {
+    const t = await signup('pw4@example.com'), reset = (email: unknown, newPassword: unknown) => call('POST', '/api/auth/reset-password', undefined, { email, newPassword })
+    expect((await reset('pw4@example.com', 'short')).status).toBe(400)
+    expect((await reset('nobody@example.com', 'a-new-password')).status).toBe(400)
+    expect((await reset('pw4@example.com', 'a-new-password')).status).toBe(200)
+    expect((await login('pw4@example.com', 'correct-horse')).status).toBe(401)
+    expect((await login('pw4@example.com', 'a-new-password')).status).toBe(200)
+    expect((await call('GET', '/api/me', t)).status).toBe(401)
+  })
+  it('gives one generic answer for unknown addresses, and rate-limits guessing per address', async () => {
+    await signup('pw5@example.com')
+    const r = await call('POST', '/api/auth/reset-password', undefined, { email: 'missing-account@example.com', newPassword: 'a-new-password' })
+    expect(r.status).toBe(400); expect(r.body.error).toMatch(/couldn't reset the password for that email address/)
+    for (let i = 0; i < 5; i++) await call('POST', '/api/auth/reset-password', undefined, { email: 'pw5@example.com', newPassword: 'x' })
+    expect((await call('POST', '/api/auth/reset-password', undefined, { email: 'pw5@example.com', newPassword: 'a-new-password' })).status).toBe(429)
+    expect((await login('pw5@example.com', 'correct-horse')).status).toBe(200) // the blocked attempt changed nothing
+  })
+  it('is switched off when the server says so (the production default)', async () => {
+    const srv = createApp(new Store(null), { inAppReset: false }).listen(0); await new Promise(r => srv.once('listening', r))
+    try {
+      const base = `http://127.0.0.1:${(srv.address() as AddressInfo).port}`, post = (p: string, b: object) => fetch(base + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) })
+      await post('/api/auth/register', { name: 'Z', email: 'z@example.com', password: 'correct-horse' })
+      expect((await post('/api/auth/reset-password', { email: 'z@example.com', newPassword: 'a-new-password' })).status).toBe(403)
+      expect((await post('/api/auth/login', { email: 'z@example.com', password: 'correct-horse' })).status).toBe(200) // untouched
+    } finally { srv.close() }
+  })
+})
+
 describe('tenant isolation', () => {
   it('keeps each organization private to its members', async () => {
     const a = await signup('a@example.com'), b = await signup('b@example.com'), orgA = await mkOrg(a, 'Acme'), orgB = await mkOrg(b, 'BlueRock')

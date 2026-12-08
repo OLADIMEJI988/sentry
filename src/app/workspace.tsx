@@ -7,7 +7,7 @@ import type { Analysis, InvStatus, OrgUser, SignalConfig, Lifecycle, OrgInvestig
 export interface State { users: OrgUser[]; investigations: OrgInvestigation[]; mode: 'org' | 'demo'; org: Organization | null; assets: OrgAsset[]; readings: Reading[]; analyses: Record<string, Analysis>; maintenance: MaintenanceRecord[]; /** Plan of this organization's owner, set by the server (signed in). Local mode uses the browser's own plan. */ orgPlan?: PlanId }
 export interface Membership { orgId: string; orgName: string; role: string }
 export interface AccountUser { id: string; name: string; email: string }
-type Extra = 'plan' | 'planInfo' | 'usage' | 'canCreateOrg' | 'canAddMember' | 'setPlan' | 'loading' | 'user' | 'remote' | 'memberships' | 'apiError' | 'clearError' | 'login' | 'register' | 'logout'
+type Extra = 'plan' | 'planInfo' | 'usage' | 'canCreateOrg' | 'canAddMember' | 'setPlan' | 'loading' | 'user' | 'remote' | 'memberships' | 'apiError' | 'clearError' | 'login' | 'register' | 'logout' | 'failedLogin' | 'passwordReset' | 'startPasswordReset' | 'cancelPasswordReset' | 'resetPassword' | 'changePassword'
 /** What the active plan allows and how much of it is used. Limits come from src/data/plans.ts. */
 export interface Usage { organizations: number; members: number; /** Plan that governs members in the active organization (its owner's). */ memberPlan: Plan }
 interface WS extends State {
@@ -18,6 +18,14 @@ interface WS extends State {
   setPlan: (id: PlanId) => Promise<string | null>
   loading: boolean; user: AccountUser | null; remote: boolean; memberships: Membership[]; apiError: string; clearError: () => void
   login: (email: string, password: string) => Promise<boolean>; register: (name: string, email: string, password: string) => Promise<boolean>; logout: () => void
+  /** Email of the last sign-in the server refused for its credentials (not a network failure), or null. While set, the sign-in error notice offers "Reset Password". */
+  failedLogin: string | null
+  /** The sign-in page's Reset Password form is showing (signed out). Holds the email to prefill. */
+  passwordReset: { email: string } | null; startPasswordReset: () => void; cancelPasswordReset: () => void
+  /** Signed out: sets a new password for the account. Resolves false (the error is in apiError) when the server refuses. */
+  resetPassword: (email: string, newPassword: string) => Promise<boolean>
+  /** Signed in: changes the password after the server checks the current one. The server ends every session on success, this one included: the caller shows the notice and then calls logout. */
+  changePassword: (currentPassword: string, newPassword: string) => Promise<{ ok: true } | { ok: false; status: number; message: string }>
   addAssets: (list: Omit<OrgAsset, 'createdAt' | 'lifecycle'>[]) => void | Promise<void>
   createOrg: (o: Omit<Organization, 'id'>) => void
   addAsset: (a: Omit<OrgAsset, 'createdAt' | 'lifecycle'>) => void | Promise<void>
@@ -58,7 +66,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [st, setSt] = useState<State>(load), [others, setOthers] = useState<Record<string, State>>(loadOthers)
   setDisplayTimezone(st.org?.timezone) // idempotent; must be set before children render times
   // Signed in: the server is the source of truth. Signed out: local mode (data stays in this browser).
-  const [token, setTokenState] = useState(getToken), [user, setUser] = useState<AccountUser | null>(null), [memberships, setMemberships] = useState<Membership[]>([]), [activeOrg, setActiveOrg] = useState<string | null>(null), [apiError, setApiError] = useState(''), [sessionTried, setSessionTried] = useState(false), [localPlan, setLocalPlan] = useState<PlanId>(loadPlan), [accountPlan, setAccountPlan] = useState<PlanId>(DEFAULT_PLAN)
+  const [token, setTokenState] = useState(getToken), [user, setUser] = useState<AccountUser | null>(null), [memberships, setMemberships] = useState<Membership[]>([]), [activeOrg, setActiveOrg] = useState<string | null>(null), [apiError, setApiError] = useState(''), [failedLogin, setFailedLogin] = useState<string | null>(null), [passwordReset, setPasswordReset] = useState<{ email: string } | null>(null), [sessionTried, setSessionTried] = useState(false), [localPlan, setLocalPlan] = useState<PlanId>(loadPlan), [accountPlan, setAccountPlan] = useState<PlanId>(DEFAULT_PLAN)
   const remote = !!token && !!user
   // Plan and usage. Signed in: organizations the account owns (invited-to organizations are not its own) on the server. Local mode: the ones in this browser.
   const plan = remote ? accountPlan : localPlan, planInfo = planOf(plan)
@@ -82,7 +90,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     })()
     return () => { live = false }
   }, [token]) // eslint-disable-line react-hooks/exhaustive-deps
-  const authCall = async (path: string, body: object) => { try { const out = await api<{ token: string }>('POST', path, body); setToken(out.token); setTokenState(out.token); setApiError(''); return true } catch (e) { setApiError(errMsg(e)); return false } }
+  const authCall = async (path: string, body: object) => { try { const out = await api<{ token: string }>('POST', path, body); setToken(out.token); setTokenState(out.token); setApiError(''); setFailedLogin(null); return true } catch (e) { setApiError(errMsg(e)); if (path === '/auth/login') setFailedLogin(e instanceof ApiError && e.status === 401 ? String((body as { email?: string }).email ?? '').trim() : null); return false } }
   const call = async <T extends object = object>(method: string, path: string, body?: unknown) => {
     try { const out = await api<{ workspace: Partial<State> } & T>(method, `/orgs/${activeOrg}${path}`, body); adopt(out.workspace); return out } catch (e) { setApiError(errMsg(e)); throw e }
   }
@@ -174,13 +182,18 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         try { localStorage.setItem(PLAN_KEY, id) } catch { /* storage unavailable */ }
         setLocalPlan(id); return null
       },
-      loading: !!token && !sessionTried, user, remote, memberships, apiError, clearError: () => setApiError(''),
+      loading: !!token && !sessionTried, user, remote, memberships, apiError, failedLogin, clearError: () => { setApiError(''); setFailedLogin(null) },
+      passwordReset,
+      startPasswordReset: () => { setPasswordReset({ email: failedLogin ?? '' }); setFailedLogin(null); setApiError('') },
+      cancelPasswordReset: () => { setPasswordReset(null); setApiError('') },
+      resetPassword: async (email: string, newPassword: string) => { try { await api('POST', '/auth/reset-password', { email, newPassword }); setApiError(''); return true } catch (e) { setApiError(errMsg(e)); return false } },
+      changePassword: async (currentPassword: string, newPassword: string) => { try { await api('POST', '/auth/change-password', { currentPassword, newPassword }); return { ok: true as const } } catch (e) { return { ok: false as const, status: e instanceof ApiError ? e.status : 0, message: errMsg(e) } } },
       login: (email: string, password: string) => authCall('/auth/login', { email, password }),
       register: (name: string, email: string, password: string) => authCall('/auth/register', { name, email, password }),
-      logout: () => { setToken(null); setTokenState(null); setUser(null); setMemberships([]); setActiveOrg(null); setApiError(''); setSt(load()); setAccountPlan(DEFAULT_PLAN); setLocalPlan(loadPlan()) },
+      logout: () => { setToken(null); setTokenState(null); setUser(null); setMemberships([]); setActiveOrg(null); setApiError(''); setFailedLogin(null); setPasswordReset(null); setSt(load()); setAccountPlan(DEFAULT_PLAN); setLocalPlan(loadPlan()) },
     }
     return { ...local, ...(remote ? remoteActions : {}), ...extra } as WS
-  }, [st, others, token, user, memberships, activeOrg, apiError, localPlan, accountPlan]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [st, others, token, user, memberships, activeOrg, apiError, failedLogin, passwordReset, localPlan, accountPlan]) // eslint-disable-line react-hooks/exhaustive-deps
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 

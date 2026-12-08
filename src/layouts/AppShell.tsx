@@ -426,12 +426,22 @@ export default function AppShell() {
               <Alert tone="error" role="alert" className="mb-4">
                 <div className="flex items-center justify-between gap-3">
                   <span>{ws.apiError}</span>
-                  <button
-                    onClick={ws.clearError}
-                    className={btn("ghost", "xs")}
-                  >
-                    Dismiss
-                  </button>
+                  {/* A refused sign-in on the Sign In page offers the way forward instead of a dismiss: the in-page Reset Password form. */}
+                  {!ws.user && ws.failedLogin && loc.pathname === "/login" ? (
+                    <button
+                      onClick={ws.startPasswordReset}
+                      className={btn("ghost", "xs")}
+                    >
+                      Reset Password
+                    </button>
+                  ) : (
+                    <button
+                      onClick={ws.clearError}
+                      className={btn("ghost", "xs")}
+                    >
+                      Dismiss
+                    </button>
+                  )}
                 </div>
               </Alert>
             )}

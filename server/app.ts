@@ -1,17 +1,22 @@
 import crypto from 'node:crypto'
 import express, { type NextFunction, type Request, type Response } from 'express'
 import { hashPassword, signToken, verifyPassword, verifyToken } from './auth'
+import { changePassword, inAppRecovery, inAppResetEnabled, newLimiters, resetPassword } from './accounts'
+import { passwordProblem } from '../src/data/passwordPolicy'
 import * as svc from './service'
 import { HttpError, can, type Cap } from './service'
 import type { OrgData, Persistence } from './store'
 type Ctx = { d: OrgData; userId: string; userName: string; role: string; req: Request }
-export function createApp(store: Persistence) {
-  const app = express(), secret = process.env.SENTINEL_SECRET ?? store.db.secret
+/** `inAppReset`: allow the signed-out reset that has no email proof (see server/accounts.ts). Defaults to inAppResetEnabled(): on in development, off when NODE_ENV=production. */
+export function createApp(store: Persistence, opts: { inAppReset?: boolean } = {}) {
+  const app = express(), secret = process.env.SENTINEL_SECRET ?? store.db.secret, inAppReset = opts.inAppReset ?? inAppResetEnabled(), limits = newLimiters()
   app.use(express.json({ limit: '5mb' }))
   const wrap = (fn: (req: Request, res: Response) => unknown) => (req: Request, res: Response, next: NextFunction) => { Promise.resolve(fn(req, res)).then(out => { if (out !== undefined) res.json(out) }).catch(next) }
   const auth = (req: Request, res: Response, next: NextFunction) => {
     const h = req.headers.authorization ?? '', p = verifyToken(h.startsWith('Bearer ') ? h.slice(7) : '', secret)
-    if (!p || !store.db.users.some(u => u.id === p.sub)) return next(new HttpError(401, 'Sign in required'))
+    // A token is only good for the password it was issued under: changing the password bumps sessionVersion and ends every older session.
+    const u = p && store.db.users.find(x => x.id === p.sub)
+    if (!p || !u || p.ver !== (u.sessionVersion ?? 0)) return next(new HttpError(401, 'Sign in required'))
     res.locals.userId = p.sub; next()
   }
   const body = (req: Request) => (req.body ?? {}) as Record<string, unknown>
@@ -22,7 +27,7 @@ export function createApp(store: Persistence) {
   app.post('/api/auth/register', wrap(async req => {
     const b = body(req), email = String(b.email ?? '').trim().toLowerCase(), name = String(b.name ?? '').trim(), pw = String(b.password ?? '')
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, 'Enter a valid email address')
-    if (email.length > 255) throw new HttpError(400, 'Email is too long'); if (!name || name.length > 200) throw new HttpError(400, 'Name is required (200 characters at most)'); if (pw.length < 8) throw new HttpError(400, 'Password must be at least 8 characters')
+    if (email.length > 255) throw new HttpError(400, 'Email is too long'); if (!name || name.length > 200) throw new HttpError(400, 'Name is required (200 characters at most)'); { const problem = passwordProblem(pw); if (problem) throw new HttpError(400, problem) }
     if (store.db.users.some(u => u.email === email)) throw new HttpError(409, 'An account with that email already exists')
     const id = crypto.randomUUID(); store.db.users.push({ id, email, name, ...hashPassword(pw), createdAt: Date.now() }); await store.save()
     return { token: signToken(id, secret), ...session(id) }
@@ -30,7 +35,13 @@ export function createApp(store: Persistence) {
   app.post('/api/auth/login', wrap(req => {
     const b = body(req), u = store.db.users.find(x => x.email === String(b.email ?? '').trim().toLowerCase())
     if (!u || !verifyPassword(String(b.password ?? ''), u.salt, u.hash)) throw new HttpError(401, 'Incorrect email or password')
-    return { token: signToken(u.id, secret), ...session(u.id) }
+    return { token: signToken(u.id, secret, undefined, u.sessionVersion ?? 0), ...session(u.id) }
+  }))
+  // Password changes. Neither route returns a token: after a change the person signs in again with the new password.
+  app.post('/api/auth/change-password', auth, wrap(async (req, res) => { await changePassword(store, limits, res.locals.userId, body(req)); return { ok: true } }))
+  app.post('/api/auth/reset-password', wrap(async req => {
+    if (!inAppReset) throw new HttpError(403, 'Resetting a forgotten password is not available on this server yet. Email recovery is coming.')
+    await resetPassword(store, limits, req.ip ?? '', body(req), inAppRecovery); return { ok: true }
   }))
   app.get('/api/me', auth, wrap((_q, res) => session(res.locals.userId)))
   app.post('/api/orgs', auth, wrap(async (req, res) => { const d = svc.createOrg(store.db, res.locals.userId, body(req)); await store.save(); return { orgId: d.org.id, orgName: d.org.name, workspace: svc.snapshot(store.db, d) } }))

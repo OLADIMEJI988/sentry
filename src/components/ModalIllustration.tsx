@@ -9,6 +9,8 @@ export type ModalArtName =
   | "logout"
   | "delete"
   | "work-order"
+  | "reset-password"
+  | "reset-success"
   | "plan-free"
   | "plan-startup"
   | "plan-growth"
@@ -252,6 +254,195 @@ const WorkOrder = () => (
             d="M149 124L156 131L168 117"
             stroke={W}
             strokeWidth="5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </g>
+      </>
+    )}
+  </Frame>
+);
+
+/**
+ * RESET PASSWORD: choosing a new password (confirmation dialog). A sign-in card holds a password field; its four
+ * dots light up one after another as if being typed and fade out together, and as they go the refresh badge turns
+ * a full revolution and a ring answers. The card, the field and the badge halo stay still.
+ */
+const RP = 6.4; // one cycle, shared by the dots, the turn and the ring so they stay locked together
+const RP_DOTS = [91, 100, 109, 118];
+const ResetPassword = () => (
+  <Frame art="reset-password" v={0}>
+    {(g) => (
+      <>
+        <rect
+          className="ill-back"
+          x="72"
+          y="30"
+          width="84"
+          height="108"
+          rx="12"
+        />
+        <rect
+          className="ill-front"
+          x="62"
+          y="38"
+          width="84"
+          height="106"
+          rx="12"
+        />
+        <rect
+          className="ill-paper"
+          x="74"
+          y="52"
+          width="60"
+          height="84"
+          rx="6"
+        />
+        <path className="ill-stroke" strokeWidth="5" d="M84 66H112" />
+        <rect
+          className="ill-back"
+          x="82"
+          y="82"
+          width="44"
+          height="22"
+          rx="7"
+        />
+        {RP_DOTS.map((x) => (
+          <circle key={x} className="ill-dot" cx={x} cy="93" r="2.6" />
+        ))}
+        {RP_DOTS.map((x, i) => (
+          <circle
+            key={`l${x}`}
+            className="ill-fx ill-hot ill-m ill-rp-dot"
+            cx={x}
+            cy="93"
+            r="2.6"
+            style={T(RP, i * 0.34)}
+          />
+        ))}
+        <rect
+          className="ill-back"
+          x="82"
+          y="114"
+          width="30"
+          height="8"
+          rx="4"
+        />
+        <circle
+          cx="172"
+          cy="96"
+          r="26"
+          stroke="var(--color-accent)"
+          strokeOpacity=".28"
+          strokeWidth="2.5"
+        />
+        <circle
+          className="ill-fx ill-signal ill-m ill-ping"
+          strokeWidth="2.4"
+          cx="172"
+          cy="96"
+          r="20"
+          style={T(RP, RP * 0.62)}
+        />
+        <circle cx="172" cy="96" r="20" fill={url(g)} />
+        {/* a 24-unit refresh glyph (arc + arrowhead), centred on the badge */}
+        <g transform="translate(163 87) scale(.75)">
+          <g className="ill-m ill-rp-turn" style={T(RP)}>
+            <path
+              d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8M21 3v5h-5"
+              stroke={W}
+              strokeWidth="4.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </g>
+        </g>
+      </>
+    )}
+  </Frame>
+);
+
+/**
+ * RESET SUCCESS: the new password is saved. A padlock sits on the card with its shackle lifted; the shackle snaps
+ * shut and, on the same beat, the confirmation badge pops and a ring answers. The shackle then lifts again for the
+ * next cycle. The card, the padlock body and the badge halo stay still.
+ */
+const RS = 6.8; // one cycle, shared by the shackle, the badge and the ring so they stay locked together
+const ResetSuccess = () => (
+  <Frame art="reset-success" v={1}>
+    {(g) => (
+      <>
+        <rect
+          className="ill-back"
+          x="72"
+          y="30"
+          width="84"
+          height="108"
+          rx="12"
+        />
+        <rect
+          className="ill-front"
+          x="62"
+          y="38"
+          width="84"
+          height="106"
+          rx="12"
+        />
+        <rect
+          className="ill-paper"
+          x="74"
+          y="52"
+          width="60"
+          height="84"
+          rx="6"
+        />
+        <path className="ill-stroke" strokeWidth="5" d="M92 62H116" />
+        {/* legs run down into the body, so the shackle stays attached while it is lifted */}
+        <g className="ill-m ill-rs-shackle" style={T(RS)}>
+          <path
+            d="M95 100V86a9 9 0 0 1 18 0V100"
+            stroke={url(g)}
+            strokeWidth="5"
+            strokeLinecap="round"
+          />
+        </g>
+        <rect
+          x="88"
+          y="94"
+          width="32"
+          height="26"
+          rx="7"
+          fill={url(g)}
+        />
+        <circle cx="104" cy="105" r="3.2" fill={W} />
+        <path
+          d="M104 107V112"
+          stroke={W}
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
+        <circle
+          cx="146"
+          cy="126"
+          r="24"
+          stroke="var(--color-accent)"
+          strokeOpacity=".28"
+          strokeWidth="2.5"
+        />
+        <circle
+          className="ill-fx ill-signal ill-m ill-ping"
+          strokeWidth="2.4"
+          cx="146"
+          cy="126"
+          r="18"
+          style={T(RS, RS * 0.4)}
+        />
+        <g className="ill-m ill-att-pop" style={T(RS)}>
+          <circle cx="146" cy="126" r="18" fill={url(g)} />
+          <path
+            d="M138 126L144 132L155 119"
+            stroke={W}
+            strokeWidth="4.6"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
@@ -564,6 +755,8 @@ const ART: Record<ModalArtName, () => React.ReactNode> = {
   logout: Logout,
   delete: Delete,
   "work-order": WorkOrder,
+  "reset-password": ResetPassword,
+  "reset-success": ResetSuccess,
   "plan-free": Free,
   "plan-startup": Startup,
   "plan-growth": Growth,

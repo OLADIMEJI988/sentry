@@ -1551,6 +1551,62 @@
   }
 }
 
+/* ---- password reset dialogs (ModalIllustration.tsx): still artwork under reduced motion ---- */
+@media (prefers-reduced-motion: no-preference) {
+  /* Confirm (6.4s): the four dots light in turn and fade together; the refresh badge makes one full turn as they go */
+  .ill-rp-dot {
+    animation-name: ill-rp-dot;
+  }
+  .ill-rp-turn {
+    animation-name: ill-rp-turn;
+  }
+  @keyframes ill-rp-dot {
+    0% {
+      opacity: 0;
+    }
+    8%,
+    46% {
+      opacity: 0.9;
+    }
+    58%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes ill-rp-turn {
+    0%,
+    46% {
+      transform: rotate(0deg);
+    }
+    68%,
+    100% {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* Success (6.8s): the shackle snaps shut on the same beat as the badge pop (ill-att-pop peaks at 41%), then lifts for the next cycle */
+  .ill-rs-shackle {
+    animation-name: ill-rs-shackle;
+  }
+  @keyframes ill-rs-shackle {
+    0%,
+    30% {
+      transform: translateY(-6px);
+    }
+    38% {
+      transform: translateY(1.5px);
+    }
+    43%,
+    88% {
+      transform: translateY(0);
+    }
+    97%,
+    100% {
+      transform: translateY(-6px);
+    }
+  }
+}
+
 /* ---- billing plan dialogs (ModalIllustration.tsx): each plan has its own motion; still artwork under reduced motion ---- */
 @media (prefers-reduced-motion: no-preference) {
   /* Free: the seedling sways from its pot and the leaves breathe (7.2s) */

@@ -125,6 +125,8 @@ A real HTTP API (Express + TypeScript, run with `tsx`) behind the app. **Signed 
 | `GET /api/health` | public | Liveness check |
 | `POST /api/auth/register` | public | Create an account; returns a token and the session |
 | `POST /api/auth/login` | public | Sign in; returns a token and the session |
+| `POST /api/auth/change-password` | signed in | Change the password (`currentPassword`, `newPassword`). Checks the current password, rate-limits wrong guesses, ends every session |
+| `POST /api/auth/reset-password` | public, see below | Signed-out reset (`email`, `newPassword`). Only available while the in-app reset is switched on |
 | `GET /api/me` | signed in | Current user and organization memberships |
 | `POST /api/orgs` | signed in | Create an organization (the creator becomes Owner). `403` once the plan's organization limit is reached |
 | `PUT /api/plan` | signed in | Change the account's plan (`{ "plan": "startup" }`). `409` if current usage would not fit the target plan |
@@ -215,6 +217,14 @@ All demo data is local mock data for a fictional facility (Northfield Energy Com
 - `.env` and the JSON data file (`server/data/db.json`, which contains password hashes and the token-signing secret) are git-ignored. Never commit them.
 - Set `SENTINEL_SECRET` to a long random value in any real deployment.
 
+### Password changes
+
+- **Signed in** (Settings > Reset Password): the current password is verified on the server before anything changes. The new password is hashed with the same scrypt scheme as sign-up and stored; the account's `session_version` is bumped, which makes every token issued earlier (this browser's included) stop working. The app then signs the person out and they sign in again.
+- **Signed out** (Sign In > "Reset Password" on the incorrect-password notice): this needs proof that the caller owns the email address, and until email recovery exists there is none. So the route is **on in development and off when `NODE_ENV=production`** (override with `SENTINEL_INAPP_RESET=1|0`). While on, anyone who knows an email address can set that account's password, so never enable it on a server that holds real accounts.
+- Passwords must be 8 to 128 characters (`src/data/passwordPolicy.ts`, enforced by the API).
+- Email recovery (planned) replaces the `inAppRecovery` proof in `server/accounts.ts` with a check of a single-use, time-limited emailed token. The routes, forms and session handling stay as they are.
+- Existing MySQL databases get the new `users.session_version` column automatically on the next start.
+
 ## Known gaps before production use
 
-Single-process server with an in-memory working copy, no rate limiting or HTTPS termination, token kept in browser storage, no password reset or email verification, members must already have an account, no audit log.
+Single-process server with an in-memory working copy, no rate limiting or HTTPS termination, token kept in browser storage, no email-based password recovery or email verification, members must already have an account, no audit log.

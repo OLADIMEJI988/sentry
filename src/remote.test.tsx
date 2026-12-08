@@ -65,7 +65,7 @@ describe('the app against the real server', () => {
     const out = await screen.findByRole('button', { name: 'Logout' })
     // signed in: the local "Reset Workspace" is never offered. Deleting the organization is a separate, Owner-only action with typed confirmation.
     expect(screen.queryByText('Reset Workspace')).toBeNull(); expect(screen.queryByText('Confirm Delete')).toBeNull()
-    expect(screen.queryByRole('button', { name: /reset/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /reset workspace/i })).toBeNull() // (the account's own "Reset Password" is offered here, and tested in passwordReset.test.tsx)
     fireEvent.click(out)
     expect(screen.getByRole('dialog', { name: 'Confirm Logout' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))

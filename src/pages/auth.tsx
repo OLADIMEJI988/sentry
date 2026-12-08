@@ -1,9 +1,11 @@
 import { useId, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Lock, Mail, User } from "lucide-react";
 import AnimatedIcon from "../components/AnimatedIcon";
 import { ArrowRightIcon } from "../components/animatedIcons";
-import { btn, hintCls, inputCls, labelCls, PageHeader } from "../components/ui";
+import { Alert, btn, hintCls, inputCls, labelCls, PageHeader } from "../components/ui";
+import { PASSWORD_HINT, passwordProblem } from "../data/passwordPolicy";
 import { useTheme } from "../app/theme";
 import { useWorkspace } from "../app/workspace";
 
@@ -126,6 +128,136 @@ function BrandPanel() {
   );
 }
 
+/**
+ * Reset Password, shown in place of the Sign In form (same card, same fields, same button). Signed-out reset: the
+ * server sets the new password for the email (POST /api/auth/reset-password). That route is switched off where no
+ * proof of ownership exists (see server/accounts.ts), and then the server's message appears in the error notice.
+ */
+function ResetForm({
+  email,
+  onDone,
+}: {
+  email: string;
+  onDone: (email: string) => void;
+}) {
+  const ws = useWorkspace(),
+    uid = useId(),
+    [r, setR] = useState({ email, pw: "", confirm: "" }),
+    [err, setErr] = useState<{ pw?: string; confirm?: string }>({}),
+    [busy, setBusy] = useState(false),
+    [show, setShow] = useState(false);
+  const toggle = (
+    <button
+      type="button"
+      aria-label={show ? "Hide passwords" : "Show passwords"}
+      aria-pressed={show}
+      onClick={() => setShow((s) => !s)}
+      className="absolute right-1.5 top-1/2 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-icon transition-colors hover:text"
+    >
+      {show ? (
+        <EyeOff aria-hidden className="size-icon-lg" />
+      ) : (
+        <Eye aria-hidden className="size-icon-lg" />
+      )}
+    </button>
+  );
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    const problem = passwordProblem(r.pw);
+    if (problem) return setErr({ pw: `${problem}.` });
+    if (r.pw !== r.confirm) return setErr({ confirm: "Passwords don't match." });
+    setErr({});
+    setBusy(true);
+    const ok = await ws.resetPassword(r.email, r.pw);
+    setBusy(false);
+    if (ok) onDone(r.email.trim());
+  };
+  const msg = (id: string, text?: string) =>
+    text ? (
+      <span id={id} role="alert" className="mt-1.5 block text-xs text-error">
+        {text}
+      </span>
+    ) : undefined;
+  return (
+    <>
+      <h1 className="text-[clamp(1.5rem,4dvh,2rem)] font-medium leading-[1.1] tracking-[-0.03em] text-text">
+        Reset your password
+      </h1>
+      <p className="mb-[clamp(0.75rem,2.4dvh,1.5rem)] mt-[clamp(0.375rem,1.2dvh,0.75rem)] text-[clamp(0.75rem,1.8dvh,0.875rem)] text-text-secondary">
+        Enter your email address and choose a new password.
+      </p>
+      <form
+        onSubmit={submit}
+        className="space-y-[clamp(0.5rem,1.8dvh,1rem)]"
+      >
+        <Field id={`${uid}-email`} label="Email" icon={Mail}>
+          <input
+            id={`${uid}-email`}
+            required
+            type="email"
+            autoComplete="email"
+            value={r.email}
+            onChange={(e) => setR({ ...r, email: e.target.value })}
+            className={inp}
+          />
+        </Field>
+        <Field
+          id={`${uid}-pw`}
+          label="New password"
+          icon={Lock}
+          trailing={toggle}
+          hint={
+            msg(`${uid}-pw-note`, err.pw) ?? (
+              <span id={`${uid}-pw-note`} className={hintCls}>
+                {PASSWORD_HINT}
+              </span>
+            )
+          }
+        >
+          <input
+            id={`${uid}-pw`}
+            required
+            type={show ? "text" : "password"}
+            autoComplete="new-password"
+            aria-invalid={err.pw ? true : undefined}
+            aria-describedby={`${uid}-pw-note`}
+            value={r.pw}
+            onChange={(e) => setR({ ...r, pw: e.target.value })}
+            className={`${inp} pr-11`}
+          />
+        </Field>
+        <Field
+          id={`${uid}-confirm`}
+          label="Confirm new password"
+          icon={Lock}
+          trailing={toggle}
+          hint={msg(`${uid}-confirm-note`, err.confirm)}
+        >
+          <input
+            id={`${uid}-confirm`}
+            required
+            type={show ? "text" : "password"}
+            autoComplete="new-password"
+            aria-invalid={err.confirm ? true : undefined}
+            aria-describedby={err.confirm ? `${uid}-confirm-note` : undefined}
+            value={r.confirm}
+            onChange={(e) => setR({ ...r, confirm: e.target.value })}
+            className={`${inp} pr-11`}
+          />
+        </Field>
+        <button
+          disabled={busy}
+          className={`${btn("primary")} h-[clamp(2.5rem,5.6dvh,var(--spacing-field))]! w-full gap-2 rounded-xl min-[90rem]:rounded-lg`}
+        >
+          {busy ? "Please wait…" : "Reset Password"}
+          {!busy && <AnimatedIcon icon={ArrowRightIcon} aria-hidden />}
+        </button>
+      </form>
+    </>
+  );
+}
+
 export function AuthPage() {
   const ws = useWorkspace(),
     nav = useNavigate(),
@@ -134,7 +266,10 @@ export function AuthPage() {
     [mode, setMode] = useState<"login" | "register">("login"),
     [f, setF] = useState({ name: "", email: "", password: "" }),
     [busy, setBusy] = useState(false),
-    [show, setShow] = useState(false);
+    [show, setShow] = useState(false),
+    [notice, setNotice] = useState(""),
+    reduce = useReducedMotion(),
+    resetting = !!ws.passwordReset;
   if (ws.user)
     return (
       <>
@@ -149,6 +284,7 @@ export function AuthPage() {
     );
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setNotice("");
     setBusy(true);
     const ok =
       mode === "login"
@@ -184,7 +320,30 @@ export function AuthPage() {
             </div>
           </div>
           <div className="flex min-h-0 flex-1 flex-col justify-center py-[clamp(0.75rem,3dvh,2rem)]">
-            <div className="w-full max-w-sm">
+            {/* The Sign In / Create account form and the Reset Password form swap in place. Only that swap animates; switching between Sign in and Create account is unchanged. */}
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={resetting ? "reset" : "auth"}
+                className="w-full max-w-sm"
+                initial={{ opacity: 0, y: reduce ? 0 : 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: reduce ? 0 : -8 }}
+                transition={{ duration: reduce ? 0 : 0.18 }}
+              >
+                {resetting ? (
+                  <ResetForm
+                    email={ws.passwordReset!.email}
+                    onDone={(email) => {
+                      ws.cancelPasswordReset();
+                      setF({ name: "", email, password: "" });
+                      setShow(false);
+                      setNotice(
+                        "Password reset successful. Sign in with your new password.",
+                      );
+                    }}
+                  />
+                ) : (
+                  <>
               <h1 className="text-[clamp(1.5rem,4dvh,2rem)] font-medium leading-[1.1] tracking-[-0.03em] text-text">
                 {register ? "Create your account" : "Sign in to Sentry"}
               </h1>
@@ -194,6 +353,11 @@ export function AuthPage() {
                 Your organization's data is stored on the Sentry server and
                 visible only to its members.
               </p>
+              {notice && !register && (
+                <Alert tone="success" role="status" className="mb-4">
+                  {notice}
+                </Alert>
+              )}
               <form
                 onSubmit={submit}
                 className={`space-y-[clamp(0.5rem,1.8dvh,1rem)] ${!register ? "space-y-[clamp(0.5rem,2.8dvh,1rem)]" : ""}`}
@@ -274,19 +438,28 @@ export function AuthPage() {
                   {!busy && <AnimatedIcon icon={ArrowRightIcon} aria-hidden />}
                 </button>
               </form>
-            </div>
+                  </>
+                )}
+              </motion.div>
+            </AnimatePresence>
           </div>
           <p className="w-full max-w-sm shrink-0 border-t border-border pt-[clamp(0.5rem,2dvh,1.25rem)] text-sm text-text-muted">
-            {register ? "Already have an account?" : "New to Sentry?"}{" "}
+            {resetting
+              ? "Remembered your password?"
+              : register
+                ? "Already have an account?"
+                : "New to Sentry?"}{" "}
             <button
               onClick={() => {
                 ws.clearError();
                 setShow(false);
+                setNotice("");
+                if (resetting) return ws.cancelPasswordReset();
                 setMode(register ? "login" : "register");
               }}
               className="cursor-pointer font-medium text-text underline underline-offset-2"
             >
-              {register ? "Sign in" : "Create an account"}
+              {resetting || register ? "Sign in" : "Create an account"}
             </button>
           </p>
         </div>
