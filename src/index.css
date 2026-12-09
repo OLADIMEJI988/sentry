@@ -646,6 +646,26 @@
   }
 }
 
+/*
+ * Theme switch (see switchTheme / applyTheme in src/app/theme.tsx). Every component used to ease its own colours with its own
+ * duration, or not at all, so some borders trailed the rest. For the length of a switch the root carries
+ * `data-theme-switching`, which turns those per-component colour transitions off (the theme thumb's slide is exempt), and the
+ * browser's View Transition cross-fades the old page into the new one as a single image. Ordinary hover and focus
+ * transitions are untouched the rest of the time.
+ */
+:root[data-theme-switching] *:not([data-slide]),
+:root[data-theme-switching] *::before,
+:root[data-theme-switching] *::after,
+:root[data-theme-switching] *::placeholder,
+:root[data-theme-switching] *::file-selector-button {
+  transition: none !important;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

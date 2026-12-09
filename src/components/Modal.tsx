@@ -60,7 +60,9 @@ export default function Modal({
                 </button>
               )}
             </div>
-            <div className="flex-1 overflow-y-auto px-6 pb-6 pt-2">
+            {/* Still scrolls when the viewport is short; the bar itself is hidden. Content swapping inside (opacity + a few px of
+                travel, footer flush with the bottom edge) makes the box overflow for a few frames, which is what used to flash a scrollbar. */}
+            <div className="flex-1 overflow-y-auto px-6 pb-6 pt-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
               {children}
             </div>
           </motion.div>

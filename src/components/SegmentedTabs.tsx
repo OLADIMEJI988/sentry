@@ -1,4 +1,3 @@
-import { useId } from "react";
 import SlidingThumb from "./SlidingThumb";
 import { segCls, segTrackCls } from "./ui";
 
@@ -27,13 +26,13 @@ export default function SegmentedTabs<T extends string>({
   "aria-label"?: string;
   countCls?: string;
 }) {
-  const id = useId();
   return (
     <div
       role="tablist"
       aria-label={label}
       className={`${segTrackCls} mb-4 w-full sm:w-fit`}
     >
+      <SlidingThumb className="rounded-sm border border-border bg-bg" />
       {tabs.map((t) => {
         const on = t.value === value;
         return (
@@ -45,12 +44,6 @@ export default function SegmentedTabs<T extends string>({
             onClick={() => onChange(t.value)}
             className={`${segCls(on)} relative cursor-pointer flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap !border-transparent !bg-transparent sm:flex-initial`}
           >
-            {on && (
-              <SlidingThumb
-                layoutId={id}
-                className="rounded-sm border border-border bg-bg"
-              />
-            )}
             <span className="relative">{t.label}</span>
             {t.count !== undefined && (
               <span className={`relative tabular-nums ${countCls}`}>

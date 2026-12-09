@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import AnimatedIcon from "../components/AnimatedIcon";
 import { MonitorIcon, MoonIcon, SunIcon } from "../components/animatedIcons";
 import type { AnimatedIconComponent } from "../components/AnimatedIcon";
@@ -102,8 +102,7 @@ function Usage({
 }
 
 export function OrgSettings() {
-  const themeThumb = useId(),
-    ws = useWorkspace(),
+  const ws = useWorkspace(),
     nav = useNavigate(),
     { pref, setPref } = useTheme();
 
@@ -187,6 +186,7 @@ export function OrgSettings() {
               aria-label="Theme"
               className={`${segTrackCls} w-full sm:w-auto`}
             >
+              <SlidingThumb className="rounded-sm border border-border bg-bg" />
               {themeOptions.map(({ v, label, detail, icon: Icon }) => (
                 <button
                   key={v}
@@ -197,12 +197,6 @@ export function OrgSettings() {
                   onClick={() => setPref(v)}
                   className={`${segCls(pref === v)} relative cursor-pointer flex flex-1 items-center justify-center gap-1.5 !border-transparent !bg-transparent sm:flex-initial`}
                 >
-                  {pref === v && (
-                    <SlidingThumb
-                      layoutId={themeThumb}
-                      className="rounded-sm border border-border bg-bg"
-                    />
-                  )}
                   <AnimatedIcon icon={Icon} className="relative size-icon-sm" />
                   <span className="relative">{label}</span>
                 </button>

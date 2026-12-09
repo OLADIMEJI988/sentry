@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useId, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import AnimatedIcon from "../components/AnimatedIcon";
@@ -139,7 +139,6 @@ export default function AppShell() {
     [notif, setNotif] = useState(false),
     [navOpen, setNavOpen] = useState(false),
     { pref, resolved, setPref } = useTheme(),
-    themeThumb = useId(),
     counts = useNavCounts(),
     onboarding = useOnboarding(),
     // While the Overview onboarding is showing, the header and sidebar read "Set up your workspace" (see Paper).
@@ -279,8 +278,9 @@ export default function AppShell() {
           <div
             role="radiogroup"
             aria-label="Theme"
-            className="flex gap-0.5 rounded-md bg-fill p-0.5"
+            className="relative flex gap-0.5 rounded-md bg-fill p-0.5"
           >
+            <SlidingThumb className="rounded-sm bg-bg shadow-popover" />
             {themeOptions.map(({ v, label, icon: Icon }) => (
               <button
                 key={v}
@@ -290,12 +290,6 @@ export default function AppShell() {
                 onClick={() => setPref(v)}
                 className={`relative cursor-pointer flex h-control-xs flex-1 items-center justify-center rounded-sm transition-colors ${pref === v ? "text-text" : "text-text-secondary hover:text-text"}`}
               >
-                {pref === v && (
-                  <SlidingThumb
-                    layoutId={themeThumb}
-                    className="rounded-sm bg-bg shadow-popover"
-                  />
-                )}
                 <AnimatedIcon icon={Icon} className="relative size-icon-sm" />
                 <span className="sr-only">{label}</span>
               </button>

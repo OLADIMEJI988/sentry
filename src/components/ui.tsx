@@ -62,7 +62,7 @@ export const tabListCls =
 export const tabCls = (on: boolean) =>
   `-mb-px whitespace-nowrap border-b-2 pb-2.5 pt-1 text-sm font-semibold transition-colors ${on ? "border-text text-text" : "border-transparent text-text-secondary hover:text-text"}`;
 export const segTrackCls =
-  "inline-flex items-center gap-0.5 rounded-md bg-fill p-0.5";
+  "relative inline-flex items-center gap-0.5 rounded-md bg-fill p-0.5";
 export const segCls = (on: boolean) =>
   `h-control-sm rounded-sm border px-2.5 text-sm tabular-nums transition-colors ${on ? "border-border bg-bg font-semibold text-text" : "border-transparent font-medium text-text-secondary hover:text-text"}`;
 

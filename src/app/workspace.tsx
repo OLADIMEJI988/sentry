@@ -66,7 +66,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [st, setSt] = useState<State>(load), [others, setOthers] = useState<Record<string, State>>(loadOthers)
   setDisplayTimezone(st.org?.timezone) // idempotent; must be set before children render times
   // Signed in: the server is the source of truth. Signed out: local mode (data stays in this browser).
-  const [token, setTokenState] = useState(getToken), [user, setUser] = useState<AccountUser | null>(null), [memberships, setMemberships] = useState<Membership[]>([]), [activeOrg, setActiveOrg] = useState<string | null>(null), [apiError, setApiError] = useState(''), [failedLogin, setFailedLogin] = useState<string | null>(null), [passwordReset, setPasswordReset] = useState<{ email: string } | null>(null), [sessionTried, setSessionTried] = useState(false), [localPlan, setLocalPlan] = useState<PlanId>(loadPlan), [accountPlan, setAccountPlan] = useState<PlanId>(DEFAULT_PLAN)
+  const [token, setTokenState] = useState(getToken), [user, setUser] = useState<AccountUser | null>(null), [memberships, setMemberships] = useState<Membership[]>([]), [activeOrg, setActiveOrg] = useState<string | null>(null), [apiError, setApiError] = useState(''), [failedLogin, setFailedLogin] = useState<string | null>(null), [passwordReset, setPasswordReset] = useState<{ email: string } | null>(null), [resolvedToken, setResolvedToken] = useState<string | null>(null), [localPlan, setLocalPlan] = useState<PlanId>(loadPlan), [accountPlan, setAccountPlan] = useState<PlanId>(DEFAULT_PLAN)
   const remote = !!token && !!user
   // Plan and usage. Signed in: organizations the account owns (invited-to organizations are not its own) on the server. Local mode: the ones in this browser.
   const plan = remote ? accountPlan : localPlan, planInfo = planOf(plan)
@@ -78,7 +78,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   async function loadOrg(id: string) { const out = await api<{ workspace: Partial<State> }>('GET', `/orgs/${id}`); adopt(out.workspace); setActiveOrg(id); try { localStorage.setItem('sentinel.activeOrg', id) } catch { /* ignore */ } }
   useEffect(() => {
     if (!token) return
-    let live = true; setSessionTried(false)
+    let live = true
     ;(async () => {
       try {
         const me = await api<{ user: AccountUser; plan?: PlanId; memberships: Membership[] }>('GET', '/me'); if (!live) return
@@ -86,7 +86,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         const saved = localStorage.getItem('sentinel.activeOrg'), id = me.memberships.find(m => m.orgId === saved)?.orgId ?? me.memberships[0]?.orgId
         if (id) await loadOrg(id); else { setActiveOrg(null); setSt(s => ({ ...EMPTY, mode: s.mode })) }
         if (live) setUser(me.user) // set last, so signed-in mode starts only once the workspace is loaded
-      } catch (e) { if (e instanceof ApiError && e.status === 401) { setToken(null); setTokenState(null); setUser(null) } else setApiError(errMsg(e)) } finally { if (live) setSessionTried(true) }
+      } catch (e) { if (e instanceof ApiError && e.status === 401) { setToken(null); setTokenState(null); setUser(null) } else setApiError(errMsg(e)) } finally { if (live) setResolvedToken(token) }
     })()
     return () => { live = false }
   }, [token]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -182,7 +182,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         try { localStorage.setItem(PLAN_KEY, id) } catch { /* storage unavailable */ }
         setLocalPlan(id); return null
       },
-      loading: !!token && !sessionTried, user, remote, memberships, apiError, failedLogin, clearError: () => { setApiError(''); setFailedLogin(null) },
+      // Derived from the token itself: a token whose session has not been resolved yet is loading on the very render it appears. (A separate 'tried' flag that an effect reset a render late let one render through with the token set, no user and an empty workspace, which the Overview read as a brand-new account and answered with onboarding.)
+      loading: !!token && resolvedToken !== token, user, remote, memberships, apiError, failedLogin, clearError: () => { setApiError(''); setFailedLogin(null) },
       passwordReset,
       startPasswordReset: () => { setPasswordReset({ email: failedLogin ?? '' }); setFailedLogin(null); setApiError('') },
       cancelPasswordReset: () => { setPasswordReset(null); setApiError('') },
@@ -193,7 +194,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       logout: () => { setToken(null); setTokenState(null); setUser(null); setMemberships([]); setActiveOrg(null); setApiError(''); setFailedLogin(null); setPasswordReset(null); setSt(load()); setAccountPlan(DEFAULT_PLAN); setLocalPlan(loadPlan()) },
     }
     return { ...local, ...(remote ? remoteActions : {}), ...extra } as WS
-  }, [st, others, token, user, memberships, activeOrg, apiError, failedLogin, passwordReset, localPlan, accountPlan]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [st, others, token, resolvedToken, user, memberships, activeOrg, apiError, failedLogin, passwordReset, localPlan, accountPlan]) // eslint-disable-line react-hooks/exhaustive-deps
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 
