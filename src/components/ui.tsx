@@ -47,6 +47,9 @@ export const hintCls = "field-hint";
 export const inputCls = "field mt-2 focus:outline-none focus:ring-2 focus:ring-[#735ee9]/20 focus:border-[#735ee9]/50 cursor-pointer";
 export const compactCls = "field field-sm focus:outline-none focus:ring-2 focus:ring-[#735ee9]/20 focus:border-[#735ee9]/50 cursor-pointer";
 
+/** Restrained focus treatment for multi-line inputs: the same 2px ring and border tint the global search uses, without its pointer cursor. */
+export const textAreaCls = "field focus:outline-none focus:ring-2 focus:ring-[#735ee9]/20 focus:border-[#735ee9]/50";
+
 /** Table classes: panel radius 20, 40px header on bg-subtle, 11/600 uppercase column heads. */
 export const thCls =
   "h-10 px-4 text-left align-middle text-xs font-semibold uppercase text-text-secondary";

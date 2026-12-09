@@ -12,6 +12,7 @@ import {
   labelCls,
   PageHeader,
   rowHover,
+  textAreaCls,
   segCls,
   segTrackCls,
   tabCls,
@@ -25,8 +26,9 @@ import { Pager, usePagination } from "../components/Pagination";
 import OrgWorkOrderModal from "../components/OrgWorkOrderModal";
 import AnimatedIcon from "../components/AnimatedIcon";
 import { ArrowLeftIcon, ChevronRightIcon } from "../components/animatedIcons";
-import { SignalStats, statSignals } from "../components/insight";
-import { signalStat } from "../analysis/insights";
+import { ChecksList, SignalStats, statSignals } from "../components/insight";
+import { contextFromInsight, suggestChecks } from "../analysis/checks";
+import { comparisonPeers, signalStat } from "../analysis/insights";
 import { useInsights } from "../app/insights";
 import { Btn, Pill, when } from "./org";
 import { invTone } from "./Investigations";
@@ -147,6 +149,17 @@ export function OrgInvestigations() {
   );
 }
 
+/**
+ * Declared at module level on purpose: a component defined inside OrgInvestigationDetail gets a new identity on every
+ * render, so React unmounts and remounts everything inside it (including the notes textarea) on each keystroke.
+ */
+const Block = ({ t, children }: { t: string; children: React.ReactNode }) => (
+  <section className="card p-5">
+    <h2 className="mb-2 text-md font-medium">{t}</h2>
+    {children}
+  </section>
+);
+
 export function OrgInvestigationDetail() {
   const { assetId = "" } = useParams(),
     ws = useWorkspace(),
@@ -171,23 +184,13 @@ export function OrgInvestigationDetail() {
       </>
     );
   const idx = INV_STATUSES.indexOf(inv.status),
-    flagged = an?.supportingSignals ?? [],
     x = ins.byAsset.get(assetId),
     events = ins.events.filter((e) => e.assetId === assetId).slice(0, 8);
-  const checks = [
-    ...flagged.map(
-      (s) =>
-        `Review recent ${s.toLowerCase()} readings and compare against a second measurement`,
-    ),
-    "Check sensor or instrument calibration before drawing conclusions",
-    "Review maintenance history for recent work on this asset",
-  ];
-  const Block = ({ t, children }: { t: string; children: React.ReactNode }) => (
-    <section className="card p-5">
-      <h2 className="mb-2 text-md font-medium">{t}</h2>
-      {children}
-    </section>
-  );
+  const checks = x
+    ? suggestChecks(
+        contextFromInsight(x, ws.maintenance, comparisonPeers(x, ins.list)),
+      )
+    : { checks: [], caveat: "No analysis available yet." };
   return (
     <>
       <Link
@@ -324,11 +327,7 @@ export function OrgInvestigationDetail() {
           <p className="mb-2 text-xs text-text-muted">
             Suggestions for engineering review, not automated decisions.
           </p>
-          <ul className="list-disc space-y-1 pl-5 text-sm">
-            {checks.map((c) => (
-              <li key={c}>{c}</li>
-            ))}
-          </ul>
+          <ChecksList result={checks} />
         </Block>
         <Block t="Work orders">
           {ws.maintenance.filter((m) => m.investigationId === inv.id).length ? (
@@ -375,7 +374,7 @@ export function OrgInvestigationDetail() {
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="Add investigation note..."
-                className="field"
+                className={textAreaCls}
               />
               <button
                 disabled={!note.trim()}

@@ -14,6 +14,7 @@ import {
   type TrendDir,
 } from "../analysis/insights";
 import { clock, stamp } from "../utils/time";
+import type { SuggestedChecks } from "../analysis/checks";
 
 const dot: Record<Health, string> = {
   normal: "bg-success-solid",
@@ -267,5 +268,24 @@ export function SystemMap({ systems }: { systems: SystemInsight[] }) {
         );
       })}
     </div>
+  );
+}
+
+/** Suggested checks: each names what to inspect and, beneath it, the evidence that makes it relevant. */
+export function ChecksList({ result }: { result: SuggestedChecks }) {
+  return (
+    <>
+      <ul className="list-disc space-y-2 pl-5 text-sm">
+        {result.checks.map((c) => (
+          <li key={c.id}>
+            <span className="font-medium text-text">{c.title}</span>
+            <span className="block text-text-secondary">{c.why}</span>
+          </li>
+        ))}
+      </ul>
+      {result.caveat && (
+        <p className="mt-3 text-xs text-text-muted">{result.caveat}</p>
+      )}
+    </>
   );
 }

@@ -3,7 +3,10 @@ import { Link, useParams } from "react-router-dom";
 import AnimatedIcon from "../components/AnimatedIcon";
 import { ArrowLeftIcon, FilePlusIcon } from "../components/animatedIcons";
 import { Check } from "lucide-react";
-import { btn, Card, PageHeader, Mono } from "../components/ui";
+import { btn, Card, PageHeader, Mono, textAreaCls } from "../components/ui";
+import { ChecksList } from "../components/insight";
+import { contextFromDemoAsset, suggestChecks } from "../analysis/checks";
+import { NOW } from "../data/telemetry";
 import Select, { toOptions } from "../components/Select";
 import WorkOrderModal from "../components/WorkOrderForm";
 import { useStore } from "../app/store";
@@ -11,23 +14,6 @@ import { assets } from "../data/assets";
 import { eventsFor, fmtDate } from "../data/maintenance";
 import { INV_STATUSES, TEAMS } from "../types";
 import { invTone } from "./Investigations";
-const checks: Record<string, string[]> = {
-  "P-204": [
-    "Review bearing condition",
-    "Verify lubrication",
-    "Compare vibration against P-205",
-  ],
-  "M-031": [
-    "Inspect cooling airflow and winding insulation",
-    "Verify temperature sensor against a handheld reading",
-    "Compare load profile with M-042",
-  ],
-  "V-112": [
-    "Review actuator air supply and stroke timing",
-    "Inspect stem packing for added friction",
-    "Compare response time with V-118",
-  ],
-};
 const Block = ({ t, children }: { t: string; children: React.ReactNode }) => (
   <Card title={t}>{children}</Card>
 );
@@ -51,6 +37,14 @@ export default function InvestigationDetail() {
       </>
     );
   const idx = INV_STATUSES.indexOf(inv.status);
+  const checks = suggestChecks(
+    contextFromDemoAsset(
+      a,
+      eventsFor(a.id),
+      NOW,
+      assets.filter((x) => !x.background),
+    ),
+  );
   return (
     <>
       <Link
@@ -139,15 +133,7 @@ export default function InvestigationDetail() {
             <p className="mb-2 text-sm text-text-secondary">
               Suggestions for engineering review — not automated decisions.
             </p>
-            <ul className="list-disc space-y-1 pl-5 text-sm">
-              {(
-                checks[a.id] ?? [
-                  "Review recent telemetry and maintenance history",
-                ]
-              ).map((c) => (
-                <li key={c}>{c}</li>
-              ))}
-            </ul>
+            <ChecksList result={checks} />
           </Block>
           <Block t="Engineer notes">
             <form
@@ -169,7 +155,7 @@ export default function InvestigationDetail() {
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="Add investigation note..."
-                className="field"
+                className={textAreaCls}
               />
               <button
                 disabled={!note.trim()}
