@@ -18,6 +18,8 @@ import { OrgSettings } from "../pages/orgSettings";
 import { Billing } from "../pages/billing";
 import { AuthPage } from "../pages/auth";
 import { LoadingState } from "../components/ui";
+import MobileRestriction from "../components/MobileRestriction";
+import { useIsMobile } from "../hooks/useIsMobile";
 import { StoreProvider } from "./store";
 import { ThemeProvider } from "./theme";
 import { useWorkspace, WorkspaceProvider } from "./workspace";
@@ -67,12 +69,19 @@ function Routing() {
     </Routes>
   );
 }
+/**
+ * Phones get the restriction screen instead of any route; nothing from the dashboard is mounted. It sits inside
+ * the providers so the session and workspace data survive a resize across the breakpoint.
+ */
+function DeviceGate() {
+  return useIsMobile() ? <MobileRestriction /> : <Routing />;
+}
 export default function App() {
   return (
     <ThemeProvider>
       <WorkspaceProvider>
         <StoreProvider>
-          <Routing />
+          <DeviceGate />
         </StoreProvider>
       </WorkspaceProvider>
     </ThemeProvider>
