@@ -3,13 +3,18 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { hashPassword, signToken, verifyPassword, verifyToken } from './auth'
 import { changePassword, inAppRecovery, inAppResetEnabled, newLimiters, resetPassword } from './accounts'
 import { passwordProblem } from '../src/data/passwordPolicy'
+import { cors, parseOrigins, trustProxyOf } from './deploy'
 import * as svc from './service'
 import { HttpError, can, type Cap } from './service'
 import type { OrgData, Persistence } from './store'
 type Ctx = { d: OrgData; userId: string; userName: string; role: string; req: Request }
-/** `inAppReset`: allow the signed-out reset that has no email proof (see server/accounts.ts). Defaults to inAppResetEnabled(): on in development, off when NODE_ENV=production. */
-export function createApp(store: Persistence, opts: { inAppReset?: boolean } = {}) {
+/** `inAppReset`: allow the signed-out reset that has no email proof (see server/accounts.ts). Defaults to inAppResetEnabled(): on in development, off when NODE_ENV=production.
+ *  `corsOrigins`: web addresses allowed to call the API from another origin (default: CORS_ORIGINS, comma separated). `trustProxy`: how many reverse proxies sit in front (default: TRUST_PROXY; Render needs 1). */
+export function createApp(store: Persistence, opts: { inAppReset?: boolean; corsOrigins?: string[]; trustProxy?: string | number | boolean } = {}) {
   const app = express(), secret = process.env.SENTINEL_SECRET ?? store.db.secret, inAppReset = opts.inAppReset ?? inAppResetEnabled(), limits = newLimiters()
+  app.disable('x-powered-by')
+  const proxies = trustProxyOf(opts.trustProxy ?? process.env.TRUST_PROXY); if (proxies !== undefined) app.set('trust proxy', proxies) // behind Render's proxy, req.ip is the visitor only with this set (the rate limiters key on it)
+  app.use(cors(opts.corsOrigins ?? parseOrigins(process.env.CORS_ORIGINS)))
   app.use(express.json({ limit: '5mb' }))
   const wrap = (fn: (req: Request, res: Response) => unknown) => (req: Request, res: Response, next: NextFunction) => { Promise.resolve(fn(req, res)).then(out => { if (out !== undefined) res.json(out) }).catch(next) }
   const auth = (req: Request, res: Response, next: NextFunction) => {
@@ -23,7 +28,13 @@ export function createApp(store: Persistence, opts: { inAppReset?: boolean } = {
   const session = (userId: string) => ({ user: pub(userId), plan: svc.planOfUser(store.db, userId).id, memberships: Object.values(store.db.orgs).flatMap(o => { const m = o.members.find(x => x.userId === userId); return m ? [{ orgId: o.org.id, orgName: o.org.name, role: m.role }] : [] }) })
   const pub = (id: string) => { const u = store.db.users.find(x => x.id === id)!; return { id: u.id, name: u.name, email: u.email } }
 
-  app.get('/api/health', (_q, r) => { r.json({ ok: true }) })
+  // /api/live never touches the database (use it for the hosting platform's health check, so it does not keep a suspended database awake).
+  // /api/health also proves the database answers: {"ok":true,"db":true}.
+  app.get('/api/live', (_q, r) => { r.json({ ok: true }) })
+  app.get('/api/health', (_q, r) => {
+    if (!store.ping) return void r.json({ ok: true })
+    store.ping().then(() => r.json({ ok: true, db: true }), e => { console.error('Health check: the database did not answer:', e instanceof Error ? e.message : e); r.status(503).json({ ok: false, db: false }) })
+  })
   app.post('/api/auth/register', wrap(async req => {
     const b = body(req), email = String(b.email ?? '').trim().toLowerCase(), name = String(b.name ?? '').trim(), pw = String(b.password ?? '')
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, 'Enter a valid email address')

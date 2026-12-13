@@ -7,7 +7,7 @@ export interface User { id: string; email: string; name: string; salt: string; h
 export interface OrgData { createdAt?: number; org: Organization; members: { userId: string; role: string }[]; assets: OrgAsset[]; readings: Reading[]; analyses: Record<string, Analysis>; investigations: OrgInvestigation[]; maintenance: MaintenanceRecord[] }
 export interface DB { secret: string; users: User[]; orgs: Record<string, OrgData> }
 /** What the API needs from storage. `save()` may be async: routes await it before replying, so a success response means the data is stored. */
-export interface Persistence { db: DB; save(): void | Promise<void> }
+export interface Persistence { db: DB; save(): void | Promise<void>; /** Optional: proves the database is reachable (used by /api/health). */ ping?(): Promise<void>; /** Optional: releases database connections on shutdown. */ close?(): Promise<void> }
 /** JSON-file persistence behind a tiny interface. Replace with SQL/Postgres without touching routes or service logic. Pass null for an in-memory store (tests). */
 export class Store implements Persistence {
   db: DB

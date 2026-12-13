@@ -1,4 +1,5 @@
-let base = `${import.meta.env?.VITE_API_URL ?? ""}/api`;
+// A trailing slash on VITE_API_URL ("https://api.example.com/") is tolerated, so the request path never becomes "//api".
+let base = `${String(import.meta.env?.VITE_API_URL ?? "").replace(/\/+$/, "")}/api`;
 export const setApiBase = (url: string) => {
   base = url;
 };

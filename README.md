@@ -5,7 +5,7 @@ A full-stack web application for reliability engineers: see what changed, how un
 Sentry has two halves:
 
 - **Web app** (React + Vite): organization workspaces, asset and reading management, analysis, alerts, investigations and maintenance.
-- **API** (Express + TypeScript, `server/`): accounts, sign-in, multi-organization tenancy, role-based permissions, server-side analysis and scheduling, and persistent storage in a JSON file or MySQL / MariaDB.
+- **API** (Express + TypeScript, `server/`): accounts, sign-in, multi-organization tenancy, role-based permissions, server-side analysis and scheduling, and persistent storage in a JSON file, MySQL / MariaDB, or PostgreSQL (Neon).
 
 You can use Sentry three ways:
 
@@ -19,7 +19,7 @@ You can use Sentry three ways:
 
 - **Frontend:** React 19, React Router 7, TypeScript, Vite 7, Tailwind CSS 4, Recharts, Framer Motion
 - **Backend:** Node.js, Express 5, TypeScript (run with `tsx`), `mysql2`
-- **Storage:** JSON file (default) or MySQL / MariaDB
+- **Storage:** JSON file (default), MySQL / MariaDB, or PostgreSQL (`STORE=postgres`, used for the Render + Neon deployment)
 - **Tests:** Vitest and Testing Library
 
 ## Getting started
@@ -43,6 +43,7 @@ npm run dev:all          # API (port 3001) + web app together; open the URL Vite
 | `npm run build` | Type-check and production build of the web app |
 | `npm run preview` | Serve the production build locally |
 | `npm test` | Frontend and API tests (no database needed) |
+| `npm run db:migrate` | Creates the PostgreSQL tables from `database/sentinel_schema_postgres.sql` (needs `DATABASE_URL`) |
 
 In development, Vite proxies `/api` to `http://localhost:3001`, so the web app and API work together without extra setup. If the API is not reachable, sign-in shows "Cannot reach the Sentry server. Check that it is running (`npm run server`)."
 
@@ -53,7 +54,11 @@ The API reads `.env` from the project root at startup. Real environment variable
 | Variable | Default | Purpose |
 |---|---|---|
 | `PORT` | `3001` | API port |
-| `STORE` | JSON file | Set to `mysql` to store data in MySQL / MariaDB |
+| `STORE` | JSON file | `mysql` for MySQL / MariaDB, `postgres` for PostgreSQL (Neon). In production the API refuses to start without one of them |
+| `DATABASE_URL` | none | PostgreSQL connection string (when `STORE=postgres`). Create the tables first with `npm run db:migrate` |
+| `CORS_ORIGINS` | none | Comma-separated web addresses allowed to call the API from another address (e.g. the Render web app). Not needed locally |
+| `TRUST_PROXY` | off | Number of reverse proxies in front of the API (`1` on Render) |
+| `NODE_ENV` | | `production` turns off the in-app password reset and requires `SENTINEL_SECRET` |
 | `DB_FILE` | `server/data/db.json` | JSON store location (when `STORE` is not `mysql`) |
 | `MYSQL_HOST` | `127.0.0.1` | MySQL host |
 | `MYSQL_PORT` | `3306` (`.env.example` sets `3307`) | MySQL port |
@@ -83,7 +88,8 @@ server/
   store.ts      JSON-file storage      mysqlStore.ts   MySQL storage
   env.ts        minimal .env loader
 database/
-  sentinel_schema.sql   MySQL / MariaDB schema
+  sentinel_schema.sql            MySQL / MariaDB schema
+  sentinel_schema_postgres.sql   PostgreSQL schema (same tables)
 public/                 favicon and logos
 ```
 
@@ -228,3 +234,7 @@ All demo data is local mock data for a fictional facility (Northfield Energy Com
 ## Known gaps before production use
 
 Single-process server with an in-memory working copy, no rate limiting or HTTPS termination, token kept in browser storage, no email-based password recovery or email verification, members must already have an account, no audit log.
+
+## Deploying
+
+Production runs as two Render services (API and static web app) plus a Neon PostgreSQL database. See [DEPLOY.md](DEPLOY.md) and `render.yaml`.

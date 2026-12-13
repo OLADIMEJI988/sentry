@@ -4,10 +4,10 @@ import crypto from 'node:crypto'
 import { planOf } from '../src/data/plans'
 
 export interface MysqlConfig { host: string; port: number; user: string; password: string; database: string }
-type Row = Record<string, unknown>
-interface Def { table: string; key: string[]; cols: string[] }
+export type Row = Record<string, unknown>
+export interface Def { table: string; key: string[]; cols: string[] }
 // Dependency order: parents first. Deletes run in reverse order, upserts in this order.
-const DEFS: Def[] = [
+export const DEFS: Def[] = [
   { table: 'users', key: ['id'], cols: ['id', 'email', 'name', 'password_salt', 'password_hash', 'created_at', 'plan', 'session_version'] },
   { table: 'organizations', key: ['id'], cols: ['id', 'name', 'industry', 'location', 'timezone', 'reading_time', 'created_at'] },
   { table: 'memberships', key: ['org_id', 'user_id'], cols: ['org_id', 'user_id', 'role'] },
@@ -20,10 +20,10 @@ const DEFS: Def[] = [
   { table: 'investigation_notes', key: ['id'], cols: ['id', 'investigation_id', 'author', 'created_at', 'note_text'] },
   { table: 'maintenance_records', key: ['id'], cols: ['id', 'org_id', 'asset_id', 'title', 'status', 'created_at', 'priority', 'assignee', 'description', 'investigation_id'] },
 ]
-const json = (v: unknown): any => (typeof v === 'string' ? JSON.parse(v) : v) // MySQL returns parsed JSON, MariaDB returns text
+export const json = (v: unknown): any => (typeof v === 'string' ? JSON.parse(v) : v) // MySQL returns parsed JSON, MariaDB returns text
 
 /** Flattens the in-memory model into table rows. Loading and saving both go through this, so they cannot drift apart. */
-function rowsOf(db: DB): Record<string, Row[]> {
+export function rowsOf(db: DB): Record<string, Row[]> {
   const t: Record<string, Row[]> = Object.fromEntries(DEFS.map(d => [d.table, [] as Row[]]))
   for (const u of db.users) t.users.push({ id: u.id, email: u.email, name: u.name, password_salt: u.salt, password_hash: u.hash, created_at: u.createdAt ?? 0, plan: u.plan ?? 'free', session_version: u.sessionVersion ?? 0 })
   for (const d of Object.values(db.orgs)) {
@@ -47,8 +47,8 @@ function rowsOf(db: DB): Record<string, Row[]> {
   }
   return t
 }
-type Snapshot = Record<string, Map<string, { row: Row; sig: string }>>
-function snapshotOf(db: DB): Snapshot {
+export type Snapshot = Record<string, Map<string, { row: Row; sig: string }>>
+export function snapshotOf(db: DB): Snapshot {
   const rows = rowsOf(db), out: Snapshot = {}
   for (const d of DEFS) out[d.table] = new Map(rows[d.table].map(r => [d.key.map(k => String(r[k])).join('\u0001'), { row: r, sig: JSON.stringify(d.cols.map(c => r[c])) }]))
   return out
