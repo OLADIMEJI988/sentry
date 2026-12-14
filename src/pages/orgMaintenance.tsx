@@ -10,7 +10,7 @@ import {
   thCls,
   type Tone,
 } from "../components/ui";
-import Select, { toOptions } from "../components/Select";
+import MaintStatusControl from "../components/MaintStatusControl";
 import { Pager, usePagination } from "../components/Pagination";
 import type { EmptyArtName } from "../components/EmptyIllustrations";
 import { dueState, useWorkspace } from "../app/workspace";
@@ -22,14 +22,6 @@ import {
 } from "../types";
 import { when } from "../utils/time";
 
-const statusTone = (s: MaintStatus): Tone =>
-  s === "In progress"
-    ? "warning"
-    : s === "Completed"
-      ? "success"
-      : s === "Required"
-        ? "error"
-        : "info";
 const PRI: Record<string, { tone: Tone; rank: number }> = {
   Urgent: { tone: "error", rank: 0 },
   High: { tone: "error", rank: 1 },
@@ -125,14 +117,7 @@ function WorkTable({
                   )}
                 </td>
                 <td className={tdCls}>
-                  <Select
-                    aria-label={`Status of ${m.title}`}
-                    variant="compact"
-                    value={m.status}
-                    onChange={(v) => setStatus(m.id, v)}
-                    options={toOptions(MAINT_STATUSES)}
-                    className="w-auto"
-                  />
+                  <MaintStatusControl record={m} setStatus={setStatus} />
                 </td>
                 <td className={`${tdCls} text-xs tabular-nums text-text-muted`}>
                   {when(m.at)}

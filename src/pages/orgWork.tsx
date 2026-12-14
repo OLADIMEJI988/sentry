@@ -355,34 +355,40 @@ export function OrgInvestigationDetail() {
         </Block>
         <div className="lg:col-span-2">
           <Block t="Engineer notes">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (note.trim()) {
-                  ws.addInvNote(inv.id, note.trim());
-                  setNote("");
-                }
-              }}
-              className="mb-3"
-            >
-              <label className="sr-only" htmlFor="nt">
-                Add investigation note
-              </label>
-              <textarea
-                id="nt"
-                rows={2}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="Add investigation note..."
-                className={textAreaCls}
-              />
-              <button
-                disabled={!note.trim()}
-                className={`${btn("outline")} mt-2`}
+            {ws.can("notes") ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (note.trim()) {
+                    ws.addInvNote(inv.id, note.trim());
+                    setNote("");
+                  }
+                }}
+                className="mb-3"
               >
-                Add note
-              </button>
-            </form>
+                <label className="sr-only" htmlFor="nt">
+                  Add investigation note
+                </label>
+                <textarea
+                  id="nt"
+                  rows={2}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder="Add investigation note..."
+                  className={textAreaCls}
+                />
+                <button
+                  disabled={!note.trim()}
+                  className={`${btn("outline")} mt-2`}
+                >
+                  Add note
+                </button>
+              </form>
+            ) : (
+              <p className="mb-3 text-xs text-text-muted">
+                Your role ({ws.role}) can read engineer notes but not add them.
+              </p>
+            )}
             {inv.notes.length ? (
               <ul className="divide-y divide-border">
                 {inv.notes.map((n) => (

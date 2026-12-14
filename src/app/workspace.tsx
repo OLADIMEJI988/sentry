@@ -2,12 +2,14 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { analyzeAsset } from '../analysis/analyze'
 import { api, ApiError, getToken, setToken } from '../api/client'
 import { atTime, dayBounds, dayLabel, setDisplayTimezone } from '../utils/time'
+import { useToast } from '../components/Toast'
+import { can as roleCan, type Cap } from '../data/permissions'
 import { DEFAULT_PLAN, downgradeBlockers, hasRoom, isPlanId, memberLimitMessage, orgLimitMessage, planOf, PLANS, type Plan, type PlanId } from '../data/plans'
 import type { Analysis, InvStatus, OrgUser, SignalConfig, Lifecycle, OrgInvestigation, MaintenanceRecord, MaintStatus, OrgAsset, Organization, Reading } from '../types'
 export interface State { users: OrgUser[]; investigations: OrgInvestigation[]; mode: 'org' | 'demo'; org: Organization | null; assets: OrgAsset[]; readings: Reading[]; analyses: Record<string, Analysis>; maintenance: MaintenanceRecord[]; /** Plan of this organization's owner, set by the server (signed in). Local mode uses the browser's own plan. */ orgPlan?: PlanId }
 export interface Membership { orgId: string; orgName: string; role: string }
 export interface AccountUser { id: string; name: string; email: string }
-type Extra = 'plan' | 'planInfo' | 'usage' | 'canCreateOrg' | 'canAddMember' | 'setPlan' | 'loading' | 'user' | 'remote' | 'memberships' | 'apiError' | 'clearError' | 'login' | 'register' | 'logout' | 'failedLogin' | 'passwordReset' | 'startPasswordReset' | 'cancelPasswordReset' | 'resetPassword' | 'changePassword'
+type Extra = 'plan' | 'planInfo' | 'usage' | 'canCreateOrg' | 'canAddMember' | 'setPlan' | 'loading' | 'user' | 'remote' | 'memberships' | 'role' | 'can' | 'clearError' | 'login' | 'register' | 'logout' | 'failedLogin' | 'passwordReset' | 'startPasswordReset' | 'cancelPasswordReset' | 'resetPassword' | 'changePassword'
 /** What the active plan allows and how much of it is used. Limits come from src/data/plans.ts. */
 export interface Usage { organizations: number; members: number; /** Plan that governs members in the active organization (its owner's). */ memberPlan: Plan }
 interface WS extends State {
@@ -16,13 +18,19 @@ interface WS extends State {
   canCreateOrg: boolean; canAddMember: boolean
   /** Moves to another plan. Resolves to an error message when refused (for example usage that would not fit), or null on success. */
   setPlan: (id: PlanId) => Promise<string | null>
-  loading: boolean; user: AccountUser | null; remote: boolean; memberships: Membership[]; apiError: string; clearError: () => void
+  loading: boolean; user: AccountUser | null; remote: boolean; memberships: Membership[]
+  /** The signed-in member's role in the active organization. Local mode (no accounts) is always its Owner. */
+  role: string
+  /** Whether that role holds a capability. Same table the API enforces (src/data/permissions.ts); the API remains the authority. */
+  can: (cap: Cap) => boolean
+  /** Drops the sign-in failure state and its notification. */
+  clearError: () => void
   login: (email: string, password: string) => Promise<boolean>; register: (name: string, email: string, password: string) => Promise<boolean>; logout: () => void
   /** Email of the last sign-in the server refused for its credentials (not a network failure), or null. While set, the sign-in error notice offers "Reset Password". */
   failedLogin: string | null
   /** The sign-in page's Reset Password form is showing (signed out). Holds the email to prefill. */
   passwordReset: { email: string } | null; startPasswordReset: () => void; cancelPasswordReset: () => void
-  /** Signed out: sets a new password for the account. Resolves false (the error is in apiError) when the server refuses. */
+  /** Signed out: sets a new password for the account. Resolves false (the reason is shown as a notification) when the server refuses. */
   resetPassword: (email: string, newPassword: string) => Promise<boolean>
   /** Signed in: changes the password after the server checks the current one. The server ends every session on success, this one included: the caller shows the notice and then calls logout. */
   changePassword: (currentPassword: string, newPassword: string) => Promise<{ ok: true } | { ok: false; status: number; message: string }>
@@ -45,6 +53,7 @@ interface WS extends State {
   setLifecycle: (id: string, l: Lifecycle) => void
   enterDemo: () => void; exitDemo: () => void; reset: () => void
 }
+const LOGIN_TOAST = 'login-failed'
 const PLAN_KEY = 'sentinel.plan'
 const loadPlan = (): PlanId => { try { const v = localStorage.getItem(PLAN_KEY); return isPlanId(v) ? v : DEFAULT_PLAN } catch { return DEFAULT_PLAN } }
 // Everyone in a workspace counts toward its limit, the owner included, even when no owner row was recorded (local mode makes it optional).
@@ -66,8 +75,10 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [st, setSt] = useState<State>(load), [others, setOthers] = useState<Record<string, State>>(loadOthers)
   setDisplayTimezone(st.org?.timezone) // idempotent; must be set before children render times
   // Signed in: the server is the source of truth. Signed out: local mode (data stays in this browser).
-  const [token, setTokenState] = useState(getToken), [user, setUser] = useState<AccountUser | null>(null), [memberships, setMemberships] = useState<Membership[]>([]), [activeOrg, setActiveOrg] = useState<string | null>(null), [apiError, setApiError] = useState(''), [failedLogin, setFailedLogin] = useState<string | null>(null), [passwordReset, setPasswordReset] = useState<{ email: string } | null>(null), [resolvedToken, setResolvedToken] = useState<string | null>(null), [localPlan, setLocalPlan] = useState<PlanId>(loadPlan), [accountPlan, setAccountPlan] = useState<PlanId>(DEFAULT_PLAN)
+  const [token, setTokenState] = useState(getToken), [user, setUser] = useState<AccountUser | null>(null), [memberships, setMemberships] = useState<Membership[]>([]), [activeOrg, setActiveOrg] = useState<string | null>(null), [failedLogin, setFailedLogin] = useState<string | null>(null), [passwordReset, setPasswordReset] = useState<{ email: string } | null>(null), [resolvedToken, setResolvedToken] = useState<string | null>(null), [localPlan, setLocalPlan] = useState<PlanId>(loadPlan), [accountPlan, setAccountPlan] = useState<PlanId>(DEFAULT_PLAN)
   const remote = !!token && !!user
+  const toast = useToast(), notifyError = (m: string) => { toast.error(m) }
+  const myRole = remote ? (memberships.find(m => m.orgId === activeOrg)?.role ?? '') : 'Owner'
   // Plan and usage. Signed in: organizations the account owns (invited-to organizations are not its own) on the server. Local mode: the ones in this browser.
   const plan = remote ? accountPlan : localPlan, planInfo = planOf(plan)
   const orgCount = remote ? memberships.filter(m => m.role === 'Owner').length : (st.org ? 1 : 0) + Object.values(others).filter(o => o.org).length
@@ -86,27 +97,38 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         const saved = localStorage.getItem('sentinel.activeOrg'), id = me.memberships.find(m => m.orgId === saved)?.orgId ?? me.memberships[0]?.orgId
         if (id) await loadOrg(id); else { setActiveOrg(null); setSt(s => ({ ...EMPTY, mode: s.mode })) }
         if (live) setUser(me.user) // set last, so signed-in mode starts only once the workspace is loaded
-      } catch (e) { if (e instanceof ApiError && e.status === 401) { setToken(null); setTokenState(null); setUser(null) } else setApiError(errMsg(e)) } finally { if (live) setResolvedToken(token) }
+      } catch (e) { if (e instanceof ApiError && e.status === 401) { setToken(null); setTokenState(null); setUser(null) } else notifyError(errMsg(e)) } finally { if (live) setResolvedToken(token) }
     })()
     return () => { live = false }
   }, [token]) // eslint-disable-line react-hooks/exhaustive-deps
-  const authCall = async (path: string, body: object) => { try { const out = await api<{ token: string }>('POST', path, body); setToken(out.token); setTokenState(out.token); setApiError(''); setFailedLogin(null); return true } catch (e) { setApiError(errMsg(e)); if (path === '/auth/login') setFailedLogin(e instanceof ApiError && e.status === 401 ? String((body as { email?: string }).email ?? '').trim() : null); return false } }
-  const call = async <T extends object = object>(method: string, path: string, body?: unknown) => {
-    try { const out = await api<{ workspace: Partial<State> } & T>(method, `/orgs/${activeOrg}${path}`, body); adopt(out.workspace); return out } catch (e) { setApiError(errMsg(e)); throw e }
+  const authCall = async (path: string, body: object) => {
+    try { const out = await api<{ token: string }>('POST', path, body); setToken(out.token); setTokenState(out.token); setFailedLogin(null); toast.dismiss(LOGIN_TOAST); return true }
+    catch (e) {
+      const msg = errMsg(e), email = String((body as { email?: string }).email ?? '').trim()
+      if (path === '/auth/login' && e instanceof ApiError && e.status === 401) {
+        // Action-required: stays until the user resets the password, signs in, or dismisses it.
+        setFailedLogin(email)
+        toast.show({ id: LOGIN_TOAST, tone: 'error', message: msg, action: { label: 'Reset Password', onClick: () => { setPasswordReset({ email }); setFailedLogin(null) } } })
+      } else { setFailedLogin(null); toast.dismiss(LOGIN_TOAST); notifyError(msg) }
+      return false
+    }
   }
-  const fire = (p: Promise<unknown>) => { p.catch(() => undefined) } // failures surface through the error banner
+  const call = async <T extends object = object>(method: string, path: string, body?: unknown) => {
+    try { const out = await api<{ workspace: Partial<State> } & T>(method, `/orgs/${activeOrg}${path}`, body); adopt(out.workspace); return out } catch (e) { notifyError(errMsg(e)); throw e }
+  }
+  const fire = (p: Promise<unknown>) => { p.catch(() => undefined) } // failures surface as error notifications
   const remoteActions = {
     orgs: memberships.filter(m => m.orgId !== activeOrg).map(m => ({ id: m.orgId, name: m.orgName })),
     createOrg: (o: Omit<Organization, 'id'>) => fire((async () => {
-      if (!canCreateOrg) { setApiError(orgLimitMessage(planInfo)); throw new Error(orgLimitMessage(planInfo)) }
+      if (!canCreateOrg) { notifyError(orgLimitMessage(planInfo)); throw new Error(orgLimitMessage(planInfo)) }
       try { const out = await api<{ orgId: string; orgName: string; workspace: Partial<State> }>('POST', '/orgs', o); adopt(out.workspace); setActiveOrg(out.orgId); setMemberships(m => [...m, { orgId: out.orgId, orgName: out.orgName, role: 'Owner' }]); try { localStorage.setItem('sentinel.activeOrg', out.orgId) } catch { /* ignore */ } }
-      catch (e) { setApiError(errMsg(e)); throw e }
+      catch (e) { notifyError(errMsg(e)); throw e }
     })()),
     updateOrg: (o: Organization) => fire(call('PATCH', '', { name: o.name, industry: o.industry, location: o.location, timezone: o.timezone, readingTime: o.readingTime ?? '' }).then(out => setMemberships(m => m.map(x => (x.orgId === activeOrg ? { ...x, orgName: out.workspace.org?.name ?? x.orgName } : x))))),
-    addUser: (email: string, role: string) => { if (!canAddMember) { setApiError(memberLimitMessage(memberPlan)); return }; fire(call('POST', '/members', { email, role })) },
+    addUser: (email: string, role: string) => { if (!canAddMember) { notifyError(memberLimitMessage(memberPlan)); return }; fire(call('POST', '/members', { email, role }).then(() => { toast.success(`Added ${email} as ${role}`) })) },
     addAsset: async (a: object) => { await call('POST', '/assets', a) }, // rejects on failure so callers can stay on the page
-    addAssets: async (list: object[]) => { try { const out = await call<{ errors: string[] }>('POST', '/assets/bulk', { assets: list }); if (out.errors.length) setApiError(`${out.errors.length} asset(s) were not added: ${out.errors[0]}`) } catch { /* banner shows it */ } },
-    updateSignals: async (id: string, signals: SignalConfig[]) => { try { await call('PATCH', `/assets/${id}`, { signals }) } catch { /* banner shows it */ } },
+    addAssets: async (list: object[]) => { try { const out = await call<{ errors: string[] }>('POST', '/assets/bulk', { assets: list }); if (out.errors.length) notifyError(`${out.errors.length} asset(s) were not added: ${out.errors[0]}`) } catch { /* the notification shows it */ } },
+    updateSignals: async (id: string, signals: SignalConfig[]) => { try { await call('PATCH', `/assets/${id}`, { signals }) } catch { /* the notification shows it */ } },
     setLifecycle: (id: string, lifecycle: Lifecycle) => fire(call('PATCH', `/assets/${id}`, { lifecycle })),
     submitReading: async (assetId: string, values: Record<string, number>) => (await call<{ analysis: Analysis }>('POST', '/readings', { assetId, values })).analysis,
     importReadings: async (rs: Reading[]) => (await call<{ added: Reading[]; errors: string[] }>('POST', '/readings/import', { readings: rs.map(({ assetId, at, values }) => ({ assetId, at, values })) })).added,
@@ -115,9 +137,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     addInvNote: (id: string, text: string) => fire(call('POST', `/investigations/${id}/notes`, { text })),
     addMaintenance: (assetId: string, title: string, extra?: Partial<MaintenanceRecord>) => fire(call('POST', '/maintenance', { assetId, title, ...extra })),
     setMaintenanceStatus: (id: string, status: MaintStatus) => fire(call('PATCH', `/maintenance/${id}`, { status })),
-    switchOrg: (id: string) => fire(loadOrg(id).catch(e => { setApiError(errMsg(e)); throw e })),
-    newOrg: () => { if (!canCreateOrg) { setApiError(orgLimitMessage(planInfo)); return }; setActiveOrg(null); setSt({ ...EMPTY }) },
-    reset: () => fire((async () => { try { await api('DELETE', `/orgs/${activeOrg}`); const rest = memberships.filter(x => x.orgId !== activeOrg); setMemberships(rest); if (rest[0]) await loadOrg(rest[0].orgId); else { setActiveOrg(null); setSt({ ...EMPTY }) } } catch (e) { setApiError(errMsg(e)); throw e } })()),
+    switchOrg: (id: string) => fire(loadOrg(id).catch(e => { notifyError(errMsg(e)); throw e })),
+    newOrg: () => { if (!canCreateOrg) { notifyError(orgLimitMessage(planInfo)); return }; setActiveOrg(null); setSt({ ...EMPTY }) },
+    reset: () => fire((async () => { try { await api('DELETE', `/orgs/${activeOrg}`); const rest = memberships.filter(x => x.orgId !== activeOrg); setMemberships(rest); if (rest[0]) await loadOrg(rest[0].orgId); else { setActiveOrg(null); setSt({ ...EMPTY }) } } catch (e) { notifyError(errMsg(e)); throw e } })()),
   }
   useEffect(() => { try { localStorage.setItem(OTHERS, JSON.stringify(others)) } catch { /* storage unavailable */ } }, [others])
   useEffect(() => { if (token) return; try { localStorage.setItem(KEY, JSON.stringify(st)) } catch { /* storage unavailable */ } }, [st, token])
@@ -125,7 +147,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<WS>(() => {
     const local: Omit<WS, Extra> = {
     ...st,
-    createOrg: o => { if (!canCreateOrg) return setApiError(orgLimitMessage(planInfo)); setSt(s => ({ ...s, org: { ...o, id: crypto.randomUUID() }, users: o.ownerName ? [{ id: crypto.randomUUID(), name: o.ownerName, role: 'Owner' }] : [] })) },
+    createOrg: o => { if (!canCreateOrg) return notifyError(orgLimitMessage(planInfo)); setSt(s => ({ ...s, org: { ...o, id: crypto.randomUUID() }, users: o.ownerName ? [{ id: crypto.randomUUID(), name: o.ownerName, role: 'Owner' }] : [] })) },
     importReadings: async rs => {
       const seen = new Set(st.readings.map(r => `${r.assetId}|${r.at}`))
       const add = rs.filter(r => { const k = `${r.assetId}|${r.at}`; if (seen.has(k)) return false; seen.add(k); return true })
@@ -137,9 +159,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     },
     orgs: Object.values(others).filter(o => o.org).map(o => ({ id: o.org!.id, name: o.org!.name })),
     switchOrg: id => { const target = others[id]; if (!target) return; const next = { ...others }; delete next[id]; if (st.org) next[st.org.id] = st; setOthers(next); setSt({ ...EMPTY, ...target, mode: 'org' }) },
-    newOrg: () => { if (!canCreateOrg) return setApiError(orgLimitMessage(planInfo)); if (st.org) setOthers({ ...others, [st.org.id]: st }); setSt(EMPTY) },
+    newOrg: () => { if (!canCreateOrg) return notifyError(orgLimitMessage(planInfo)); if (st.org) setOthers({ ...others, [st.org.id]: st }); setSt(EMPTY) },
     updateOrg: org => setSt(s => ({ ...s, org })),
-    addUser: (name, role) => { if (!canAddMember) return setApiError(memberLimitMessage(memberPlan)); setSt(s => ({ ...s, users: [...s.users, { id: crypto.randomUUID(), name, role }] })) },
+    addUser: (name, role) => { if (!canAddMember) return notifyError(memberLimitMessage(memberPlan)); setSt(s => ({ ...s, users: [...s.users, { id: crypto.randomUUID(), name, role }] })); toast.success(`Added ${name} as ${role}`) },
     updateSignals: async (assetId, signals) => {
       const updated = { ...st.assets.find(a => a.id === assetId)!, signals }
       const an = st.readings.some(r => r.assetId === assetId) ? tm(await analyzeAsset(updated, st.readings)) : undefined
@@ -183,18 +205,18 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         setLocalPlan(id); return null
       },
       // Derived from the token itself: a token whose session has not been resolved yet is loading on the very render it appears. (A separate 'tried' flag that an effect reset a render late let one render through with the token set, no user and an empty workspace, which the Overview read as a brand-new account and answered with onboarding.)
-      loading: !!token && resolvedToken !== token, user, remote, memberships, apiError, failedLogin, clearError: () => { setApiError(''); setFailedLogin(null) },
+      loading: !!token && resolvedToken !== token, user, remote, memberships, role: myRole, can: (cap: Cap) => roleCan(cap, myRole), failedLogin, clearError: () => { setFailedLogin(null); toast.dismiss(LOGIN_TOAST) },
       passwordReset,
-      startPasswordReset: () => { setPasswordReset({ email: failedLogin ?? '' }); setFailedLogin(null); setApiError('') },
-      cancelPasswordReset: () => { setPasswordReset(null); setApiError('') },
-      resetPassword: async (email: string, newPassword: string) => { try { await api('POST', '/auth/reset-password', { email, newPassword }); setApiError(''); return true } catch (e) { setApiError(errMsg(e)); return false } },
+      startPasswordReset: () => { setPasswordReset({ email: failedLogin ?? '' }); setFailedLogin(null); toast.dismiss(LOGIN_TOAST) },
+      cancelPasswordReset: () => { setPasswordReset(null) },
+      resetPassword: async (email: string, newPassword: string) => { try { await api('POST', '/auth/reset-password', { email, newPassword }); return true } catch (e) { notifyError(errMsg(e)); return false } },
       changePassword: async (currentPassword: string, newPassword: string) => { try { await api('POST', '/auth/change-password', { currentPassword, newPassword }); return { ok: true as const } } catch (e) { return { ok: false as const, status: e instanceof ApiError ? e.status : 0, message: errMsg(e) } } },
       login: (email: string, password: string) => authCall('/auth/login', { email, password }),
       register: (name: string, email: string, password: string) => authCall('/auth/register', { name, email, password }),
-      logout: () => { setToken(null); setTokenState(null); setUser(null); setMemberships([]); setActiveOrg(null); setApiError(''); setFailedLogin(null); setPasswordReset(null); setSt(load()); setAccountPlan(DEFAULT_PLAN); setLocalPlan(loadPlan()) },
+      logout: () => { setToken(null); setTokenState(null); setUser(null); setMemberships([]); setActiveOrg(null); setFailedLogin(null); toast.dismiss(LOGIN_TOAST); setPasswordReset(null); setSt(load()); setAccountPlan(DEFAULT_PLAN); setLocalPlan(loadPlan()) },
     }
     return { ...local, ...(remote ? remoteActions : {}), ...extra } as WS
-  }, [st, others, token, resolvedToken, user, memberships, activeOrg, apiError, failedLogin, passwordReset, localPlan, accountPlan]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [st, others, token, resolvedToken, user, memberships, activeOrg, failedLogin, passwordReset, localPlan, accountPlan]) // eslint-disable-line react-hooks/exhaustive-deps
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 

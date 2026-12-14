@@ -29,7 +29,7 @@ describe('password reset, signed out', () => {
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'wrong-password' } })
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
     const notice = await screen.findByRole('alert'); expect(notice.textContent).toMatch(/Incorrect email or password/)
-    expect(within(notice).queryByRole('button', { name: 'Dismiss' })).toBeNull()
+    expect(notice.closest('[aria-label="Toast messages"]')).toBeTruthy() // a fixed toast overlay, not part of the page
     fireEvent.click(within(notice).getByRole('button', { name: 'Reset Password' }))
     expect(await screen.findByRole('heading', { name: 'Reset your password' })).toBeTruthy() // same page: no navigation
     expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe('out@acme.test')
@@ -44,10 +44,11 @@ describe('password reset, signed out', () => {
     expect((await post('/api/auth/login', { email: 'out@acme.test', password: 'old-password' })).status).toBe(200) // nothing was sent yet
     fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: 'brand-new-pw' } })
     fireEvent.click(screen.getByRole('button', { name: 'Reset Password' }))
-    expect(await screen.findByText(/Password reset successful/)).toBeTruthy() // back on Sign In, with the email kept
+    expect(await screen.findByText(/Password reset successful/)).toBeTruthy() // shown as a toast
+    expect(await screen.findByRole('heading', { name: 'Sign in to Sentry' })).toBeTruthy() // back on Sign In, with the email kept
     expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe('out@acme.test')
     expect((await post('/api/auth/login', { email: 'out@acme.test', password: 'old-password' })).status).toBe(401)
-    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'brand-new-pw' } })
+    fireEvent.change(await screen.findByLabelText('Password'), { target: { value: 'brand-new-pw' } })
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
     await waitFor(() => expect(localStorage.getItem('sentinel.token')).toBeTruthy())
   })

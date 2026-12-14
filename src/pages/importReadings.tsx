@@ -1,17 +1,18 @@
 import { useState } from 'react'
 import { btn } from '../components/ui'
+import { useToast } from '../components/Toast'
 import { useWorkspace } from '../app/workspace'
 import { parseAssetsCsv, parseReadingsCsv } from '../utils/csv'
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
 function Panel({ title, help, example, label, action, onRun, defaultOpen }: { defaultOpen?: boolean; title: string; help: React.ReactNode; example: string; label: string; action: string; onRun: (text: string) => Promise<{ ok: string; errors: string[]; clear: boolean }> }) {
-  const [text, setText] = useState(''), [msg, setMsg] = useState<{ ok: string; errors: string[] } | null>(null), [busy, setBusy] = useState(false)
+  const [text, setText] = useState(''), [errors, setErrors] = useState<string[]>([]), [busy, setBusy] = useState(false), toast = useToast()
   return (
     <details open={defaultOpen} className="mt-6 card p-5"><summary className="cursor-pointer text-md font-medium">{title}</summary>
       <p className="mt-2 text-xs text-text-muted">{help}</p>
       <input aria-label={`Choose ${label} file`} type="file" accept=".csv,text/csv" disabled={busy} onChange={async e => { const f = e.target.files?.[0]; if (f) setText(await f.text()) }} className="file-input mt-2" />
       <label className="field-label mt-3 block">{label}<textarea rows={5} value={text} onChange={e => setText(e.target.value)} className="field mt-2 tabular-nums" placeholder={example} /></label>
-      <button disabled={!text.trim() || busy} onClick={async () => { setBusy(true); const r = await onRun(text); setBusy(false); setMsg(r); if (r.clear) setText('') }} className={`${btn('primary')} mt-3`}>{action}</button>
-      {msg && <div role="status" className="mt-3 text-sm"><p>{msg.ok}</p>{msg.errors.length > 0 && <ul className="mt-1 list-disc pl-5 text-xs text-warning">{msg.errors.map(e => <li key={e}>{e}</li>)}</ul>}</div>}
+      <button disabled={!text.trim() || busy} onClick={async () => { setBusy(true); const r = await onRun(text); setBusy(false); setErrors(r.errors); (r.errors.length || !r.clear ? toast.warning : toast.success)(r.ok); if (r.clear) setText('') }} className={`${btn('primary')} mt-3`}>{action}</button>
+      {errors.length > 0 && <div className="mt-3 text-sm"><p className="text-xs text-text-muted">Skipped rows</p><ul className="mt-1 list-disc pl-5 text-xs text-warning">{errors.map(e => <li key={e}>{e}</li>)}</ul></div>}
     </details>)
 }
 export default function ImportReadings({ defaultOpen }: { defaultOpen?: boolean } = {}) {

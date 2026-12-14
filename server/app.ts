@@ -5,7 +5,7 @@ import { changePassword, inAppRecovery, inAppResetEnabled, newLimiters, resetPas
 import { passwordProblem } from '../src/data/passwordPolicy'
 import { cors, parseOrigins, trustProxyOf } from './deploy'
 import * as svc from './service'
-import { HttpError, can, type Cap } from './service'
+import { HttpError, can, CAP_REFUSAL, type Cap } from './service'
 import type { OrgData, Persistence } from './store'
 type Ctx = { d: OrgData; userId: string; userName: string; role: string; req: Request }
 /** `inAppReset`: allow the signed-out reset that has no email proof (see server/accounts.ts). Defaults to inAppResetEnabled(): on in development, off when NODE_ENV=production.
@@ -65,7 +65,7 @@ export function createApp(store: Persistence, opts: { inAppReset?: boolean; cors
     app[method](`/api/orgs/:orgId${path}`, auth, wrap(async (req, res) => {
       const d = store.db.orgs[String(req.params.orgId)], m = d?.members.find(x => x.userId === res.locals.userId)
       if (!d || !m) throw new HttpError(404, 'Organization not found')
-      if (!can(cap, m.role)) throw new HttpError(403, `Your role (${m.role}) cannot do this`)
+      if (!can(cap, m.role)) throw new HttpError(403, `Your role (${m.role}) cannot ${CAP_REFUSAL[cap]}`)
       const out = (await fn({ d, userId: res.locals.userId, userName: pub(res.locals.userId).name, role: m.role, req })) ?? {}
       if (method !== 'get') await store.save()
       return { workspace: svc.snapshot(store.db, store.db.orgs[d.org.id] ?? d), ...(out as object) }
@@ -81,9 +81,9 @@ export function createApp(store: Persistence, opts: { inAppReset?: boolean; cors
   org('post', '/readings/import', 'records', ({ d, req }) => svc.importReadings(d, body(req).readings))
   org('post', '/investigations', 'investigate', ({ d, req }) => ({ investigation: svc.openInvestigation(d, body(req)) }))
   org('patch', '/investigations/:id', 'investigate', ({ d, req }) => { svc.setInvStatus(d, String(req.params.id), body(req)) })
-  org('post', '/investigations/:id/notes', 'investigate', ({ d, req, userName }) => { svc.addNote(d, String(req.params.id), userName, body(req)) })
+  org('post', '/investigations/:id/notes', 'notes', ({ d, req, userName }) => { svc.addNote(d, String(req.params.id), userName, body(req)) })
   org('post', '/maintenance', 'investigate', ({ d, req }) => { svc.addMaintenance(d, body(req)) })
-  org('patch', '/maintenance/:id', 'records', ({ d, req }) => { svc.setMaintStatus(d, String(req.params.id), body(req)) })
+  org('patch', '/maintenance/:id', 'maintStatus', ({ d, req }) => { svc.setMaintStatus(d, String(req.params.id), body(req)) })
 
   app.use((_q, _r, next) => next(new HttpError(404, 'Not found')))
   app.use((err: Error, _q: Request, res: Response, _n: NextFunction) => {

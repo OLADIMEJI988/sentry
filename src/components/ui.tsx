@@ -217,7 +217,7 @@ export const Stat = ({
   </>
 );
 
-const alertIcon = {
+export const alertIcon = {
   success: CheckCircle2,
   warning: AlertTriangle,
   error: XCircle,

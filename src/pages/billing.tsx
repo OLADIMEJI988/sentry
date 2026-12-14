@@ -1,7 +1,16 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Check } from "lucide-react";
-import { Alert, Badge, btn, Card, PageHeader, thCls, tdCls } from "../components/ui";
+import { useToast } from "../components/Toast";
+import {
+  Alert,
+  Badge,
+  btn,
+  Card,
+  PageHeader,
+  thCls,
+  tdCls,
+} from "../components/ui";
 import Modal, { ModalFooter } from "../components/Modal";
 import { ModalIllustration } from "../components/ModalIllustration";
 import { useWorkspace } from "../app/workspace";
@@ -18,7 +27,15 @@ import {
 
 const rank = (p: Plan) => PLAN_IDS.indexOf(p.id);
 
-function Usage({ label, used, limit }: { label: string; used: number; limit: number | null }) {
+function Usage({
+  label,
+  used,
+  limit,
+}: {
+  label: string;
+  used: number;
+  limit: number | null;
+}) {
   const full = !hasRoom(limit, used);
   return (
     <div className="min-w-[200px] flex-1">
@@ -85,14 +102,23 @@ function PlanCard({
 
       <ul className="mt-4 space-y-2 border-t border-border pt-4 text-sm">
         {LIMIT_ROWS.map((r) => (
-          <li key={r.key} className="flex items-start gap-2 font-medium text-text">
-            <Check aria-hidden className="mt-px size-icon-lg shrink-0 text-accent" />
+          <li
+            key={r.key}
+            className="flex items-start gap-2 font-medium text-text"
+          >
+            <Check
+              aria-hidden
+              className="mt-px size-icon-lg shrink-0 text-accent"
+            />
             {r.detail(plan.limits[r.key])}
           </li>
         ))}
         {plan.highlights.map((h) => (
           <li key={h} className="flex items-start gap-2 text-text-secondary">
-            <Check aria-hidden className="mt-px size-icon-lg shrink-0 text-icon" />
+            <Check
+              aria-hidden
+              className="mt-px size-icon-lg shrink-0 text-icon"
+            />
             {h}
           </li>
         ))}
@@ -121,35 +147,31 @@ export function Billing() {
     current = ws.planInfo,
     [target, setTarget] = useState<Plan | null>(null),
     [busy, setBusy] = useState(false),
-    [err, setErr] = useState(""),
-    [done, setDone] = useState("");
+    toast = useToast();
 
   const confirm = async () => {
     if (!target) return;
     setBusy(true);
-    setErr("");
     const msg = await ws.setPlan(target.id);
     setBusy(false);
-    if (msg) return setErr(msg);
-    setDone(`You're now on the ${target.name} plan.`);
+    if (msg) {
+      toast.error(msg);
+      return;
+    }
+    toast.success(`You're now on the ${target.name} plan.`);
     setTarget(null);
   };
-  const choose = (p: Plan) => {
-    setErr("");
-    setDone("");
-    setTarget(p);
-  };
-  const going = target ? (rank(target) > rank(current) ? "Upgrade" : "Change") : "";
+  const choose = (p: Plan) => setTarget(p);
+  const going = target
+    ? rank(target) > rank(current)
+      ? "Upgrade"
+      : "Change"
+    : "";
 
   return (
     <div className="mx-auto w-full max-w-2xl">
       <PageHeader title="Billing" meta={<span>Plans, limits and usage</span>} />
 
-      {done && (
-        <Alert tone="success" role="status" className="mb-4">
-          {done}
-        </Alert>
-      )}
       {!ws.user && (
         <Alert tone="info" className="mb-4">
           You're in local mode, so this plan is stored in this browser only.{" "}
@@ -255,17 +277,14 @@ export function Billing() {
             <p className="text-sm text-text-secondary max-w-[340px] text-center mx-auto">
               {target.name} is {formatPrice(target.monthlyPrice)}
               {target.monthlyPrice > 0 && " per month"}. It includes{" "}
-              {LIMIT_ROWS.map((r) => r.detail(target.limits[r.key]).toLowerCase()).join(" and ")}
+              {LIMIT_ROWS.map((r) =>
+                r.detail(target.limits[r.key]).toLowerCase(),
+              ).join(" and ")}
             </p>
             {!PAYMENTS_CONNECTED && (
               <Alert tone="neutral" className="mt-3">
                 Payments aren't connected yet, so this changes your plan right
                 away and nothing is charged.
-              </Alert>
-            )}
-            {err && (
-              <Alert tone="error" role="alert" className="mt-3">
-                {err}
               </Alert>
             )}
             <ModalFooter>

@@ -48,6 +48,7 @@ export const Pill = ({ c }: { c: Condition }) => (
   <span className={`badge ${tone(c)}`}>{c}</span>
 );
 import { isValidTimeZone, TIMEZONES, when } from "../utils/time";
+import { useToast } from "../components/Toast";
 export { when };
 export const Btn = ({
   to,
@@ -79,7 +80,7 @@ export function AddAsset() {
     EQUIPMENT.Pump.signals().map((s) => ({ ...s, on: true })),
   );
   const [ov, setOv] = useState<number | null>(null),
-    [err, setErr] = useState("");
+    toast = useToast();
   const rec = recommendInterval(type, crit),
     interval = ov ?? rec.days;
   const t = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -87,10 +88,10 @@ export function AddAsset() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (assets.some((a) => a.id.toLowerCase() === f.id.trim().toLowerCase()))
-      return setErr(`An asset with ID ${f.id} already exists.`);
+      return void toast.error(`An asset with ID ${f.id} already exists.`);
     const signals = sigs.filter((s) => s.on).map(({ on: _o, ...s }) => s);
     if (!signals.length)
-      return setErr("Select at least one reading to monitor.");
+      return void toast.error("Select at least one reading to monitor.");
     try {
       await addAsset({
         ...f,
@@ -277,11 +278,6 @@ export function AddAsset() {
               />
             </label>
           </section>
-          {err && (
-            <p role="alert" className="text-sm text-error">
-              {err}
-            </p>
-          )}
           <div>
             <button className={btn("primary")}>Add asset</button>
           </div>

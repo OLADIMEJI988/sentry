@@ -28,9 +28,11 @@ import Modal, { ModalFooter } from "../components/Modal";
 import { ModalIllustration } from "../components/ModalIllustration";
 import ResetPasswordFlow from "../components/ResetPasswordFlow";
 import { useWorkspace } from "../app/workspace";
+import { useToast } from "../components/Toast";
+import RoleConfirmModal from "../components/RoleConfirmModal";
 import { INDUSTRIES } from "../data/equipment";
 import { isValidTimeZone, TIMEZONES } from "../utils/time";
-import { ROLES, type Organization } from "../types";
+import { ROLES, type Organization, type Role } from "../types";
 import { formatLimit, hasRoom } from "../data/plans";
 
 const inp = inputCls,
@@ -107,8 +109,15 @@ export function OrgSettings() {
     { pref, setPref } = useTheme();
 
   const [f, setF] = useState<Organization | null>(ws.org),
-    [saved, setSaved] = useState(false),
-    [u, setU] = useState({ name: "", role: "Technician" }),
+    toast = useToast(),
+    [u, setU] = useState<{ name: string; role: Role }>({
+      name: "",
+      role: "Technician",
+    }),
+    // Set when the Owner presses "Add member": nothing is granted until they confirm the role in the dialog.
+    [assigning, setAssigning] = useState<{ who: string; role: Role } | null>(
+      null,
+    ),
     [confirm, setConfirm] = useState(false),
     [resetPw, setResetPw] = useState(false),
     [confirmReset, setConfirmReset] = useState(false),
@@ -134,7 +143,6 @@ export function OrgSettings() {
   const set =
     (k: keyof Organization) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-      setSaved(false);
       setF({ ...f, [k]: e.target.value });
     };
 
@@ -208,14 +216,11 @@ export function OrgSettings() {
             onSubmit={(e) => {
               e.preventDefault();
 
-              if (!isValidTimeZone(f.timezone)) {
-                setSaved(false);
-                return setTzErr(true);
-              }
+              if (!isValidTimeZone(f.timezone)) return setTzErr(true);
 
               setTzErr(false);
               ws.updateOrg(f);
-              setSaved(true);
+              toast.success("Organization settings saved.");
             }}
             className="space-y-3 card p-5"
           >
@@ -235,10 +240,7 @@ export function OrgSettings() {
               Industry
               <Select
                 value={f.industry}
-                onChange={(v) => {
-                  setSaved(false);
-                  setF({ ...f, industry: v });
-                }}
+                onChange={(v) => setF({ ...f, industry: v })}
                 options={toOptions(INDUSTRIES)}
                 className="mt-2 w-full"
               />
@@ -292,11 +294,6 @@ export function OrgSettings() {
 
             <div className="flex items-center gap-3">
               <button className={btn("primary")}>Save changes</button>
-              {saved && (
-                <span role="status" className="text-xs text-success">
-                  Saved
-                </span>
-              )}
             </div>
           </form>
 
@@ -309,8 +306,9 @@ export function OrgSettings() {
               </span>
             </div>
             <p className="mb-2 text-xs text-text-muted">
-              Roles are recorded now; permissions will apply once accounts are
-              connected to a backend.
+              {ws.remote
+                ? "A member's role controls what they can do in this workspace."
+                : "Roles are recorded now; permissions will apply once accounts are connected to a backend."}
             </p>
 
             <ul className="mb-3 divide-y divide-border text-sm">
@@ -340,40 +338,44 @@ export function OrgSettings() {
               </Alert>
             )} */}
 
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
+            {!ws.can("org") ? (
+              <p className="text-xs text-text-muted">
+                Only an Owner or Admin can add team members.
+              </p>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
 
-                if (u.name.trim() && ws.canAddMember) {
-                  ws.addUser(u.name.trim(), u.role);
-                  setU({ ...u, name: "" });
-                }
-              }}
-              className="flex flex-wrap items-end gap-2"
-            >
-              <label className={`${lab} flex-1 min-w-0`}>
-                {ws.remote ? "Member email" : "Member name"}
-                <input
-                  value={u.name}
-                  onChange={(e) => setU({ ...u, name: e.target.value })}
-                  className={`${inp} w-full`}
-                />
-              </label>
+                  if (u.name.trim() && ws.canAddMember)
+                    setAssigning({ who: u.name.trim(), role: u.role });
+                }}
+                className="flex flex-wrap items-end gap-2"
+              >
+                <label className={`${lab} flex-1 min-w-0`}>
+                  {ws.remote ? "Member email" : "Member name"}
+                  <input
+                    value={u.name}
+                    onChange={(e) => setU({ ...u, name: e.target.value })}
+                    className={`${inp} w-full`}
+                  />
+                </label>
 
-              <label className={lab}>
-                Role
-                <Select
-                  value={u.role}
-                  onChange={(v) => setU({ ...u, role: v })}
-                  options={toOptions(ROLES)}
-                  className="mt-2 w-full"
-                />
-              </label>
+                <label className={lab}>
+                  Role
+                  <Select
+                    value={u.role}
+                    onChange={(v) => setU({ ...u, role: v as Role })}
+                    options={toOptions(ROLES)}
+                    className="mt-2 w-full"
+                  />
+                </label>
 
-              <button disabled={!ws.canAddMember} className={btn("outline")}>
-                Add member
-              </button>
-            </form>
+                <button disabled={!ws.canAddMember} className={btn("outline")}>
+                  Add member
+                </button>
+              </form>
+            )}
           </section>
 
           {/* Signed in: changes the account password (current password required). Ends in a sign-out. */}
@@ -483,6 +485,17 @@ export function OrgSettings() {
       {ws.user && (
         <ResetPasswordFlow open={resetPw} onClose={() => setResetPw(false)} />
       )}
+
+      <RoleConfirmModal
+        pending={assigning}
+        onCancel={() => setAssigning(null)}
+        onAssign={() => {
+          if (!assigning) return;
+          ws.addUser(assigning.who, assigning.role);
+          setU({ name: "", role: assigning.role });
+          setAssigning(null);
+        }}
+      />
 
       {ws.user && (
         <Modal

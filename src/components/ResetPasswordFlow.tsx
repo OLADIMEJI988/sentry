@@ -6,7 +6,8 @@ import { PASSWORD_HINT, passwordProblem } from "../data/passwordPolicy";
 import Modal, { ModalFooter } from "./Modal";
 import { ModalIllustration } from "./ModalIllustration";
 import PasswordField from "./PasswordField";
-import { Alert, btn } from "./ui";
+import { useToast } from "./Toast";
+import { btn } from "./ui";
 
 type Stage = "confirm" | "form" | "success";
 /** Seconds the success notice stays up before the account is signed out. It reads 5, 4, 3, 2, 1, then signs out. */
@@ -44,11 +45,16 @@ export default function ResetPasswordFlow({
   const ws = useWorkspace(),
     nav = useNavigate(),
     uid = useId(),
+    toast = useToast(),
     reduce = useReducedMotion(),
     [stage, setStage] = useState<Stage>("confirm"),
     [busy, setBusy] = useState(false),
     [v, setV] = useState({ current: "", next: "", confirm: "" }),
-    [err, setErr] = useState<{ current?: string; next?: string; confirm?: string; form?: string }>({}),
+    [err, setErr] = useState<{
+      current?: string;
+      next?: string;
+      confirm?: string;
+    }>({}),
     currentRef = useRef<HTMLInputElement>(null),
     nextRef = useRef<HTMLInputElement>(null),
     confirmRef = useRef<HTMLInputElement>(null);
@@ -69,8 +75,10 @@ export default function ResetPasswordFlow({
     if (!v.current) next.current = "Enter your current password.";
     const problem = passwordProblem(v.next);
     if (problem) next.next = `${problem}.`;
-    else if (v.next === v.current) next.next = "Choose a password different from your current one.";
-    if (!next.next && v.confirm !== v.next) next.confirm = "Passwords don't match.";
+    else if (v.next === v.current)
+      next.next = "Choose a password different from your current one.";
+    if (!next.next && v.confirm !== v.next)
+      next.confirm = "Passwords don't match.";
     setErr(next);
     if (next.current) return currentRef.current?.focus();
     if (next.next) return nextRef.current?.focus();
@@ -79,8 +87,11 @@ export default function ResetPasswordFlow({
     const r = await ws.changePassword(v.current, v.next);
     setBusy(false);
     if (r.ok) return setStage("success"); // only after the server has stored the new password
-    if (r.status === 403) { setErr({ current: r.message }); return currentRef.current?.focus(); }
-    setErr({ form: r.message });
+    if (r.status === 403) {
+      setErr({ current: r.message });
+      return currentRef.current?.focus();
+    }
+    toast.error(r.message);
   };
 
   const finish = () => {
@@ -114,7 +125,10 @@ export default function ResetPasswordFlow({
                 new one is saved.
               </p>
               <ModalFooter>
-                <button onClick={() => setStage("form")} className={btn("primary")}>
+                <button
+                  onClick={() => setStage("form")}
+                  className={btn("primary")}
+                >
                   Reset Password
                 </button>
                 <button onClick={onClose} className={btn("outline")}>
@@ -126,11 +140,6 @@ export default function ResetPasswordFlow({
 
           {stage === "form" && (
             <form onSubmit={submit} noValidate>
-              {err.form && (
-                <Alert tone="error" role="alert" className="mb-3">
-                  {err.form}
-                </Alert>
-              )}
               <div className="space-y-3">
                 <PasswordField
                   id={`${uid}-current`}
@@ -183,7 +192,10 @@ export default function ResetPasswordFlow({
 
           {stage === "success" && (
             <div className="text-center">
-              <ModalIllustration name="reset-success" className="mx-auto mb-3" />
+              <ModalIllustration
+                name="reset-success"
+                className="mx-auto mb-3"
+              />
               <div role="status">
                 <p className="text-md font-medium text-text">
                   Password reset successful

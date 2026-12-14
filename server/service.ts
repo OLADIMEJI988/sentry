@@ -9,10 +9,8 @@ type Body = Record<string, unknown>
 export class HttpError extends Error { constructor(public status: number, message: string) { super(message) } }
 const bad = (m: string) => new HttpError(400, m)
 
-export type Cap = 'read' | 'records' | 'investigate' | 'assets' | 'org'
-const ALL: Cap[] = ['read', 'records', 'investigate', 'assets', 'org']
-const ROLE_CAPS: Record<string, Cap[]> = { Owner: ALL, Admin: ALL, 'Maintenance Manager': ['read', 'records', 'investigate', 'assets'], 'Reliability Engineer': ['read', 'records', 'investigate'], Technician: ['read', 'records'], Viewer: ['read'] }
-export const can = (cap: Cap, role: string) => ROLE_CAPS[role]?.includes(cap) ?? false
+// Role -> capability table lives in src/data/permissions.ts so the API and the UI share one definition.
+export { can, CAP_REFUSAL, type Cap } from '../src/data/permissions'
 
 const str = (v: unknown, n: string, max = 200) => { if (typeof v !== 'string' || !v.trim() || v.length > max) throw bad(`${n} is required`); return v.trim() }
 const opt = (v: unknown, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '')

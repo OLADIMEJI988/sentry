@@ -22,6 +22,7 @@ import MobileRestriction from "../components/MobileRestriction";
 import { useIsMobile } from "../hooks/useIsMobile";
 import { StoreProvider } from "./store";
 import { ThemeProvider } from "./theme";
+import { ToastProvider } from "../components/Toast";
 import { useWorkspace, WorkspaceProvider } from "./workspace";
 const Assets = lazy(() => import("../pages/Assets"));
 const AssetDetail = lazy(() => import("../pages/AssetDetail"));
@@ -79,11 +80,13 @@ function DeviceGate() {
 export default function App() {
   return (
     <ThemeProvider>
-      <WorkspaceProvider>
-        <StoreProvider>
-          <DeviceGate />
-        </StoreProvider>
-      </WorkspaceProvider>
+      <ToastProvider>
+        <WorkspaceProvider>
+          <StoreProvider>
+            <DeviceGate />
+          </StoreProvider>
+        </WorkspaceProvider>
+      </ToastProvider>
     </ThemeProvider>
   );
 }

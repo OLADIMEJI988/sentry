@@ -1,13 +1,14 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Lock, Mail, User } from "lucide-react";
 import AnimatedIcon from "../components/AnimatedIcon";
 import { ArrowRightIcon } from "../components/animatedIcons";
-import { Alert, btn, hintCls, inputCls, labelCls, PageHeader } from "../components/ui";
+import { btn, hintCls, inputCls, labelCls, PageHeader } from "../components/ui";
 import { PASSWORD_HINT, passwordProblem } from "../data/passwordPolicy";
 import { useTheme } from "../app/theme";
 import { useWorkspace } from "../app/workspace";
+import { useToast } from "../components/Toast";
 
 // Field height scales with the viewport height (never above the design-system size), so both modes fit in 100dvh.
 const inp = `${inputCls} mt-0! pl-10 h-[clamp(2.5rem,5.6dvh,var(--spacing-field))]!`,
@@ -166,7 +167,8 @@ function ResetForm({
     if (busy) return;
     const problem = passwordProblem(r.pw);
     if (problem) return setErr({ pw: `${problem}.` });
-    if (r.pw !== r.confirm) return setErr({ confirm: "Passwords don't match." });
+    if (r.pw !== r.confirm)
+      return setErr({ confirm: "Passwords don't match." });
     setErr({});
     setBusy(true);
     const ok = await ws.resetPassword(r.email, r.pw);
@@ -187,10 +189,7 @@ function ResetForm({
       <p className="mb-[clamp(0.75rem,2.4dvh,1.5rem)] mt-[clamp(0.375rem,1.2dvh,0.75rem)] text-[clamp(0.75rem,1.8dvh,0.875rem)] text-text-secondary">
         Enter your email address and choose a new password.
       </p>
-      <form
-        onSubmit={submit}
-        className="space-y-[clamp(0.5rem,1.8dvh,1rem)]"
-      >
+      <form onSubmit={submit} className="space-y-[clamp(0.5rem,1.8dvh,1rem)]">
         <Field id={`${uid}-email`} label="Email" icon={Mail}>
           <input
             id={`${uid}-email`}
@@ -267,9 +266,12 @@ export function AuthPage() {
     [f, setF] = useState({ name: "", email: "", password: "" }),
     [busy, setBusy] = useState(false),
     [show, setShow] = useState(false),
-    [notice, setNotice] = useState(""),
+    toast = useToast(),
     reduce = useReducedMotion(),
     resetting = !!ws.passwordReset;
+  // A sign-in failure notice belongs to this page: leaving it (without signing in) takes the notice with it.
+  const clearSignInNotice = ws.clearError;
+  useEffect(() => () => clearSignInNotice(), []); // eslint-disable-line react-hooks/exhaustive-deps
   if (ws.user)
     return (
       <>
@@ -284,7 +286,6 @@ export function AuthPage() {
     );
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setNotice("");
     setBusy(true);
     const ok =
       mode === "login"
@@ -337,107 +338,114 @@ export function AuthPage() {
                       ws.cancelPasswordReset();
                       setF({ name: "", email, password: "" });
                       setShow(false);
-                      setNotice(
+                      toast.success(
                         "Password reset successful. Sign in with your new password.",
                       );
                     }}
                   />
                 ) : (
                   <>
-              <h1 className="text-[clamp(1.5rem,4dvh,2rem)] font-medium leading-[1.1] tracking-[-0.03em] text-text">
-                {register ? "Create your account" : "Sign in to Sentry"}
-              </h1>
-              <p
-                className={`${register ? "mb-[clamp(0.75rem,2.4dvh,1.5rem)]" : "mb-[clamp(0.75rem,4.5dvh,1.5rem)]"} mt-[clamp(0.375rem,1.2dvh,0.75rem)] text-[clamp(0.75rem,1.8dvh,0.875rem)] text-text-secondary`}
-              >
-                Your organization's data is stored on the Sentry server and
-                visible only to its members.
-              </p>
-              {notice && !register && (
-                <Alert tone="success" role="status" className="mb-4">
-                  {notice}
-                </Alert>
-              )}
-              <form
-                onSubmit={submit}
-                className={`space-y-[clamp(0.5rem,1.8dvh,1rem)] ${!register ? "space-y-[clamp(0.5rem,2.8dvh,1rem)]" : ""}`}
-              >
-                {register && (
-                  <Field id={`${uid}-name`} label="Name" icon={User}>
-                    <input
-                      id={`${uid}-name`}
-                      required
-                      autoComplete="name"
-                      value={f.name}
-                      onChange={(e) => setF({ ...f, name: e.target.value })}
-                      className={inp}
-                    />
-                  </Field>
-                )}
-                <Field id={`${uid}-email`} label="Email" icon={Mail}>
-                  <input
-                    id={`${uid}-email`}
-                    required
-                    type="email"
-                    autoComplete="email"
-                    value={f.email}
-                    onChange={(e) => setF({ ...f, email: e.target.value })}
-                    className={inp}
-                  />
-                </Field>
-                <Field
-                  id={`${uid}-password`}
-                  label="Password"
-                  icon={Lock}
-                  hint={
-                    register ? (
-                      <span id={`${uid}-pw-hint`} className={hintCls}>
-                        Use at least 8 characters.
-                      </span>
-                    ) : undefined
-                  }
-                  trailing={
-                    <button
-                      type="button"
-                      aria-label={show ? "Hide password" : "Show password"}
-                      aria-pressed={show}
-                      onClick={() => setShow((s) => !s)}
-                      className="absolute right-1.5 top-1/2 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-icon transition-colors hover:text"
+                    <h1 className="text-[clamp(1.5rem,4dvh,2rem)] font-medium leading-[1.1] tracking-[-0.03em] text-text">
+                      {register ? "Create your account" : "Sign in to Sentry"}
+                    </h1>
+                    <p
+                      className={`${register ? "mb-[clamp(0.75rem,2.4dvh,1.5rem)]" : "mb-[clamp(0.75rem,4.5dvh,1.5rem)]"} mt-[clamp(0.375rem,1.2dvh,0.75rem)] text-[clamp(0.75rem,1.8dvh,0.875rem)] text-text-secondary`}
                     >
-                      {show ? (
-                        <EyeOff aria-hidden className="size-icon-lg" />
-                      ) : (
-                        <Eye aria-hidden className="size-icon-lg" />
+                      Your organization's data is stored on the Sentry server
+                      and visible only to its members.
+                    </p>
+                    <form
+                      onSubmit={submit}
+                      className={`space-y-[clamp(0.5rem,1.8dvh,1rem)] ${!register ? "space-y-[clamp(0.5rem,2.8dvh,1rem)]" : ""}`}
+                    >
+                      {register && (
+                        <Field id={`${uid}-name`} label="Name" icon={User}>
+                          <input
+                            id={`${uid}-name`}
+                            required
+                            autoComplete="name"
+                            value={f.name}
+                            onChange={(e) =>
+                              setF({ ...f, name: e.target.value })
+                            }
+                            className={inp}
+                          />
+                        </Field>
                       )}
-                    </button>
-                  }
-                >
-                  <input
-                    id={`${uid}-password`}
-                    required
-                    type={show ? "text" : "password"}
-                    autoComplete={
-                      register ? "new-password" : "current-password"
-                    }
-                    aria-describedby={register ? `${uid}-pw-hint` : undefined}
-                    minLength={register ? 8 : undefined}
-                    value={f.password}
-                    onChange={(e) => setF({ ...f, password: e.target.value })}
-                    className={`${inp} pr-11`}
-                  />
-                </Field>
-                <button
-                  disabled={busy}
-                  className={`${btn("primary")} h-[clamp(2.5rem,5.6dvh,var(--spacing-field))]! w-full gap-2 rounded-xl min-[90rem]:rounded-lg`}
-                >
-                  {busy
-                    ? "Please wait…"
-                    : register
-                      ? "Create account"
-                      : "Sign in"}
-                  {!busy && <AnimatedIcon icon={ArrowRightIcon} aria-hidden />}
-                </button>
-              </form>
+                      <Field id={`${uid}-email`} label="Email" icon={Mail}>
+                        <input
+                          id={`${uid}-email`}
+                          required
+                          type="email"
+                          autoComplete="email"
+                          value={f.email}
+                          onChange={(e) =>
+                            setF({ ...f, email: e.target.value })
+                          }
+                          className={inp}
+                        />
+                      </Field>
+                      <Field
+                        id={`${uid}-password`}
+                        label="Password"
+                        icon={Lock}
+                        hint={
+                          register ? (
+                            <span id={`${uid}-pw-hint`} className={hintCls}>
+                              Use at least 8 characters.
+                            </span>
+                          ) : undefined
+                        }
+                        trailing={
+                          <button
+                            type="button"
+                            aria-label={
+                              show ? "Hide password" : "Show password"
+                            }
+                            aria-pressed={show}
+                            onClick={() => setShow((s) => !s)}
+                            className="absolute right-1.5 top-1/2 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-icon transition-colors hover:text"
+                          >
+                            {show ? (
+                              <EyeOff aria-hidden className="size-icon-lg" />
+                            ) : (
+                              <Eye aria-hidden className="size-icon-lg" />
+                            )}
+                          </button>
+                        }
+                      >
+                        <input
+                          id={`${uid}-password`}
+                          required
+                          type={show ? "text" : "password"}
+                          autoComplete={
+                            register ? "new-password" : "current-password"
+                          }
+                          aria-describedby={
+                            register ? `${uid}-pw-hint` : undefined
+                          }
+                          minLength={register ? 8 : undefined}
+                          value={f.password}
+                          onChange={(e) =>
+                            setF({ ...f, password: e.target.value })
+                          }
+                          className={`${inp} pr-11`}
+                        />
+                      </Field>
+                      <button
+                        disabled={busy}
+                        className={`${btn("primary")} h-[clamp(2.5rem,5.6dvh,var(--spacing-field))]! w-full gap-2 rounded-xl min-[90rem]:rounded-lg`}
+                      >
+                        {busy
+                          ? "Please wait…"
+                          : register
+                            ? "Create account"
+                            : "Sign in"}
+                        {!busy && (
+                          <AnimatedIcon icon={ArrowRightIcon} aria-hidden />
+                        )}
+                      </button>
+                    </form>
                   </>
                 )}
               </motion.div>
@@ -453,7 +461,6 @@ export function AuthPage() {
               onClick={() => {
                 ws.clearError();
                 setShow(false);
-                setNotice("");
                 if (resetting) return ws.cancelPasswordReset();
                 setMode(register ? "login" : "register");
               }}

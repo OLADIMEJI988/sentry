@@ -26,7 +26,7 @@ import { useOnboarding, NEXT_CAPTION, SETUP_STEPS } from "../app/setupProgress";
 import { useScrollableAttr } from "./useScrollableAttr";
 import OrgSwitcher from "../components/OrgSwitcher";
 import SlidingThumb from "../components/SlidingThumb";
-import { Alert, Badge, btn, LoadingState } from "../components/ui";
+import { Badge, btn, LoadingState } from "../components/ui";
 import { alerts } from "../data/alerts";
 import { deriveAlerts, useWorkspace } from "../app/workspace";
 import { useTheme, type ThemePref } from "../app/theme";
@@ -416,29 +416,6 @@ export default function AppShell() {
             transition={{ duration: 0.15 }}
             className="mx-auto flex w-full max-w-(--container-content) flex-1 flex-col p-5 min-[1400px]:p-[28px] outline-none"
           >
-            {ws.apiError && (
-              <Alert tone="error" role="alert" className="mb-4">
-                <div className="flex items-center justify-between gap-3">
-                  <span>{ws.apiError}</span>
-                  {/* A refused sign-in on the Sign In page offers the way forward instead of a dismiss: the in-page Reset Password form. */}
-                  {!ws.user && ws.failedLogin && loc.pathname === "/login" ? (
-                    <button
-                      onClick={ws.startPasswordReset}
-                      className={btn("ghost", "xs")}
-                    >
-                      Reset Password
-                    </button>
-                  ) : (
-                    <button
-                      onClick={ws.clearError}
-                      className={btn("ghost", "xs")}
-                    >
-                      Dismiss
-                    </button>
-                  )}
-                </div>
-              </Alert>
-            )}
             {/* Page slot. Stays a plain block (so populated pages lay out exactly as before) and only becomes a
                 column flexbox when its direct child is a card-style <EmptyState> (data-empty-state), which then
                 grows into the height left under the header and above any sibling sections. */}

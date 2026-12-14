@@ -376,7 +376,7 @@ describe('subscription plans', () => {
   })
   it('allows one extra member on Free and two on Startup (local mode)', async () => {
     seedOrg({ users: [{ id: 'u1', name: 'Owner', role: 'Owner' }] }); go('/settings', 'org')
-    const add = async (name: string) => { fireEvent.change(await screen.findByLabelText('Member name'), { target: { value: name } }); fireEvent.click(screen.getByRole('button', { name: 'Add member' })) }
+    const add = async (name: string) => { fireEvent.change(await screen.findByLabelText('Member name'), { target: { value: name } }); fireEvent.click(screen.getByRole('button', { name: 'Add member' })); fireEvent.click(within(await screen.findByRole('dialog', { name: 'Confirm role' })).getByRole('button', { name: 'Assign' })) }
     await add('Sam'); expect(await screen.findByText('Sam')).toBeTruthy()
     expect((screen.getByRole('button', { name: 'Add member' }) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.getByText(/Free plan allows 2 people per organization/)).toBeTruthy()

@@ -31,6 +31,7 @@ import type {
   Reading,
   SignalConfig,
 } from "../types";
+import { useToast } from "../components/Toast";
 
 const inp = inputCls;
 const lab = `block ${labelCls}`;
@@ -319,7 +320,7 @@ function EquipmentStep({
 }) {
   const { assets } = useWorkspace();
   const [f, setF] = useState<EquipmentDraft>(draft ?? BLANK);
-  const [err, setErr] = useState("");
+  const toast = useToast();
   const t =
     (k: keyof EquipmentDraft) => (e: React.ChangeEvent<HTMLInputElement>) =>
       setF({ ...f, [k]: e.target.value });
@@ -327,7 +328,7 @@ function EquipmentStep({
     e.preventDefault();
     const id = f.id.trim();
     if (assets.some((a) => a.id.toLowerCase() === id.toLowerCase()))
-      return setErr(`An asset with ID ${id} already exists.`);
+      return void toast.error(`An asset with ID ${id} already exists.`);
     // The asset itself is registered with its monitoring plan in step 3; keep what was typed until then.
     ob.advance(3, { draft: { ...f, id, name: f.name.trim() } });
     next();
@@ -426,11 +427,6 @@ function EquipmentStep({
         />
         <span className={`${hintCls} mt-2 block`}>{CRITICALITY_HELP}</span>
       </label>
-      {err && (
-        <p role="alert" className="text-sm text-error sm:col-span-2">
-          {err}
-        </p>
-      )}
       <div className="border-t border-border pt-[18px] sm:col-span-2">
         <Actions back={back}>
           <button className={`${PRIMARY} flex-1`}>
@@ -476,7 +472,7 @@ function MonitoringStep({
   });
   const rec = recommendInterval(type, crit);
   const [ov, setOv] = useState<number | null>(null),
-    [err, setErr] = useState(""),
+    toast = useToast(),
     [busy, setBusy] = useState(false);
   const interval = asset ? asset.intervalDays : (ov ?? rec.days);
   const patch = (i: number, p: Partial<Sig>) =>
@@ -485,8 +481,7 @@ function MonitoringStep({
     e.preventDefault();
     const signals = sigs.filter((s) => s.on).map(({ on: _o, ...s }) => s);
     if (!signals.length)
-      return setErr("Select at least one reading to monitor.");
-    setErr("");
+      return void toast.error("Select at least one reading to monitor.");
     setBusy(true);
     try {
       if (asset) await ws.updateSignals(asset.id, signals);
@@ -587,11 +582,6 @@ function MonitoringStep({
           )}
         </label>
       </section>
-      {err && (
-        <p role="alert" className="text-sm text-error">
-          {err}
-        </p>
-      )}
       <Actions back={back}>
         <button disabled={busy} className={`${PRIMARY} flex-1`}>
           Save monitoring plan

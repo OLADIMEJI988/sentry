@@ -101,7 +101,7 @@ describe('the app against the real server', () => {
     fireEvent.change(await screen.findByLabelText('Asset name'), { target: { value: 'Pump' } })
     fireEvent.change(screen.getByLabelText('Asset ID'), { target: { value: 'P-1' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add asset' }))
-    expect((await screen.findByRole('alert')).textContent).toMatch(/role \(Viewer\) cannot do this/)
+    expect((await screen.findByRole('alert')).textContent).toMatch(/role \(Viewer\) cannot manage assets/)
     await waitFor(() => expect(vi.isMockFunction(console.error)).toBe(false))
   })
 })

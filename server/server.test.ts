@@ -122,6 +122,58 @@ describe('roles are enforced on the server', () => {
   })
 })
 
+describe('engineer notes and maintenance status are role-gated on the server', () => {
+  const ROLES = ['Admin', 'Maintenance Manager', 'Reliability Engineer', 'Technician', 'Viewer'] as const
+  const setup = async (tag: string) => {
+    const owner = await signup(`${tag}-owner@example.com`, 'Olu Owner'), org = await mkOrg(owner)
+    await call('PUT', '/api/plan', owner, { plan: 'growth' }) // six people; the roles, not the plan limit, are under test
+    await call('POST', `/api/orgs/${org}/assets`, owner, pump)
+    const tok: Record<string, string> = { Owner: owner }
+    for (const r of ROLES) { const e = `${tag}-${r.replace(/ /g, '')}@example.com`; tok[r] = await signup(e, r); expect((await call('POST', `/api/orgs/${org}/members`, owner, { email: e, role: r })).status).toBe(200) }
+    const inv = (await call('POST', `/api/orgs/${org}/investigations`, owner, { assetId: 'P-204', title: 'Vibration' })).body.investigation.id as string
+    await call('POST', `/api/orgs/${org}/maintenance`, owner, { assetId: 'P-204', title: 'Inspection', priority: 'High', investigationId: inv })
+    const mid = (await call('GET', `/api/orgs/${org}`, owner)).body.workspace.maintenance[0].id as string
+    return { org, tok, inv, mid }
+  }
+  it('lets every role except Viewer leave engineer notes (Technicians could not before)', async () => {
+    const { org, tok, inv } = await setup('notes')
+    for (const role of ['Owner', ...ROLES.filter(r => r !== 'Viewer')]) {
+      const r = await call('POST', `/api/orgs/${org}/investigations/${inv}/notes`, tok[role], { text: `Note from ${role}` })
+      expect(r.status, role).toBe(200); expect(r.body.workspace.investigations[0].notes[0].author, role).toBe(role === 'Owner' ? 'Olu Owner' : role)
+    }
+    const denied = await call('POST', `/api/orgs/${org}/investigations/${inv}/notes`, tok.Viewer, { text: 'sneaky' })
+    expect(denied.status).toBe(403); expect(denied.body.error).toMatch(/role \(Viewer\) cannot add engineer notes/)
+    const notes = (await call('GET', `/api/orgs/${org}`, tok.Viewer)).body.workspace.investigations[0].notes as { text: string }[]
+    expect(notes).toHaveLength(5); expect(notes.some(n => n.text === 'sneaky')).toBe(false) // the Viewer can still read the history
+  })
+  it('grants nothing else to the new note permission: Technicians still cannot open investigations or schedule maintenance', async () => {
+    const { org, tok, inv } = await setup('notes2')
+    expect((await call('POST', `/api/orgs/${org}/investigations`, tok.Technician, { assetId: 'P-204', title: 'X' })).status).toBe(403)
+    expect((await call('PATCH', `/api/orgs/${org}/investigations/${inv}`, tok.Technician, { status: 'Resolved' })).status).toBe(403)
+    expect((await call('POST', `/api/orgs/${org}/maintenance`, tok.Technician, { assetId: 'P-204', title: 'X' })).status).toBe(403)
+    expect((await call('POST', `/api/orgs/${org}/investigations/${inv}/notes`, tok.Technician, { text: 'ok' })).status).toBe(200)
+  })
+  it('lets only Owners and Admins change a maintenance status, and everyone can still read it', async () => {
+    const { org, tok, mid } = await setup('maint')
+    const start = (await call('GET', `/api/orgs/${org}`, tok.Owner)).body.workspace.maintenance[0].status as string
+    for (const role of ['Maintenance Manager', 'Reliability Engineer', 'Technician', 'Viewer']) {
+      const r = await call('PATCH', `/api/orgs/${org}/maintenance/${mid}`, tok[role], { status: 'Completed' })
+      expect(r.status, role).toBe(403); expect(r.body.error, role).toMatch(new RegExp(`role \\(${role}\\) cannot change maintenance status`))
+      expect((await call('GET', `/api/orgs/${org}`, tok[role])).body.workspace.maintenance[0].status, role).toBe(start) // untouched, and readable
+    }
+    expect((await call('PATCH', `/api/orgs/${org}/maintenance/${mid}`, tok.Admin, { status: 'In progress' })).status).toBe(200)
+    expect((await call('PATCH', `/api/orgs/${org}/maintenance/${mid}`, tok.Owner, { status: 'Completed' })).body.workspace.maintenance[0].status).toBe('Completed')
+    expect((await call('PATCH', `/api/orgs/${org}/maintenance/${mid}`, undefined, { status: 'Scheduled' })).status).toBe(401) // and no anonymous bypass
+  })
+  it('keeps other maintenance and role rules as they were', async () => {
+    const { org, tok } = await setup('maint2')
+    expect((await call('POST', `/api/orgs/${org}/maintenance`, tok['Reliability Engineer'], { assetId: 'P-204', title: 'Bearing' })).status).toBe(200) // still needs `investigate`
+    expect((await call('POST', `/api/orgs/${org}/maintenance`, tok.Technician, { assetId: 'P-204', title: 'Bearing' })).status).toBe(403)
+    expect((await call('POST', `/api/orgs/${org}/readings`, tok.Technician, { assetId: 'P-204', values: { Vibration: 5.1 } })).status).toBe(200)
+    expect((await call('POST', `/api/orgs/${org}/members`, tok.Technician, { email: 'x@example.com', role: 'Viewer' })).status).toBe(403)
+  })
+})
+
 describe('the monitoring loop', () => {
   it('analyzes readings on the server, schedules by org time, and tracks the maintenance lifecycle', async () => {
     const t = await signup('loop@example.com', 'Lou Loop'), org = await mkOrg(t)

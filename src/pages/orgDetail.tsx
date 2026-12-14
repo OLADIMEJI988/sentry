@@ -45,7 +45,8 @@ import { RecBadge } from "../components/insight";
 import { useInsights } from "../app/insights";
 import { Btn, Pill, when } from "./org";
 import { useWorkspace } from "../app/workspace";
-import { MAINT_STATUSES, type Lifecycle, type MaintStatus } from "../types";
+import MaintStatusControl from "../components/MaintStatusControl";
+import type { Lifecycle, MaintStatus } from "../types";
 const selCls = "w-auto";
 export function OrgAssetDetail() {
   const { assetId = "" } = useParams(),
@@ -220,7 +221,7 @@ export function OrgAssetDetail() {
                 key={x.name}
                 aria-pressed={x.name === s.name}
                 onClick={() => setSig(x.name)}
-               className={`${segCls(x.name === s.name)} cursor-pointer`}
+                className={`${segCls(x.name === s.name)} cursor-pointer`}
               >
                 {x.name}
               </button>
@@ -384,12 +385,9 @@ export function OrgAssetDetail() {
                       : ""}
                   </span>
                 </span>
-                <Select
-                  aria-label={`Status of ${m.title}`}
-                  variant="compact"
-                  value={m.status}
-                  onChange={(v) => ws.setMaintenanceStatus(m.id, v)}
-                  options={toOptions(MAINT_STATUSES)}
+                <MaintStatusControl
+                  record={m}
+                  setStatus={ws.setMaintenanceStatus}
                   className={selCls}
                 />
               </li>

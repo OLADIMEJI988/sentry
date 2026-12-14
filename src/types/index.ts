@@ -28,4 +28,5 @@ export interface MaintenanceRecord { id: string; assetId: string; title: string;
 export interface OrgNote { id: string; author: string; at: number; text: string }
 export interface OrgInvestigation { id: string; assetId: string; title: string; status: InvStatus; startedAt: number; notes: OrgNote[] }
 export const ROLES = ['Owner', 'Admin', 'Maintenance Manager', 'Reliability Engineer', 'Technician', 'Viewer'] as const
+export type Role = (typeof ROLES)[number]
 export interface OrgUser { id: string; name: string; role: string }
