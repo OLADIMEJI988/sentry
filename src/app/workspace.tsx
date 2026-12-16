@@ -3,7 +3,7 @@ import { analyzeAsset } from '../analysis/analyze'
 import { api, ApiError, getToken, setToken } from '../api/client'
 import { atTime, dayBounds, dayLabel, setDisplayTimezone } from '../utils/time'
 import { useToast } from '../components/Toast'
-import { can as roleCan, type Cap } from '../data/permissions'
+import { can as roleCan, memberManageProblem, type Cap } from '../data/permissions'
 import { DEFAULT_PLAN, downgradeBlockers, hasRoom, isPlanId, memberLimitMessage, orgLimitMessage, planOf, PLANS, type Plan, type PlanId } from '../data/plans'
 import type { Analysis, InvStatus, OrgUser, SignalConfig, Lifecycle, OrgInvestigation, MaintenanceRecord, MaintStatus, OrgAsset, Organization, Reading } from '../types'
 export interface State { users: OrgUser[]; investigations: OrgInvestigation[]; mode: 'org' | 'demo'; org: Organization | null; assets: OrgAsset[]; readings: Reading[]; analyses: Record<string, Analysis>; maintenance: MaintenanceRecord[]; /** Plan of this organization's owner, set by the server (signed in). Local mode uses the browser's own plan. */ orgPlan?: PlanId }
@@ -44,6 +44,10 @@ interface WS extends State {
   newOrg: () => void
   updateOrg: (o: Organization) => void
   addUser: (name: string, role: string) => void
+  /** Owner/Admin only (the API enforces it and the hierarchy rules in src/data/permissions.ts). Ends the person's membership of this organization only. Resolves true on success; a refusal is shown as a notification and resolves false. */
+  removeUser: (id: string, expectedRole?: string) => Promise<boolean>
+  /** Owner/Admin only. Moves a member to another role. `expectedRole` is the role the caller saw: the server refuses (409) if it changed meanwhile. Same resolve contract as removeUser. */
+  setUserRole: (id: string, role: string, expectedRole?: string) => Promise<boolean>
   updateSignals: (assetId: string, signals: SignalConfig[]) => Promise<void>
   openInvestigation: (assetId: string, title: string) => void | Promise<void>
   setInvStatus: (id: string, s: InvStatus) => void
@@ -78,7 +82,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [token, setTokenState] = useState(getToken), [user, setUser] = useState<AccountUser | null>(null), [memberships, setMemberships] = useState<Membership[]>([]), [activeOrg, setActiveOrg] = useState<string | null>(null), [failedLogin, setFailedLogin] = useState<string | null>(null), [passwordReset, setPasswordReset] = useState<{ email: string } | null>(null), [resolvedToken, setResolvedToken] = useState<string | null>(null), [localPlan, setLocalPlan] = useState<PlanId>(loadPlan), [accountPlan, setAccountPlan] = useState<PlanId>(DEFAULT_PLAN)
   const remote = !!token && !!user
   const toast = useToast(), notifyError = (m: string) => { toast.error(m) }
-  const myRole = remote ? (memberships.find(m => m.orgId === activeOrg)?.role ?? '') : 'Owner'
+  // The live role comes from the workspace snapshot (refreshed after every call and on focus), so a reassignment reaches this person's permissions without a sign-in.
+  const myRole = remote ? (st.users.find(u => u.id === user?.id)?.role ?? memberships.find(m => m.orgId === activeOrg)?.role ?? '') : 'Owner'
   // Plan and usage. Signed in: organizations the account owns (invited-to organizations are not its own) on the server. Local mode: the ones in this browser.
   const plan = remote ? accountPlan : localPlan, planInfo = planOf(plan)
   const orgCount = remote ? memberships.filter(m => m.role === 'Owner').length : (st.org ? 1 : 0) + Object.values(others).filter(o => o.org).length
@@ -113,9 +118,24 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       return false
     }
   }
-  const call = async <T extends object = object>(method: string, path: string, body?: unknown) => {
-    try { const out = await api<{ workspace: Partial<State> } & T>(method, `/orgs/${activeOrg}${path}`, body); adopt(out.workspace); return out } catch (e) { notifyError(errMsg(e)); throw e }
+  // Re-reads who I am and the active workspace from the server. Picks up a role change or removal made by someone else: the new role applies at once, and a removed workspace drops out of the list.
+  async function resync() {
+    try {
+      const me = await api<{ memberships: Membership[] }>('GET', '/me'); setMemberships(me.memberships)
+      if (activeOrg && me.memberships.some(m => m.orgId === activeOrg)) await loadOrg(activeOrg)
+      else if (activeOrg) { const next = me.memberships[0]?.orgId; if (next) await loadOrg(next); else { setActiveOrg(null); setSt(s => ({ ...EMPTY, mode: s.mode })) } }
+    } catch { /* offline or signed out: the next call reports it */ }
   }
+  const call = async <T extends object = object>(method: string, path: string, body?: unknown) => {
+    try { const out = await api<{ workspace: Partial<State> } & T>(method, `/orgs/${activeOrg}${path}`, body); adopt(out.workspace); return out }
+    catch (e) { notifyError(errMsg(e)); if (e instanceof ApiError && [403, 404, 409].includes(e.status)) void resync(); throw e } // permissions or membership changed under us: show the truth
+  }
+  useEffect(() => {
+    if (!remote || !activeOrg) return
+    const on = () => { if (document.visibilityState !== 'hidden') void resync() }
+    window.addEventListener('focus', on); document.addEventListener('visibilitychange', on)
+    return () => { window.removeEventListener('focus', on); document.removeEventListener('visibilitychange', on) }
+  }, [remote, activeOrg]) // eslint-disable-line react-hooks/exhaustive-deps
   const fire = (p: Promise<unknown>) => { p.catch(() => undefined) } // failures surface as error notifications
   const remoteActions = {
     orgs: memberships.filter(m => m.orgId !== activeOrg).map(m => ({ id: m.orgId, name: m.orgName })),
@@ -126,6 +146,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     })()),
     updateOrg: (o: Organization) => fire(call('PATCH', '', { name: o.name, industry: o.industry, location: o.location, timezone: o.timezone, readingTime: o.readingTime ?? '' }).then(out => setMemberships(m => m.map(x => (x.orgId === activeOrg ? { ...x, orgName: out.workspace.org?.name ?? x.orgName } : x))))),
     addUser: (email: string, role: string) => { if (!canAddMember) { notifyError(memberLimitMessage(memberPlan)); return }; fire(call('POST', '/members', { email, role }).then(() => { toast.success(`Added ${email} as ${role}`) })) },
+    removeUser: async (id: string, expectedRole?: string) => { const who = st.users.find(u => u.id === id)?.name ?? 'Member'; try { await call('DELETE', `/members/${encodeURIComponent(id)}`, { expectedRole }); toast.success(`${who} was removed from ${st.org?.name ?? 'the workspace'}.`); return true } catch { return false } },
+    setUserRole: async (id: string, role: string, expectedRole?: string) => { const who = st.users.find(u => u.id === id)?.name ?? 'Member'; try { await call('PATCH', `/members/${encodeURIComponent(id)}`, { role, expectedRole }); toast.success(`${who} is now ${role}.`); return true } catch { return false } },
     addAsset: async (a: object) => { await call('POST', '/assets', a) }, // rejects on failure so callers can stay on the page
     addAssets: async (list: object[]) => { try { const out = await call<{ errors: string[] }>('POST', '/assets/bulk', { assets: list }); if (out.errors.length) notifyError(`${out.errors.length} asset(s) were not added: ${out.errors[0]}`) } catch { /* the notification shows it */ } },
     updateSignals: async (id: string, signals: SignalConfig[]) => { try { await call('PATCH', `/assets/${id}`, { signals }) } catch { /* the notification shows it */ } },
@@ -162,6 +184,18 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     newOrg: () => { if (!canCreateOrg) return notifyError(orgLimitMessage(planInfo)); if (st.org) setOthers({ ...others, [st.org.id]: st }); setSt(EMPTY) },
     updateOrg: org => setSt(s => ({ ...s, org })),
     addUser: (name, role) => { if (!canAddMember) return notifyError(memberLimitMessage(memberPlan)); setSt(s => ({ ...s, users: [...s.users, { id: crypto.randomUUID(), name, role }] })); toast.success(`Added ${name} as ${role}`) },
+    // Local mode has no accounts, so the one person using the browser is the Owner and every other row is a recorded name.
+    removeUser: async id => {
+      const target = st.users.find(u => u.id === id), problem = target ? memberManageProblem({ id: '', role: 'Owner' }, target) : 'That person is not a member of this organization'
+      if (problem || !target) { notifyError(problem ?? ''); return false }
+      setSt(s => ({ ...s, users: s.users.filter(u => u.id !== id) })); toast.success(`${target.name} was removed from ${st.org?.name ?? 'the workspace'}.`); return true
+    },
+    setUserRole: async (id, role) => {
+      const target = st.users.find(u => u.id === id), problem = target ? memberManageProblem({ id: '', role: 'Owner' }, target) : 'That person is not a member of this organization'
+      if (problem || !target) { notifyError(problem ?? ''); return false }
+      if (role === 'Owner' || role === target.role) { notifyError(role === 'Owner' ? 'An organization has one Owner' : `They are already ${role}`); return false }
+      setSt(s => ({ ...s, users: s.users.map(u => (u.id === id ? { ...u, role } : u)) })); toast.success(`${target.name} is now ${role}.`); return true
+    },
     updateSignals: async (assetId, signals) => {
       const updated = { ...st.assets.find(a => a.id === assetId)!, signals }
       const an = st.readings.some(r => r.assetId === assetId) ? tm(await analyzeAsset(updated, st.readings)) : undefined

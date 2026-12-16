@@ -153,3 +153,85 @@ describe('refusals appear as toasts that outlive a page change', () => {
     expect(screen.getByText(/cannot manage assets/)).toBeTruthy() // still on screen
   })
 })
+
+describe('removing and reassigning team members in Settings > Team', () => {
+  const users = async (w: { org: string; owner: string }) => (await send('GET', `/api/orgs/${w.org}`, undefined, w.owner)).workspace.users as { id: string; name: string; role: string }[]
+  const status = async (path: string, token: string) => (await fetch(base + path, { headers: { authorization: `Bearer ${token}` } })).status
+  const open = async () => { fireEvent.click(await screen.findByRole('button', { name: 'Mem Ber' })); return screen.findByRole('dialog', { name: 'Team member' }) }
+  const asOwner = (w: { owner: string }) => localStorage.setItem('sentinel.token', w.owner)
+
+  it('Owner: name opens details; Remove asks first; Cancel changes nothing; confirming removes, revokes access and persists', async () => {
+    const w = await workspace('Technician'); asOwner(w); go('/settings')
+    const card = await open()
+    expect(card.textContent).toContain(w.email); expect(card.textContent).toContain('Technician'); expect(within(card).getByText(/Takes readings in the field/)).toBeTruthy()
+    fireEvent.click(within(card).getByRole('button', { name: 'Remove member' }))
+    const confirm = await screen.findByRole('dialog', { name: 'Remove team member?' })
+    expect(confirm.textContent).toMatch(/You're about to remove Mem Ber from Gated Co\. They will immediately lose access/); expect(confirm.textContent).toMatch(/not deleted/)
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Remove team member?' })).toBeNull())
+    expect((await users(w)).length).toBe(2)
+    fireEvent.click(within(await open()).getByRole('button', { name: 'Remove member' }))
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Remove team member?' })).getByRole('button', { name: 'Remove member' }))
+    expect(await screen.findByText('Mem Ber was removed from Gated Co.')).toBeTruthy()
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Mem Ber' })).toBeNull())
+    expect((await users(w)).map(u => u.name)).toEqual(['Olu Owner'])
+    expect(await status(`/api/orgs/${w.org}`, w.member)).toBe(404)
+  })
+
+  it('reassign: chooser shows both roles, confirmation compares access, Cancel returns without changes, Confirm applies', async () => {
+    const w = await workspace('Technician'); asOwner(w); go('/settings')
+    fireEvent.click(within(await open()).getByRole('button', { name: 'Reassign role' }))
+    const pick = await screen.findByRole('dialog', { name: 'Reassign role' })
+    expect(pick.textContent).toContain('Mem Ber'); expect(pick.textContent).toContain('Technician'); expect(within(pick).getByText(/Takes readings in the field/)).toBeTruthy()
+    fireEvent.click(within(pick).getByLabelText('New role'))
+    const names = (await screen.findAllByRole('option')).map(o => o.textContent); expect(names).not.toContain('Owner'); expect(names).not.toContain('Technician'); expect(names).toContain('Viewer')
+    fireEvent.click(screen.getByRole('option', { name: 'Viewer' }))
+    expect(within(pick).getByText('A Viewer can')).toBeTruthy()
+    fireEvent.click(within(pick).getByRole('button', { name: 'Continue' }))
+    const conf = await screen.findByRole('dialog', { name: 'Confirm role change' })
+    const lose = within(within(conf).getByRole('region', { name: 'Access they will lose' }))
+    expect(lose.getByText(/no longer be able to: create engineer notes/i)).toBeTruthy(); expect(lose.getByText(/record or import readings/i)).toBeTruthy()
+    expect(within(conf).queryByRole('region', { name: 'Access they will gain' })).toBeNull()
+    fireEvent.click(within(conf).getByRole('button', { name: 'Cancel' }))
+    await screen.findByRole('dialog', { name: 'Reassign role' }); expect((await users(w)).find(u => u.name === 'Mem Ber')?.role).toBe('Technician')
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Confirm role change' })).getByRole('button', { name: 'Confirm reassignment' }))
+    expect(await screen.findByText('Mem Ber is now Viewer.')).toBeTruthy()
+    await waitFor(async () => expect((await users(w)).find(u => u.name === 'Mem Ber')?.role).toBe('Viewer'))
+    expect(await screen.findByText('Viewer')).toBeTruthy() // the Team list updated without a refresh
+  })
+
+  it('moving up shows what is gained; a mixed change shows both gains and losses', async () => {
+    const w = await workspace('Viewer'); asOwner(w); go('/settings')
+    fireEvent.click(within(await open()).getByRole('button', { name: 'Reassign role' }))
+    fireEvent.click(await screen.findByLabelText('New role')); fireEvent.click(await screen.findByRole('option', { name: 'Admin' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    const conf = await screen.findByRole('dialog', { name: 'Confirm role change' })
+    expect(within(within(conf).getByRole('region', { name: 'Access they will gain' })).getByText(/Manage team members/)).toBeTruthy()
+    expect(within(conf).queryByRole('region', { name: 'Access they will lose' })).toBeNull()
+  })
+
+  it('a reassigned member gets the new permissions in the interface and the API rejects what they lost', async () => {
+    const w = await workspace('Technician'); go('/investigations/P-1')
+    expect(await screen.findByPlaceholderText('Add investigation note...')).toBeTruthy()
+    const me = (await send('GET', '/api/me', undefined, w.member)).user.id as string
+    await send('PATCH', `/api/orgs/${w.org}/members/${me}`, { role: 'Viewer', expectedRole: 'Technician' }, w.owner)
+    const inv = (await send('GET', `/api/orgs/${w.org}`, undefined, w.owner)).workspace.investigations[0].id
+    expect((await fetch(`${base}/api/orgs/${w.org}/investigations/${inv}/notes`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${w.member}` }, body: JSON.stringify({ text: 'sneaky' }) })).status).toBe(403)
+    fireEvent.focus(window) // returning to the tab re-reads the role
+    await waitFor(() => expect(screen.queryByPlaceholderText('Add investigation note...')).toBeNull())
+  })
+
+  it("the Owner's own row offers no actions", async () => {
+    const w = await workspace('Owner'); go('/settings')
+    fireEvent.click(await screen.findByRole('button', { name: 'Olu Owner' }))
+    const card = await screen.findByRole('dialog', { name: 'Team member' })
+    expect((within(card).getByRole('button', { name: 'Remove member' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((within(card).getByRole('button', { name: 'Reassign role' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(card.textContent).toMatch(/Owner cannot be removed/); expect((await users(w)).length).toBe(1)
+  })
+  it.each(['Maintenance Manager', 'Technician', 'Viewer'])('%s sees names as plain text, not buttons', async role => {
+    await workspace(role); go('/settings')
+    await screen.findByText('Olu Owner'); expect(screen.queryByRole('button', { name: 'Olu Owner' })).toBeNull()
+  })
+})

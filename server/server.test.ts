@@ -249,3 +249,119 @@ describe('subscription plans', () => {
     expect((await call('POST', '/api/orgs', b, { name: 'Mine', industry: 'Manufacturing', location: 'x', timezone: 'UTC' })).status).toBe(200)
   })
 })
+
+describe('removing and reassigning team members', () => {
+  const emailOf = (n: string) => `${n}@team.test`
+  // Owner plus one member per role, on a plan big enough to hold them all.
+  async function team() {
+    const owner = await signup(emailOf('own' + Math.random().toString(36).slice(2, 7))), org = await mkOrg(owner)
+    await call('PUT', '/api/plan', owner, { plan: 'growth' })
+    const people: Record<string, { token: string; id: string }> = {}
+    for (const role of ['Admin', 'Admin2', 'Maintenance Manager', 'Technician', 'Viewer']) {
+      const email = emailOf(role.replace(/\W/g, '') + Math.random().toString(36).slice(2, 7)), token = await signup(email)
+      await call('POST', `/api/orgs/${org}/members`, owner, { email, role: role === 'Admin2' ? 'Admin' : role })
+      people[role] = { token, id: (await call('GET', '/api/me', token)).body.user.id }
+    }
+    const ownerId = (await call('GET', '/api/me', owner)).body.user.id as string
+    return { owner, org, ownerId, p: people }
+  }
+  const roleOf = async (t: string, org: string, id: string) => ((await call('GET', `/api/orgs/${org}`, t)).body.workspace.users as { id: string; role: string }[]).find(u => u.id === id)?.role
+
+  it('lets the Owner remove a member, who then loses the workspace everywhere', async () => {
+    const { owner, org, p } = await team(), v = p.Viewer
+    expect((await call('GET', `/api/orgs/${org}`, v.token)).status).toBe(200)
+    const r = await call('DELETE', `/api/orgs/${org}/members/${v.id}`, owner)
+    expect(r.status).toBe(200); expect(r.body.workspace.users.some((u: { id: string }) => u.id === v.id)).toBe(false)
+    expect(r.body.workspace.users.length).toBe(5) // everyone else stays
+    expect((await call('GET', `/api/orgs/${org}`, v.token)).status).toBe(404) // direct URL / API
+    expect((await call('POST', `/api/orgs/${org}/assets`, v.token, pump)).status).toBe(404)
+    expect((await call('GET', '/api/me', v.token)).body.memberships.some((m: { orgId: string }) => m.orgId === org)).toBe(false) // gone from their workspace list
+    expect((await call('GET', '/api/me', v.token)).status).toBe(200) // account survives
+    expect((await call('GET', `/api/orgs/${org}`, owner)).body.workspace.org.name).toBe('Acme') // workspace survives
+  })
+  it('lets an Admin manage non-admin members but not Admins or the Owner', async () => {
+    const { org, ownerId, p } = await team(), a = p.Admin.token
+    expect((await call('PATCH', `/api/orgs/${org}/members/${p.Technician.id}`, a, { role: 'Viewer' })).status).toBe(200)
+    expect(await roleOf(a, org, p.Technician.id)).toBe('Viewer')
+    expect((await call('DELETE', `/api/orgs/${org}/members/${p.Viewer.id}`, a)).status).toBe(200)
+    for (const [m, path] of [['PATCH', p.Admin2.id], ['DELETE', p.Admin2.id], ['PATCH', ownerId], ['DELETE', ownerId], ['DELETE', p.Admin.id], ['PATCH', p.Admin.id]] as const)
+      expect((await call(m, `/api/orgs/${org}/members/${path}`, a, m === 'PATCH' ? { role: 'Viewer' } : undefined)).status, `${m} ${path}`).toBe(403)
+    expect(await roleOf(a, org, ownerId)).toBe('Owner')
+  })
+  it('lets the Owner manage Admins', async () => {
+    const { owner, org, p } = await team()
+    expect((await call('PATCH', `/api/orgs/${org}/members/${p.Admin2.id}`, owner, { role: 'Technician' })).status).toBe(200)
+    expect((await call('DELETE', `/api/orgs/${org}/members/${p.Admin.id}`, owner)).status).toBe(200)
+  })
+  it('refuses every other role', async () => {
+    const { org, p } = await team()
+    for (const role of ['Maintenance Manager', 'Technician', 'Viewer']) {
+      const t = p[role].token
+      const del = await call('DELETE', `/api/orgs/${org}/members/${p.Viewer.id}`, t), patch = await call('PATCH', `/api/orgs/${org}/members/${p.Technician.id}`, t, { role: 'Viewer' })
+      expect(del.status, role).toBe(403); expect(patch.status, role).toBe(403)
+    }
+    expect(await roleOf(p.Admin.token, org, p.Viewer.id)).toBe('Viewer'); expect(await roleOf(p.Admin.token, org, p.Technician.id)).toBe('Technician')
+  })
+  it('refuses stale information, no-op changes, and acts only inside this workspace', async () => {
+    const { owner, org, p } = await team(), v = p.Viewer.id
+    expect((await call('PATCH', `/api/orgs/${org}/members/${v}`, owner, { role: 'Technician', expectedRole: 'Administrator' })).status).toBe(409) // someone else changed it
+    expect((await call('PATCH', `/api/orgs/${org}/members/${v}`, owner, { role: 'Viewer' })).status).toBe(400) // already that role
+    expect((await call('PATCH', `/api/orgs/${org}/members/${v}`, owner, { role: 'Technician', expectedRole: 'Viewer' })).status).toBe(200)
+    expect((await call('DELETE', `/api/orgs/${org}/members/${v}`, owner, { expectedRole: 'Viewer' })).status).toBe(409) // stale: they are Technician now
+    expect((await call('DELETE', `/api/orgs/${org}/members/${v}`, owner, { expectedRole: 'Technician' })).status).toBe(200)
+    expect((await call('DELETE', `/api/orgs/${org}/members/${v}`, owner)).status).toBe(404) // already removed by someone else
+    // a role change here does not touch the same person's role in another workspace
+    const o2 = await signup(emailOf('o2' + Math.random().toString(36).slice(2, 7))), org2 = await mkOrg(o2, 'Other'), t = p.Technician
+    await call('PUT', '/api/plan', o2, { plan: 'growth' }); const email = (await call('GET', '/api/me', t.token)).body.user.email
+    await call('POST', `/api/orgs/${org2}/members`, o2, { email, role: 'Admin' })
+    await call('PATCH', `/api/orgs/${org}/members/${t.id}`, owner, { role: 'Viewer' })
+    const mem = (await call('GET', '/api/me', t.token)).body.memberships as { orgId: string; role: string }[]
+    expect(mem.find(m => m.orgId === org2)?.role).toBe('Admin'); expect(mem.find(m => m.orgId === org)?.role).toBe('Viewer')
+  })
+  it('applies a new role to what the person can actually do, both ways', async () => {
+    const { owner, org, p } = await team(), t = p.Technician, asset = { id: 'P-9', name: 'Pump', type: 'Pump', criticality: 'High' }
+    expect((await call('POST', `/api/orgs/${org}/assets`, t.token, asset)).status).toBe(403) // Technician cannot add assets
+    await call('PATCH', `/api/orgs/${org}/members/${t.id}`, owner, { role: 'Maintenance Manager' })
+    expect((await call('POST', `/api/orgs/${org}/assets`, t.token, asset)).status).toBe(200) // gained, no other setup
+    const inv = (await call('POST', `/api/orgs/${org}/investigations`, t.token, { assetId: 'P-9', title: 'x' })).body.investigation.id
+    expect((await call('POST', `/api/orgs/${org}/investigations/${inv}/notes`, t.token, { text: 'ok' })).status).toBe(200)
+    await call('PATCH', `/api/orgs/${org}/members/${t.id}`, owner, { role: 'Viewer' })
+    for (const [m, path, b] of [['POST', `/investigations/${inv}/notes`, { text: 'no' }], ['POST', '/readings', { assetId: 'P-9', values: { x: 1 } }], ['POST', '/assets', { ...asset, id: 'P-10' }], ['POST', '/investigations', { assetId: 'P-9', title: 'y' }]] as const)
+      expect((await call(m, `/api/orgs/${org}${path}`, t.token, b)).status, path).toBe(403) // revoked, immediately
+    expect((await call('GET', `/api/orgs/${org}`, t.token)).status).toBe(200) // read stays
+  })
+  it('protects the Owner and the one-Owner rule', async () => {
+    const { owner, org, ownerId, p } = await team()
+    expect((await call('DELETE', `/api/orgs/${org}/members/${ownerId}`, owner)).status).toBe(403) // not even by themselves
+    expect((await call('PATCH', `/api/orgs/${org}/members/${ownerId}`, owner, { role: 'Admin' })).status).toBe(403)
+    expect((await call('PATCH', `/api/orgs/${org}/members/${p.Viewer.id}`, owner, { role: 'Owner' })).status).toBe(400)
+    expect(await roleOf(owner, org, ownerId)).toBe('Owner')
+  })
+  it('validates the role and the target, and requires sign-in and membership', async () => {
+    const { owner, org, p } = await team(), outsider = await signup(emailOf('outsider' + Math.random().toString(36).slice(2, 7)))
+    expect((await call('PATCH', `/api/orgs/${org}/members/${p.Viewer.id}`, owner, { role: 'Wizard' })).status).toBe(400)
+    expect((await call('PATCH', `/api/orgs/${org}/members/${p.Viewer.id}`, owner, {})).status).toBe(400)
+    expect((await call('DELETE', `/api/orgs/${org}/members/not-a-user`, owner)).status).toBe(404)
+    expect((await call('DELETE', `/api/orgs/${org}/members/${p.Viewer.id}`)).status).toBe(401)
+    expect((await call('DELETE', `/api/orgs/${org}/members/${p.Viewer.id}`, outsider)).status).toBe(404)
+  })
+  it("removes only this workspace's membership, not the person's other workspaces", async () => {
+    const { owner, org, p } = await team(), other = await mkOrg(p.Viewer.token, 'Their own')
+    await call('DELETE', `/api/orgs/${org}/members/${p.Viewer.id}`, owner)
+    const mem = (await call('GET', '/api/me', p.Viewer.token)).body.memberships as { orgId: string }[]
+    expect(mem.map(m => m.orgId)).toEqual([other])
+  })
+  it('records a removal and a role change in the stored data (the SQL stores sync memberships by diffing this model)', async () => {
+    const store = await freshStore(), srv = createApp(store).listen(0); await new Promise(r => srv.once('listening', r))
+    const u = `http://127.0.0.1:${(srv.address() as AddressInfo).port}`, c = async (m: string, p: string, t?: string, b?: unknown) => { const r = await fetch(u + p, { method: m, headers: { 'content-type': 'application/json', ...(t ? { authorization: `Bearer ${t}` } : {}) }, body: b === undefined ? undefined : JSON.stringify(b) }); return { status: r.status, body: (await r.json()) as Record<string, any> } }
+    const reg = async (e: string) => (await c('POST', '/api/auth/register', undefined, { name: e.split('@')[0], email: e, password: 'correct-horse' })).body
+    const o = await reg('po@x.test'), a = await reg('pa@x.test'), b = await reg('pb@x.test')
+    const org = (await c('POST', '/api/orgs', o.token, { name: 'P', industry: 'Energy', location: 'X', timezone: 'UTC' })).body.orgId
+    await c('PUT', '/api/plan', o.token, { plan: 'growth' })
+    await c('POST', `/api/orgs/${org}/members`, o.token, { email: 'pa@x.test', role: 'Viewer' }); await c('POST', `/api/orgs/${org}/members`, o.token, { email: 'pb@x.test', role: 'Viewer' })
+    await c('PATCH', `/api/orgs/${org}/members/${a.user.id}`, o.token, { role: 'Technician' }); await c('DELETE', `/api/orgs/${org}/members/${b.user.id}`, o.token)
+    const members = store.db.orgs[org].members.map(m => `${m.userId}:${m.role}`)
+    expect(members).toContain(`${a.user.id}:Technician`); expect(members.some(m => m.startsWith(b.user.id))).toBe(false)
+    srv.close()
+  })
+})

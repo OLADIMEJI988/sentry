@@ -59,3 +59,42 @@ export function roleSummary(role: Role): RoleSummary {
   line(role === 'Owner', 'Delete the organization (Owner only)', 'Delete the organization')
   return { role, purpose: PURPOSE[role], can: yes, cannot: no }
 }
+
+/**
+ * Who may remove or reassign whom. One rule set, used by the API (the authority) and by the Team list (to decide what to offer).
+ * - Only roles holding the `org` capability (Owner, Admin) can manage members at all.
+ * - The Owner is never managed: an organization has exactly one Owner, and it cannot be removed, demoted or replaced here.
+ * - Nobody manages their own membership (it would let an Admin lock themselves out, or the Owner abandon the organization).
+ * - Admins cannot manage other Admins: only the Owner can remove or reassign an Admin.
+ * Returns null when allowed, otherwise the reason it is refused.
+ */
+export function memberManageProblem(actor: { id: string; role: string | undefined | null }, target: { id: string; role: string }): string | null {
+  if (!can('org', actor.role)) return `Your role (${actor.role ?? 'none'}) cannot ${CAP_REFUSAL.org}`
+  if (target.role === 'Owner') return 'The Owner cannot be removed or have their role changed'
+  if (target.id === actor.id) return 'You cannot change or remove your own membership'
+  if (target.role === 'Admin' && actor.role !== 'Owner') return 'Only the Owner can remove or reassign an Admin'
+  return null
+}
+
+/** Roles the acting person may hand out: every role except Owner (an organization has exactly one, and ownership transfer is not part of this flow). Empty for roles that cannot manage members. */
+export const assignableRoles = (actorRole: string | undefined | null): Role[] => (can('org', actorRole) ? (Object.keys(ROLE_CAPS) as Role[]).filter(r => r !== 'Owner') : [])
+
+/** Each capability worded as something a person can do (`gain`) and as something they lose (`lose`). Used to explain a role change; derived against ROLE_CAPS, so it can only describe what is really enforced. */
+const CAP_CHANGE: Record<Cap, { gain: string; lose: string }> = {
+  read: { gain: 'View assets, readings, alerts and maintenance', lose: 'View this workspace' },
+  records: { gain: 'Record and import readings', lose: 'Record or import readings' },
+  notes: { gain: 'Leave engineer notes on investigations', lose: 'Create engineer notes on investigations' },
+  investigate: { gain: 'Open investigations and schedule maintenance', lose: 'Open investigations or schedule maintenance' },
+  maintStatus: { gain: 'Change maintenance statuses', lose: 'Change maintenance statuses' },
+  assets: { gain: 'Add and edit assets', lose: 'Add or edit assets' },
+  org: { gain: 'Manage team members and organization settings (including removing and reassigning members)', lose: 'Manage team members or organization settings' },
+}
+export interface RoleChange { gained: string[]; lost: string[]; kept: string[]; kind: 'more' | 'less' | 'mixed' | 'same' }
+/** What moving from one role to another adds, removes and leaves alone, in the order of the capability table. */
+export function roleChange(from: Role, to: Role): RoleChange {
+  const a = ROLE_CAPS[from], b = ROLE_CAPS[to], caps = FULL
+  const gained = caps.filter(c => b.includes(c) && !a.includes(c)).map(c => CAP_CHANGE[c].gain)
+  const lost = caps.filter(c => a.includes(c) && !b.includes(c)).map(c => CAP_CHANGE[c].lose)
+  const kept = caps.filter(c => a.includes(c) && b.includes(c)).map(c => CAP_CHANGE[c].gain)
+  return { gained, lost, kept, kind: gained.length && lost.length ? 'mixed' : gained.length ? 'more' : lost.length ? 'less' : 'same' }
+}

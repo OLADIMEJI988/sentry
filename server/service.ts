@@ -11,6 +11,7 @@ const bad = (m: string) => new HttpError(400, m)
 
 // Role -> capability table lives in src/data/permissions.ts so the API and the UI share one definition.
 export { can, CAP_REFUSAL, type Cap } from '../src/data/permissions'
+import { assignableRoles, memberManageProblem } from '../src/data/permissions'
 
 const str = (v: unknown, n: string, max = 200) => { if (typeof v !== 'string' || !v.trim() || v.length > max) throw bad(`${n} is required`); return v.trim() }
 const opt = (v: unknown, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
@@ -70,6 +71,28 @@ export function addMember(db: DB, d: OrgData, b: Body) {
   const owner = ownerOf(d), plan = owner ? planOfUser(db, owner) : planOf(undefined)
   if (!hasRoom(plan.limits.members, d.members.length)) throw new HttpError(403, memberLimitMessage(plan))
   d.members.push({ userId: user.id, role })
+}
+
+/** The member being managed, or a 404 when that user is not in this organization (never was, or was already removed). Enforces the shared hierarchy rules (src/data/permissions.ts): 403 with the reason when refused.
+ *  `expectedRole` is the role the caller was looking at: when someone else changed it meanwhile, 409 instead of acting on stale information. */
+function managedMember(d: OrgData, actor: { userId: string; role: string }, targetId: string, expectedRole: unknown) {
+  const m = d.members.find(x => x.userId === targetId)
+  if (!m) throw new HttpError(404, 'That person is no longer a member of this organization')
+  const problem = memberManageProblem({ id: actor.userId, role: actor.role }, { id: m.userId, role: m.role })
+  if (problem) throw new HttpError(403, problem)
+  if (expectedRole !== undefined && expectedRole !== m.role) throw new HttpError(409, `Their role has changed to ${m.role} since you opened this. Review it and try again.`)
+  return m
+}
+/** Ends this person's membership of this one organization. Their account, other memberships and the organization's data are untouched. Access ends on their next request, because every org route looks the caller up in `members`. */
+export function removeMember(d: OrgData, actor: { userId: string; role: string }, targetId: string, b: Body) {
+  managedMember(d, actor, targetId, b.expectedRole); d.members = d.members.filter(x => x.userId !== targetId)
+}
+export function setMemberRole(d: OrgData, actor: { userId: string; role: string }, targetId: string, b: Body) {
+  const role = pick(b.role, ROLES, 'role'), m = managedMember(d, actor, targetId, b.expectedRole)
+  if (role === 'Owner') throw bad('An organization has one Owner')
+  if (!assignableRoles(actor.role).includes(role)) throw new HttpError(403, `Your role (${actor.role}) cannot assign ${role}`)
+  if (role === m.role) throw bad(`They are already ${role}`)
+  m.role = role
 }
 
 export function addAsset(d: OrgData, b: Body): OrgAsset {

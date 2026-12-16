@@ -29,4 +29,4 @@ export interface OrgNote { id: string; author: string; at: number; text: string 
 export interface OrgInvestigation { id: string; assetId: string; title: string; status: InvStatus; startedAt: number; notes: OrgNote[] }
 export const ROLES = ['Owner', 'Admin', 'Maintenance Manager', 'Reliability Engineer', 'Technician', 'Viewer'] as const
 export type Role = (typeof ROLES)[number]
-export interface OrgUser { id: string; name: string; role: string }
+export interface OrgUser { id: string; name: string; role: string; /** Sign-in email. Only known when signed in (the server sends it); local-mode members are recorded by name alone. */ email?: string }

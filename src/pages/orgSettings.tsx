@@ -30,9 +30,10 @@ import ResetPasswordFlow from "../components/ResetPasswordFlow";
 import { useWorkspace } from "../app/workspace";
 import { useToast } from "../components/Toast";
 import RoleConfirmModal from "../components/RoleConfirmModal";
+import { RemoveMemberModal, TeamMemberModal } from "../components/TeamMemberModals";
 import { INDUSTRIES } from "../data/equipment";
 import { isValidTimeZone, TIMEZONES } from "../utils/time";
-import { ROLES, type Organization, type Role } from "../types";
+import { ROLES, type OrgUser, type Organization, type Role } from "../types";
 import { formatLimit, hasRoom } from "../data/plans";
 
 const inp = inputCls,
@@ -118,6 +119,9 @@ export function OrgSettings() {
     [assigning, setAssigning] = useState<{ who: string; role: Role } | null>(
       null,
     ),
+    // Team member dialogs (Owner/Admin): the details dialog, then the separate removal confirmation.
+    [selected, setSelected] = useState<OrgUser | null>(null),
+    [removing, setRemoving] = useState<OrgUser | null>(null),
     [confirm, setConfirm] = useState(false),
     [resetPw, setResetPw] = useState(false),
     [confirmReset, setConfirmReset] = useState(false),
@@ -139,6 +143,10 @@ export function OrgSettings() {
         </div>
       </div>
     );
+
+  // The dialogs show the member as the server last reported them: someone removed or reassigned elsewhere closes or updates here.
+  const liveSelected = selected ? (ws.users.find((x) => x.id === selected.id) ?? null) : null,
+    liveRemoving = removing ? (ws.users.find((x) => x.id === removing.id) ?? null) : null;
 
   const set =
     (k: keyof Organization) =>
@@ -314,7 +322,18 @@ export function OrgSettings() {
             <ul className="mb-3 divide-y divide-border text-sm">
               {ws.users.map((x) => (
                 <li key={x.id} className="flex justify-between py-1.5">
-                  <span>{x.name}</span>
+                  {ws.can("org") ? (
+                    <button
+                      type="button"
+                      onClick={() => setSelected(x)}
+                      title={`Manage ${x.name}`}
+                      className="cursor-pointer text-left underline-offset-2 hover:underline focus-visible:underline"
+                    >
+                      {x.name}
+                    </button>
+                  ) : (
+                    <span>{x.name}</span>
+                  )}
                   <span className="text-xs text-text-muted">{x.role}</span>
                 </li>
               ))}
@@ -481,6 +500,24 @@ export function OrgSettings() {
           </button>
         </ModalFooter>
       </Modal>
+
+      {ws.can("org") && (
+        <>
+          <TeamMemberModal
+            member={liveSelected}
+            actor={{ id: ws.user?.id ?? "", role: ws.role }}
+            onClose={() => setSelected(null)}
+            onRemove={setRemoving}
+            onReassign={(m, role) => ws.setUserRole(m.id, role, m.role)}
+          />
+          <RemoveMemberModal
+            member={liveRemoving}
+            workspaceName={ws.org.name}
+            onCancel={() => setRemoving(null)}
+            onConfirm={(m) => ws.removeUser(m.id, m.role)}
+          />
+        </>
+      )}
 
       {ws.user && (
         <ResetPasswordFlow open={resetPw} onClose={() => setResetPw(false)} />
