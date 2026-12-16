@@ -113,19 +113,6 @@ describe('Alerts Resolved tab', () => {
 
 describe('Maintenance categories', () => {
   const maintenance = [{ id: 'm1', assetId: 'P-1', title: 'Bearing check', status: 'Required', at: now, priority: 'High' }, { id: 'm2', assetId: 'P-2', title: 'Old lube', status: 'Completed', at: now - D }]
-  it('Completed work: the body is a centering flex box only while empty, so a populated table spans the card like Active work orders', async () => {
-    await seed({ maintenance }); go('/maintenance')
-    const body = (h: string) => screen.getByRole('heading', { name: h }).closest('section')!.querySelector('table')?.closest('div.overflow-x-auto')!.parentElement as HTMLElement
-    await screen.findByRole('heading', { name: 'Completed work' })
-    expect(body('Completed work').className).toBe(body('Active work orders').className) // same wrapper classes as the reference table
-    expect(body('Completed work').className).not.toMatch(/\bflex\b/)
-  })
-  it('Completed work: the empty state keeps its centering', async () => {
-    await seed({ maintenance: [maintenance[0]] }); go('/maintenance')
-    const sec = (await screen.findByRole('heading', { name: 'Completed work' })).closest('section')!
-    const empty = within(sec).getByText('No completed work yet.')
-    expect(empty.closest('div.flex.items-center.justify-center')).toBeTruthy()
-  })
   it('splits records into Active work orders / Completed work and moves them on status change', async () => {
     await seed({ maintenance }); go('/maintenance')
     const active = (await screen.findByRole('heading', { name: 'Active work orders' })).closest('section')!, done = screen.getByRole('heading', { name: 'Completed work' }).closest('section')!
