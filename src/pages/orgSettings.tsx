@@ -432,8 +432,7 @@ export function OrgSettings() {
           )}
 
           {/* Signed in, Owner only: deletes the organization on the server (the API enforces Owner). Other organizations stay. */}
-          {ws.user &&
-            ws.users.find((x) => x.id === ws.user!.id)?.role === "Owner" && (
+          {ws.user && ws.role === "Owner" && (
               <section className="rounded-3xl border border-error/30 p-5">
                 <h2 className="text-md font-medium">Delete organization</h2>
                 <p className="mb-3 text-xs text-text-muted">
@@ -534,7 +533,7 @@ export function OrgSettings() {
         }}
       />
 
-      {ws.user && (
+      {ws.user && ws.role === "Owner" && (
         <Modal
           open={confirmDelete}
           title="Delete organization"

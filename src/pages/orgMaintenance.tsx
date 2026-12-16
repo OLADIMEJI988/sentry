@@ -205,7 +205,8 @@ export function OrgMaintenance() {
             title="Completed work"
             titleId="cw"
             className="self-start overflow-hidden"
-            bodyClassName="min-h-[260px] p-0 flex items-center justify-center"
+            // Centering belongs to the empty state only. As a flex container it also shrank the populated table to its content width.
+            bodyClassName={`min-h-[260px] p-0${done.length ? "" : " flex items-center justify-center"}`}
           >
             <WorkTable
               rows={done}

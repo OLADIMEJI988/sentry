@@ -365,3 +365,25 @@ describe('removing and reassigning team members', () => {
     srv.close()
   })
 })
+
+describe('workspace deletion is Owner-only', () => {
+  it('refuses Admins and every other role, and the workspace survives', async () => {
+    const owner = await signup('delown@x.test'), org = await mkOrg(owner, 'Keep me')
+    await call('PUT', '/api/plan', owner, { plan: 'growth' })
+    const tokens: Record<string, string> = {}
+    for (const role of ['Admin', 'Maintenance Manager', 'Reliability Engineer', 'Technician', 'Viewer']) {
+      const email = `del${role.replace(/\W/g, '')}@x.test`; tokens[role] = await signup(email); await call('POST', `/api/orgs/${org}/members`, owner, { email, role })
+      const r = await call('DELETE', `/api/orgs/${org}`, tokens[role]); expect(r.status, role).toBe(403)
+    }
+    expect((await call('DELETE', `/api/orgs/${org}`)).status).toBe(401)
+    expect((await call('GET', `/api/orgs/${org}`, owner)).body.workspace.org.name).toBe('Keep me')
+  })
+  it("an Owner role elsewhere grants nothing here, and the Owner can delete only their own workspace", async () => {
+    const owner = await signup('delown2@x.test'), org = await mkOrg(owner, 'A'), other = await signup('delown3@x.test'), theirs = await mkOrg(other, 'B')
+    await call('PUT', '/api/plan', owner, { plan: 'growth' }); await call('POST', `/api/orgs/${org}/members`, owner, { email: 'delown3@x.test', role: 'Viewer' })
+    expect((await call('DELETE', `/api/orgs/${org}`, other)).status).toBe(403) // Owner of B, Viewer of A
+    expect((await call('GET', `/api/orgs/${theirs}`, other)).status).toBe(200)
+    expect((await call('DELETE', `/api/orgs/${org}`, owner)).status).toBe(200)
+    expect((await call('GET', `/api/orgs/${org}`, owner)).status).toBe(404); expect((await call('GET', `/api/orgs/${theirs}`, other)).status).toBe(200)
+  })
+})

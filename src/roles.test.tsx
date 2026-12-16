@@ -235,3 +235,15 @@ describe('removing and reassigning team members in Settings > Team', () => {
     await screen.findByText('Olu Owner'); expect(screen.queryByRole('button', { name: 'Olu Owner' })).toBeNull()
   })
 })
+
+describe('workspace deletion and personal password reset in Settings', () => {
+  it('only the Owner sees "Delete organization"', async () => {
+    await workspace('Owner'); go('/settings')
+    expect(await screen.findByRole('heading', { name: 'Delete organization' })).toBeTruthy()
+  })
+  it.each(['Admin', 'Maintenance Manager', 'Reliability Engineer', 'Technician', 'Viewer'])('%s does not see "Delete organization" but keeps their personal password reset', async role => {
+    await workspace(role); go('/settings')
+    expect(await screen.findByRole('heading', { name: 'Reset password' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Delete organization' })).toBeNull()
+  })
+})
