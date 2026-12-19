@@ -1,0 +1,104 @@
+[
+ {
+  "id": "compressor-overheating",
+  "equipment": "compressor",
+  "kind": "fault",
+  "title": "Air compressor overheating",
+  "summary": "Overheating reduces compressor performance, shortens component life and breaks down lubricating oil, which in turn damages element bearings and gears. Causes include hot ambient air, poor ventilation, dirty coolers, clogged passages, heavy duty and abnormal suction or discharge pressure.",
+  "symptoms": [
+   "Temperatures consistently above the normal range (compare against the machine's own trend)",
+   "Grinding, rattling or screeching noises",
+   "Falling pressure or airflow",
+   "Repeated automatic shutdowns from protection devices",
+   "Burnt oil smell",
+   "Air or oil leaks, which in turn worsen overheating through low oil level or excess air flow"
+  ],
+  "possibleCauses": [
+   "High ambient temperature",
+   "Inadequate ventilation, obstructed vents, dirty coolers, recirculation of hot cooling air, discharge ducting with too much pressure drop, inconsistent cooler fans",
+   "Worn or clogged internal components and passages",
+   "Continuous heavy use or an undersized compressor",
+   "Low suction pressure, which raises the compression ratio and heat (clogged inlet filters, obstructed strainers, faulty metering devices)",
+   "Low oil level"
+  ],
+  "diagnostics": [
+   "Trend temperature, pressure and power consumption and compare with the normal range",
+   "Inspect and clean coolers, vents and inlet filters; check oil level and for leaks"
+  ],
+  "actions": [
+   "Ensure adequate ventilation and remove the cooling air exhaust from the compressor room so it does not recirculate",
+   "Follow the manufacturer's maintenance and oil change recommendations",
+   "Replace worn belts, seals and connections promptly"
+  ],
+  "relatedSignals": [
+   "Temperature",
+   "Pressure",
+   "Current",
+   "Vibration"
+  ],
+  "keywords": [
+   "compression ratio",
+   "cooler",
+   "ventilation",
+   "oil breakdown",
+   "thermal shutdown"
+  ],
+  "sources": [
+   {
+    "name": "Preventing Overheating in Compressors at High Temperatures",
+    "publisher": "Atlas Copco",
+    "documentType": "manufacturer-manual",
+    "manufacturer": "Atlas Copco",
+    "url": "https://www.atlascopco.com/en-ae/compressors/air-compressor-blog/prevent-overheating-air-compressor",
+    "retrievedAt": "2026-12-18",
+    "section": "Causes of Air Compressor Heating; Signs That Your Air Compressor Is Overheating; Tips to Prevent Your Air Compressor from Overheating"
+   }
+  ]
+ },
+ {
+  "id": "compressor-extra-run-time-from-system-leaks",
+  "equipment": "compressor",
+  "kind": "fault",
+  "title": "Compressor running or cycling too much because of system leaks",
+  "summary": "Compressed air leaks, often 20 to 30 percent of compressor output, cause fluctuating system pressure, excess compressor capacity, and unnecessary cycling and run time that shorten the life of the compressor package.",
+  "symptoms": [
+   "Compressor loads and unloads more often than the demand explains",
+   "More running hours or power draw without more production",
+   "Fluctuating system pressure"
+  ],
+  "possibleCauses": [
+   "Leaks at couplings, hoses, tubes, fittings, pipe joints, quick disconnects, filter-regulator-lubricators, condensate traps, valves, flanges and point-of-use devices"
+  ],
+  "diagnostics": [
+   "Use an ultrasonic acoustic leak detector, or soapy water on suspect joints",
+   "Measure leak load when the plant is not producing"
+  ],
+  "actions": [
+   "Repair leaks starting with the largest",
+   "Re-evaluate compressor supply and controls once leaks are fixed"
+  ],
+  "relatedSignals": [
+   "Pressure",
+   "Current",
+   "Flow"
+  ],
+  "keywords": [
+   "leak load",
+   "unloaded",
+   "cycling",
+   "run hours"
+  ],
+  "sources": [
+   {
+    "name": "Minimize Compressed Air Leaks (Compressed Air Tip Sheet #3)",
+    "publisher": "U.S. Department of Energy, Office of Industrial Technologies",
+    "documentType": "government-guide",
+    "url": "https://nrel.gov/docs/fy01osti/28008.pdf",
+    "documentRef": "DOE/GO-102000-0988",
+    "publishedOrRevision": "December 2000",
+    "retrievedAt": "2026-12-18",
+    "section": "Minimize Compressed Air Leaks"
+   }
+  ]
+ }
+]

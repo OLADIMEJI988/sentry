@@ -23,6 +23,12 @@ export interface PlanLimits {
   members: number | null;
 }
 
+/** Capabilities a plan switches on or off (as opposed to `limits`, which are quantities). Enforced by the API, not just hidden in the UI. */
+export interface PlanFeatures {
+  /** Sentry AI chat assistant. Free: off. */
+  aiChat: boolean;
+}
+
 export interface Plan {
   id: PlanId;
   name: string;
@@ -30,6 +36,7 @@ export interface Plan {
   monthlyPrice: number;
   tagline: string;
   limits: PlanLimits;
+  features: PlanFeatures;
   /** Benefits beyond the enforced limits (display only: nothing in the app gates on these yet). */
   highlights: string[];
   /** Marks the plan the billing page suggests. */
@@ -47,6 +54,7 @@ export const PLANS: Record<PlanId, Plan> = {
     monthlyPrice: 0,
     tagline: "For trying Sentry on one site.",
     limits: { organizations: 1, members: 2 },
+    features: { aiChat: false },
     highlights: [
       "Unlimited assets and readings",
       "Alerts and investigations",
@@ -59,9 +67,11 @@ export const PLANS: Record<PlanId, Plan> = {
     monthlyPrice: 29,
     tagline: "For a small reliability team.",
     limits: { organizations: 3, members: 3 },
+    features: { aiChat: true },
     highlights: [
       "Everything in Free",
       "Up to 3 organizations",
+      "Sentry AI chat",
       "Email support",
     ],
     recommended: true,
@@ -72,8 +82,10 @@ export const PLANS: Record<PlanId, Plan> = {
     monthlyPrice: 99,
     tagline: "For companies running several sites.",
     limits: { organizations: 10, members: 15 },
+    features: { aiChat: true },
     highlights: [
       "Everything in Startup",
+      "Sentry AI chat",
       "Role-based access for the whole team",
       "Priority support",
     ],
@@ -84,8 +96,10 @@ export const PLANS: Record<PlanId, Plan> = {
     monthlyPrice: 299,
     tagline: "For large fleets and many teams.",
     limits: { organizations: 50, members: 100 },
+    features: { aiChat: true },
     highlights: [
       "Everything in Growth",
+      "Sentry AI chat",
       "Dedicated onboarding",
       "Named support contact",
     ],
@@ -102,6 +116,13 @@ export const planOf = (id: unknown): Plan =>
 /** The next plan up, or undefined on the top plan. */
 export const nextPlan = (id: PlanId): Plan | undefined =>
   PLAN_LIST[PLAN_IDS.indexOf(id) + 1];
+
+/** Whether the plan includes the Sentry AI chat. The one question both the UI and the API ask; never read `features.aiChat` anywhere else. */
+export const planHasAi = (plan: Plan | PlanId | null | undefined): boolean =>
+  (typeof plan === "string" ? planOf(plan) : (plan ?? planOf(undefined))).features.aiChat;
+/** Why the AI chat was refused. Shared so the API and the UI say the same thing. */
+export const aiUnavailableMessage = (plan: Plan) =>
+  `Sentry AI chat isn't included in the ${plan.name} plan. Upgrade to use it.`;
 
 /** True when `count` more of a limited thing may be added: `used` already in place, `limit` null = unlimited. */
 export const hasRoom = (limit: number | null, used: number, adding = 1) =>

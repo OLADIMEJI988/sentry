@@ -1,0 +1,302 @@
+[
+ {
+  "id": "motor-overheating",
+  "equipment": "electric-motor",
+  "kind": "fault",
+  "title": "Overheating in electric motors",
+  "summary": "Excess heat both causes motor failure and signals other problems. Insulation ageing rate can double for every 10 °C above its rating, and heat also separates greases and breaks down oils, leading to bearing failure.",
+  "symptoms": [
+   "Winding or frame temperature above the design rating",
+   "Rising bearing temperature",
+   "Reduced efficiency"
+  ],
+  "possibleCauses": [
+   "Overloading",
+   "Too frequent starts",
+   "High ambient temperature",
+   "Low or unbalanced supply voltage",
+   "High altitude operation",
+   "Inadequate ventilation",
+   "Contamination blocking cooling passages",
+   "Harmonics in the supply",
+   "Low frequency operation from a variable frequency drive without reduced torque or extra cooling"
+  ],
+  "diagnostics": [
+   "Compare current and temperature with nameplate values and the motor's thermal class",
+   "Check voltage level and unbalance on all three phases",
+   "Inspect cooling air paths and fan for dirt build-up",
+   "Review start frequency and ambient conditions"
+  ],
+  "actions": [
+   "Remove the cause of overheating rather than only cooling the motor",
+   "Reduce loading or starts, improve ventilation or cleaning, or correct the supply"
+  ],
+  "cautions": [
+   "A motor that has overheated may run normally afterwards but with a shorter remaining life"
+  ],
+  "relatedSignals": [
+   "Temperature",
+   "Current",
+   "Voltage"
+  ],
+  "keywords": [
+   "thermal",
+   "insulation ageing",
+   "overload",
+   "ventilation"
+  ],
+  "sources": [
+   {
+    "name": "Motor Repair Tech Brief (DOE/GO-10099-938)",
+    "publisher": "U.S. Department of Energy, Office of Industrial Technologies",
+    "documentType": "government-guide",
+    "url": "https://www.energy.gov/sites/default/files/2014/04/f15/tech_brief_motors.pdf",
+    "publishedOrRevision": "March 2000",
+    "documentRef": "DOE/GO-10099-938",
+    "retrievedAt": "2026-12-18",
+    "section": "Why do motors fail? Heat"
+   }
+  ]
+ },
+ {
+  "id": "motor-power-supply-anomalies",
+  "equipment": "electric-motor",
+  "kind": "fault",
+  "title": "Supply voltage problems: imbalance, over- and under-voltage, harmonics, spikes and drive effects",
+  "summary": "Motor stress from the supply includes harmonics, over- and under-voltage, voltage unbalance, spikes and variable frequency drive effects. Each leads to overheating, reduced efficiency or insulation and bearing damage.",
+  "symptoms": [
+   "Higher than expected current or temperature",
+   "Reduced efficiency",
+   "Turn-to-turn insulation failures after switching events",
+   "Bearing damage with fluting marks on drive-powered motors"
+  ],
+  "possibleCauses": [
+   "Overvoltage: moderate levels are usually not damaging but reduce efficiency and power factor (NEMA limit 110 percent of rated)",
+   "Undervoltage: raises current and overheats fully loaded motors (NEMA limit 90 percent of rated)",
+   "Voltage unbalance: causes overheating; above 1 percent requires derating and motors should never run from a supply with more than 5 percent unbalance",
+   "Voltage spikes from capacitor switching, lightning or cable standing waves on drives",
+   "Harmonics",
+   "Frequencies below 60 Hz from drives (reduce torque demand or add cooling)",
+   "Shaft currents from drives damaging bearings"
+  ],
+  "diagnostics": [
+   "Measure all three phase voltages and currents and calculate unbalance",
+   "Check for recent switching of capacitor banks or drive changes"
+  ],
+  "actions": [
+   "Correct the supply or derate the motor",
+   "For shaft currents, consult the drive provider on measures such as an insulated bearing sleeve, electroconductive grease or shaft grounding"
+  ],
+  "relatedSignals": [
+   "Voltage",
+   "Current",
+   "Temperature",
+   "Vibration"
+  ],
+  "keywords": [
+   "VFD",
+   "unbalance",
+   "harmonics",
+   "shaft current",
+   "NEMA"
+  ],
+  "sources": [
+   {
+    "name": "Motor Repair Tech Brief (DOE/GO-10099-938)",
+    "publisher": "U.S. Department of Energy, Office of Industrial Technologies",
+    "documentType": "government-guide",
+    "url": "https://www.energy.gov/sites/default/files/2014/04/f15/tech_brief_motors.pdf",
+    "publishedOrRevision": "March 2000",
+    "documentRef": "DOE/GO-10099-938",
+    "retrievedAt": "2026-12-18",
+    "section": "Why do motors fail? Power Supply Anomalies"
+   }
+  ]
+ },
+ {
+  "id": "motor-humidity-and-contamination",
+  "equipment": "electric-motor",
+  "kind": "fault",
+  "title": "Moisture and contamination damaging motor insulation and bearings",
+  "summary": "Moisture weakens varnish and insulation and corrodes bearings, especially when a motor sits de-energised long enough to approach the dew point. Contamination destroys motors by abrasion, corrosion and overheating, and cannot be fully excluded even by a totally enclosed or explosion-proof enclosure.",
+  "symptoms": [
+   "Low insulation resistance",
+   "Corrosion on bearings or mechanical parts",
+   "Blocked cooling passages and rising temperature",
+   "Wire enamel wear"
+  ],
+  "possibleCauses": [
+   "Idle or stored motors in humid places",
+   "Abrasive particulates",
+   "Conductive contaminants such as salts or coal dust assisted by moisture",
+   "Heavy accumulations blocking internal or external cooling passages"
+  ],
+  "diagnostics": [
+   "Run an insulation resistance (megger) test before starting a motor that has been idle in humid conditions"
+  ],
+  "actions": [
+   "Keep unpowered motors below about 80 percent relative humidity by heating or dehumidification",
+   "Use winding heaters on unpowered motors where fitted",
+   "Pre-warm stored motors for hours or days before start-up",
+   "Periodically rotate the shaft of stored motors to keep lubricant on bearing surfaces",
+   "Keep motors and cooling paths clean"
+  ],
+  "relatedSignals": [
+   "Temperature",
+   "Current",
+   "Vibration"
+  ],
+  "keywords": [
+   "megger",
+   "insulation resistance",
+   "humidity",
+   "dew point",
+   "storage"
+  ],
+  "sources": [
+   {
+    "name": "Motor Repair Tech Brief (DOE/GO-10099-938)",
+    "publisher": "U.S. Department of Energy, Office of Industrial Technologies",
+    "documentType": "government-guide",
+    "url": "https://www.energy.gov/sites/default/files/2014/04/f15/tech_brief_motors.pdf",
+    "publishedOrRevision": "March 2000",
+    "documentRef": "DOE/GO-10099-938",
+    "retrievedAt": "2026-12-18",
+    "section": "Why do motors fail? Humidity; Contamination"
+   }
+  ]
+ },
+ {
+  "id": "motor-improper-lubrication",
+  "equipment": "electric-motor",
+  "kind": "fault",
+  "title": "Improper bearing lubrication in electric motors",
+  "summary": "Bearings can fail from too little or too much grease, contaminated grease, or incompatible greases. There are more ways to get lubrication wrong than right.",
+  "symptoms": [
+   "Rising bearing temperature",
+   "Bearing noise",
+   "Grease running out or separating"
+  ],
+  "possibleCauses": [
+   "Under- or over-lubricating",
+   "Dirt introduced from grease guns or injector tips",
+   "Mixing greases with incompatible thickener bases, causing separation and run-out",
+   "Not following motor and bearing manufacturer instructions for adding and removing old lubricant"
+  ],
+  "actions": [
+   "Follow the motor and bearing manufacturer's lubricant type, quantity and interval",
+   "Check grease compatibility before changing grease type",
+   "Keep clean grease handling equipment and keep lubrication records"
+  ],
+  "relatedSignals": [
+   "Temperature",
+   "Vibration"
+  ],
+  "keywords": [
+   "grease",
+   "over-lubrication",
+   "grease compatibility",
+   "bearing"
+  ],
+  "sources": [
+   {
+    "name": "Motor Repair Tech Brief (DOE/GO-10099-938)",
+    "publisher": "U.S. Department of Energy, Office of Industrial Technologies",
+    "documentType": "government-guide",
+    "url": "https://www.energy.gov/sites/default/files/2014/04/f15/tech_brief_motors.pdf",
+    "publishedOrRevision": "March 2000",
+    "documentRef": "DOE/GO-10099-938",
+    "retrievedAt": "2026-12-18",
+    "section": "Why do motors fail? Improper Lubrication"
+   }
+  ]
+ },
+ {
+  "id": "motor-unusual-mechanical-loads",
+  "equipment": "electric-motor",
+  "kind": "fault",
+  "title": "Mechanical conditions that overstress motor bearings and frames",
+  "summary": "Misalignment, poor mounting and imbalance can overstress bearings or distort the frame so the air gap becomes uneven, causing vibration, bearing failure or winding overheating.",
+  "symptoms": [
+   "Elevated vibration",
+   "Early bearing failure",
+   "Winding hot spots"
+  ],
+  "possibleCauses": [
+   "Misaligned couplings",
+   "Over-tightened belts or misaligned sheaves",
+   "Overly compliant base or poor shimming of mounting feet",
+   "Soft foot (feet not in the same plane)",
+   "Dynamic imbalance of the load or internal rotor imbalance",
+   "Operating a drive-powered motor at a resonant speed",
+   "Wrong bearing selected for the application"
+  ],
+  "diagnostics": [
+   "Check coupling alignment and soft foot",
+   "Measure vibration and look for 1x, 2x and looseness patterns",
+   "Check for drive speeds that excite resonance"
+  ],
+  "relatedSignals": [
+   "Vibration",
+   "Temperature",
+   "Current"
+  ],
+  "keywords": [
+   "misalignment",
+   "soft foot",
+   "imbalance",
+   "resonance"
+  ],
+  "sources": [
+   {
+    "name": "Motor Repair Tech Brief (DOE/GO-10099-938)",
+    "publisher": "U.S. Department of Energy, Office of Industrial Technologies",
+    "documentType": "government-guide",
+    "url": "https://www.energy.gov/sites/default/files/2014/04/f15/tech_brief_motors.pdf",
+    "publishedOrRevision": "March 2000",
+    "documentRef": "DOE/GO-10099-938",
+    "retrievedAt": "2026-12-18",
+    "section": "Why do motors fail? Unusual Mechanical Loads"
+   }
+  ]
+ },
+ {
+  "id": "motor-common-failure-modes-and-vibration-trending",
+  "equipment": "electric-motor",
+  "kind": "preventive-maintenance",
+  "title": "Motor failure modes and vibration trending",
+  "summary": "Insulation failure and bearing failure are the two most common motor failure modes and are often preventable with simple maintenance. Trending vibration over time helps identify bearing degradation and when replacement is needed.",
+  "diagnostics": [
+   "Measure vibration with an accelerometer and compare against NEMA limits for the motor",
+   "Trend vibration readings to detect bearing degradation",
+   "Measure bearing and shaft clearance and end play when worn bearings are suspected"
+  ],
+  "actions": [
+   "Keep the driven load balanced and aligned with the motor",
+   "Larger motors may need periodic disassembly, cleaning and bearing replacement"
+  ],
+  "cautions": [
+   "High-potential (hipot) AC tests can permanently damage insulation if it breaks down, so they are considered destructive and are not recommended as part of routine maintenance"
+  ],
+  "relatedSignals": [
+   "Vibration",
+   "Temperature"
+  ],
+  "keywords": [
+   "hipot",
+   "insulation",
+   "vibration limits",
+   "trending"
+  ],
+  "sources": [
+   {
+    "name": "Electric motors: maintenance reference (Natural Resources Canada)",
+    "publisher": "Natural Resources Canada",
+    "documentType": "government-guide",
+    "url": "https://www.nrcan.gc.ca/energy/products/reference/15337",
+    "retrievedAt": "2026-12-18",
+    "section": "Common failure modes; Maintenance frequency"
+   }
+  ]
+ }
+]

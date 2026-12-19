@@ -247,3 +247,17 @@ describe('workspace deletion and personal password reset in Settings', () => {
     expect(screen.queryByRole('heading', { name: 'Delete organization' })).toBeNull()
   })
 })
+
+describe('"You" tag in Settings > Team', () => {
+  const youIn = async () => (await screen.findAllByText('You')).map(e => e.closest('li')!.textContent)
+  it.each(['Admin', 'Technician', 'Viewer'])('%s sees the tag on their own row only', async role => {
+    await workspace(role); go('/settings')
+    await screen.findByText('Olu Owner')
+    const rows = await youIn(); expect(rows.length).toBe(1); expect(rows[0]).toContain('Mem Ber'); expect(rows[0]).toContain(role); expect(rows[0]).not.toContain('Olu Owner')
+  })
+  it('the Owner sees it on their own row even with other members present, and names stay clickable', async () => {
+    const w = await workspace('Technician'); localStorage.setItem('sentinel.token', w.owner); go('/settings')
+    const rows = await youIn(); expect(rows.length).toBe(1); expect(rows[0]).toContain('Olu Owner'); expect(rows[0]).toContain('Owner')
+    expect(screen.getByRole('button', { name: 'Mem Ber' })).toBeTruthy(); expect(screen.getByRole('button', { name: 'Olu Owner' })).toBeTruthy()
+  })
+})

@@ -163,6 +163,17 @@ How it works (`server/mysqlStore.ts`): the API keeps a working copy in memory (o
 
 A MySQL/MariaDB schema for phpMyAdmin (Import tab → choose the file → Go). It creates the `sentinel` database and 11 tables for users, organizations, memberships, assets, signals, readings, analyses, investigations, notes and maintenance, with foreign keys that cascade from `organizations`. Tested by importing into MariaDB 10.11 twice (re-runnable) and checking constraints.
 
+## Mastra AI (chat assistant)
+
+A signed-in workspace on the Startup, Growth or Enterprise plan gets an AI chat (header star, `/ai`). The Free plan sees an upgrade banner and the API refuses its requests. Entitlement is the plan flag `features.aiChat` in `src/data/plans.ts`, read through `planHasAi()`; the plan that counts is the **organization owner's** (the same rule as the people limit), checked on the server in `server/ai/routes.ts` on every AI request.
+
+- **Where things live** (`server/ai/`): `routes.ts` (authenticated endpoints under `/api/orgs/:orgId/ai/...`), `scope.ts` (one request = one organization, one person, one role), `data.ts` (read-only, bounded views of the live workspace built on the same analysis the UI shows), `tools.ts` (Mastra tools), `proposals.ts` (actions), `runtime.ts` (agent, memory, storage), `knowledge/` (equipment knowledge base).
+- **Isolation.** The model only ever gets tools bound to the caller's own organization; conversations are stored under `organization:user` and every thread route re-checks ownership. The browser sends only a conversation id and the newest message; identity, organization, role, memory and step limits are built on the server.
+- **Actions need confirmation.** The assistant can only *propose* an engineer note, work order or investigation. The person confirms with a button, which calls an ordinary authenticated endpoint that re-checks their current role and runs the same service function as the normal form.
+- **Knowledge base.** `server/ai/knowledge/entries/*.json` hold original summaries of cited technical sources (source, publisher, URL or document reference, revision, date read, section). `npm run kb:check` validates them and prints coverage. Keyword search always works; `npm run kb:ingest` (needs `OPENAI_API_KEY`) builds the semantic index and skips entries whose content has not changed. Add or correct knowledge by editing the JSON and re-running both. Cite only sources you have read, and summarise rather than copy.
+- **Configuration.** `ANTHROPIC_API_KEY` (chat) and optionally `OPENAI_API_KEY` (embeddings), server-side only. See `.env.example`.
+- **Usage limits per plan** are not imposed yet. The place to add them is the `resolve()` function in `routes.ts`, which already knows the plan.
+
 ## Testing
 
 `npm test` runs the frontend tests (routes, interactions, telemetry, analysis, CSV, time zones) and the API tests (auth, tenancy, roles, persistence) with no database.

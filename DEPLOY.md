@@ -20,7 +20,7 @@ Browser ──► sentry-maintenance-web  (Render static site)  ──calls─�
 | `TRUST_PROXY` | API | `1` | set by render.yaml |
 | `PORT` | API | *(nothing to set)* | Render provides it; the API reads it |
 | `VITE_API_URL` | Web | `https://<api-service>.onrender.com` | The API's address in Render, no trailing slash needed |
-| `NODE_VERSION` | both | `22.12.0` | set by render.yaml |
+| `NODE_VERSION` | both | `22.13.0` | set by render.yaml |
 
 Setup-only (your own PowerShell window, not Render): `DATABASE_URL` = the Neon **direct** string (no `-pooler`), used for `npm run db:migrate`.
 

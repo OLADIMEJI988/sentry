@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import AnimatedIcon from "./AnimatedIcon";
 import { XIcon } from "./animatedIcons";
@@ -17,7 +18,9 @@ export default function Drawer({
 }) {
   const ref = useRef<HTMLElement>(null);
   useDialog(open, ref, onClose, "a,button");
-  return (
+  // Rendered at the page level, not inside the header that holds its trigger: the header is a stacking context, and an
+  // overlay inside it can only ever be as high as the header itself.
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div
@@ -52,6 +55,7 @@ export default function Drawer({
           </motion.aside>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }

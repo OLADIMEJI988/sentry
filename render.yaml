@@ -20,7 +20,7 @@ services:
     # Run exactly ONE instance of this service: it keeps its data in memory and writes through to Neon, and its rate limiters are per-process.
     envVars:
       - key: NODE_VERSION
-        value: 22.12.0
+        value: 22.13.0
       - key: NODE_ENV
         value: production
       - key: STORE
@@ -43,7 +43,7 @@ services:
     autoDeployTrigger: commit
     envVars:
       - key: NODE_VERSION
-        value: 22.12.0
+        value: 22.13.0
       - key: VITE_API_URL      # baked into the build: after changing it, redeploy (Render does so automatically on save)
         sync: false
     routes:

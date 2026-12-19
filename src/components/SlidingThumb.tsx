@@ -12,8 +12,13 @@ import { useReducedMotion } from 'framer-motion'
  * settling after a refresh or sign-in, a route change) was therefore read as "the thumb moved" and played back as
  * a vertical drop-in or rise. Here the thumb is always mounted and positioned from the selected option's offset
  * *inside the track*, so only a change of selection can move it, and the first paint is placed with no animation.
+ *
+ * `hold` is for a control that changes shape while it stays mounted (the sidebar footer's theme switcher, a row of
+ * three when the sidebar is expanded and a column when it is the icon rail). While it is true the thumb is kept
+ * glued to its option with no glide: otherwise the resize observer reads the new layout as "the selection moved" and
+ * the thumb slides across it (a vertical drop or rise) while the container is still resizing.
  */
-export default function SlidingThumb({ className }: { className: string }) {
+export default function SlidingThumb({ className, hold = false }: { className: string; hold?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null)
   const [box, setBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
   const [ready, setReady] = useState(false)
@@ -52,6 +57,6 @@ export default function SlidingThumb({ className }: { className: string }) {
     style={{
       width: box?.w ?? 0, height: box?.h ?? 0, opacity: box ? 1 : 0,
       transform: `translate3d(${box?.x ?? 0}px, ${box?.y ?? 0}px, 0)`,
-      transition: ready && !reduce ? 'transform 240ms cubic-bezier(0.4, 0, 0.2, 1), width 240ms cubic-bezier(0.4, 0, 0.2, 1)' : 'none',
+      transition: ready && !reduce && !hold ? 'transform 240ms cubic-bezier(0.4, 0, 0.2, 1), width 240ms cubic-bezier(0.4, 0, 0.2, 1)' : 'none',
     }} />
 }

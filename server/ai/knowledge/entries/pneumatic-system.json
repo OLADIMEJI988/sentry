@@ -1,0 +1,137 @@
+[
+ {
+  "id": "pneumatic-compressed-air-leaks",
+  "equipment": "pneumatic-system",
+  "kind": "fault",
+  "title": "Compressed air leaks in a pneumatic or compressed air system",
+  "summary": "Leaks waste as much as 20 to 30 percent of compressor output, and leak rate rises with supply pressure and with the square of the orifice diameter, so large leaks dominate. They also cause fluctuating pressure that makes air tools and air-operated equipment work less efficiently.",
+  "symptoms": [
+   "Hissing sounds",
+   "Fluctuating or falling system pressure",
+   "Air tools or actuators performing poorly",
+   "Compressor running more than demand explains"
+  ],
+  "possibleCauses": [
+   "Wear or poor sealing at couplings, hoses, tubes, fittings, pipe joints, quick disconnects, filter-regulator-lubricators, condensate traps, valves, flanges, packings and thread sealants, and point-of-use devices"
+  ],
+  "diagnostics": [
+   "Ultrasonic acoustic detector (best method) or soapy water applied with a brush"
+  ],
+  "actions": [
+   "Run a leak prevention programme: identify and tag, track, repair, verify, involve staff; 5 to 10 percent of total flow is described as a typical achievable leak level for industrial plants",
+   "Fix the largest leaks first",
+   "Re-check system pressure and compressor controls after repairs"
+  ],
+  "relatedSignals": [
+   "Pressure",
+   "Flow"
+  ],
+  "keywords": [
+   "leak",
+   "ultrasonic",
+   "FRL",
+   "fittings"
+  ],
+  "sources": [
+   {
+    "name": "Minimize Compressed Air Leaks (Compressed Air Tip Sheet #3)",
+    "publisher": "U.S. Department of Energy, Office of Industrial Technologies",
+    "documentType": "government-guide",
+    "url": "https://nrel.gov/docs/fy01osti/28008.pdf",
+    "documentRef": "DOE/GO-102000-0988",
+    "publishedOrRevision": "December 2000",
+    "retrievedAt": "2026-12-18",
+    "section": "Minimize Compressed Air Leaks"
+   }
+  ]
+ },
+ {
+  "id": "pneumatic-low-pressure-at-point-of-use",
+  "equipment": "pneumatic-system",
+  "kind": "diagnostic-procedure",
+  "title": "Low or fluctuating pressure at the point of use: pressure drop versus compressor pressure",
+  "summary": "Low or fluctuating pressure at end uses is often misdiagnosed as too little compressor discharge pressure when it is actually pressure drop in treatment and distribution equipment. A pressure profile, measurements at several points along the system, shows which component causes excessive drop.",
+  "symptoms": [
+   "Low pressure at some end uses while the compressor discharge pressure looks adequate",
+   "Compressor set points raised repeatedly to compensate"
+  ],
+  "possibleCauses": [
+   "Excessive pressure drop in dryers, filters, piping or other components between compressor and end use",
+   "Short-duration high-volume demand events",
+   "Leaks"
+  ],
+  "diagnostics": [
+   "Build a pressure profile: measure air pressure at different points from compressor discharge to the end use",
+   "Determine whether pressure is low at the header or only at the point of use",
+   "Track the timing of high-volume demand events (load profile)"
+  ],
+  "actions": [
+   "Fix the component causing the drop rather than raising compressor discharge pressure"
+  ],
+  "relatedSignals": [
+   "Pressure",
+   "Flow"
+  ],
+  "keywords": [
+   "pressure drop",
+   "pressure profile",
+   "header",
+   "demand"
+  ],
+  "sources": [
+   {
+    "name": "Analyzing Your Compressed Air System (Compressed Air Tip Sheet #4)",
+    "publisher": "U.S. Department of Energy, Industrial Technologies Program",
+    "documentType": "government-guide",
+    "url": "https://www.energy.gov/sites/prod/files/2014/05/f16/compressed_air4.pdf",
+    "documentRef": "DOE/GO-102004-1927",
+    "publishedOrRevision": "August 2004",
+    "retrievedAt": "2026-12-18",
+    "section": "Pressure Requirements"
+   }
+  ]
+ },
+ {
+  "id": "pneumatic-system-assessment-steps",
+  "equipment": "pneumatic-system",
+  "kind": "inspection",
+  "title": "Stepwise assessment of a compressed air system",
+  "summary": "A seven-step plan from the Compressed Air Challenge: draw a block diagram, measure a baseline (power, pressure profile, demand profile, leak load), set appropriate compressor controls, re-measure, check obvious preventive maintenance items, find and fix leaks and inappropriate uses, then keep improving.",
+  "diagnostics": [
+   "Develop a basic block diagram",
+   "Measure baseline kW, pressure profile, demand profile and leak load",
+   "Re-measure after control changes",
+   "Walk the system for obvious preventive maintenance items"
+  ],
+  "actions": [
+   "Work with a compressed air specialist on control strategy",
+   "Identify and fix leaks and correct inappropriate uses",
+   "Establish continuous improvement"
+  ],
+  "cautions": [
+   "Total air requirement is the sum of average consumption of each use, not the sum of the maximum for each tool"
+  ],
+  "relatedSignals": [
+   "Pressure",
+   "Flow",
+   "Current"
+  ],
+  "keywords": [
+   "baseline",
+   "load profile",
+   "assessment"
+  ],
+  "sources": [
+   {
+    "name": "Analyzing Your Compressed Air System (Compressed Air Tip Sheet #4)",
+    "publisher": "U.S. Department of Energy, Industrial Technologies Program",
+    "documentType": "government-guide",
+    "url": "https://www.energy.gov/sites/prod/files/2014/05/f16/compressed_air4.pdf",
+    "documentRef": "DOE/GO-102004-1927",
+    "publishedOrRevision": "August 2004",
+    "retrievedAt": "2026-12-18",
+    "section": "Getting Started"
+   }
+  ]
+ }
+]

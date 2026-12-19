@@ -1,0 +1,409 @@
+[
+ {
+  "id": "transformer-dga-trending-and-interpretation",
+  "equipment": "transformer",
+  "kind": "diagnostic-procedure",
+  "title": "Dissolved gas analysis (DGA) for oil-filled transformers: how to use it",
+  "summary": "Dissolved gas analysis of the insulating oil is described as by far the most important tool for judging the health of an oil-filled transformer. Trends and the rate of gas generation matter more than any single value, and there is no universally accepted interpretation, so results should be compared with earlier samples and judged with experience.",
+  "symptoms": [
+   "Rising combustible gases in successive samples",
+   "Any acetylene above a few ppm",
+   "Rising oxygen and nitrogen, suggesting a leak or air ingress"
+  ],
+  "possibleCauses": [
+   "Hydrogen, methane, ethane, ethylene and acetylene come from degradation of the oil; carbon monoxide and carbon dioxide mainly from degradation of cellulose insulation",
+   "Low-energy events such as partial discharge produce hydrogen with traces of methane and ethane; sustained high-energy arcing can produce all of the gases including acetylene",
+   "Carbon dioxide, oxygen, nitrogen and moisture can also come from air where the oil meets air or through tank leaks",
+   "Hot metal gases (ethane and ethylene) with a hot connection at a bushing can indicate a bad connection inside the tank"
+  ],
+  "diagnostics": [
+   "Sample after one month of service and then yearly, more often if a problem appears",
+   "Compare every sample with earlier ones and calculate the generation rate in ppm per day (change divided by the days the transformer was loaded between samples)",
+   "Keep a record per transformer including through-faults, overloads, cooling problems and nearby lightning strikes, and establish baseline DGA and other test results when the transformer is new",
+   "If acetylene appears, resample weekly to see whether more is being generated: a one-off arc from a lightning strike or surge can produce it, but continuing increase means an active high-energy arc"
+  ],
+  "actions": [
+   "Treat any continuing rise in acetylene as an active high-energy arc: the transformer should be taken out of service because continued operation is extremely hazardous and can end in catastrophic failure",
+   "Find out whether gassing rises and falls with load (possible overload)"
+  ],
+  "cautions": [
+   "DGA is unreliable if the transformer is de-energised and has cooled, is new, or has had less than 1 to 2 weeks of continuous service after oil processing",
+   "A sudden increase in key gases and in the generation rate matters more than the amount, except for acetylene",
+   "Decisions should rest on all available data, experienced judgment and consultation, not on one table"
+  ],
+  "relatedSignals": [
+   "Temperature",
+   "Current"
+  ],
+  "keywords": [
+   "DGA",
+   "key gas",
+   "acetylene",
+   "hydrogen",
+   "TDCG",
+   "ppm per day",
+   "oil analysis"
+  ],
+  "sources": [
+   {
+    "name": "FIST 3-30 Transformer Maintenance",
+    "publisher": "U.S. Department of the Interior, Bureau of Reclamation",
+    "documentType": "government-guide",
+    "url": "https://corpora.tika.apache.org/base/docs/govdocs1/091/091717.pdf",
+    "documentRef": "Facilities Instructions, Standards, and Techniques Volume 3-30",
+    "publishedOrRevision": "Last updated October 2000",
+    "retrievedAt": "2026-12-18",
+    "section": "4.4 Transformer Oils: 4.4.2 Dissolved Gas Analysis; 4.4.3 Key Gas Method; 4.4.4"
+   }
+  ]
+ },
+ {
+  "id": "transformer-dga-limits-and-actions",
+  "equipment": "transformer",
+  "kind": "diagnostic-procedure",
+  "title": "IEEE four-condition DGA guide and recommended actions (as presented by Reclamation)",
+  "summary": "The IEEE C57.104-1991 guide, as presented in Reclamation's manual, classifies a transformer with no previous problems into four conditions using individual dissolved gas concentrations and total dissolved combustible gas (TDCG). The manual calls the limits extremely conservative and not universally accepted: a stable transformer may run for years with gases above them.",
+  "diagnostics": [
+   "Condition 1 (operating satisfactorily): TDCG up to 720 ppm, and individual gases not above H2 100, CH4 120, C2H2 35, C2H4 50, C2H6 65, CO 350 and CO2 2,500 ppm",
+   "Condition 2 (greater than normal combustible gas, a fault may be present): TDCG 721 to 1,920 ppm",
+   "Condition 3 (high decomposition, fault or faults probably present): TDCG 1,921 to 4,630 ppm",
+   "Condition 4 (excessive decomposition, continued operation could cause failure): TDCG above 4,630 ppm, or hydrogen above 1,800 ppm for example",
+   "The condition is set by whichever is worse, TDCG or the highest individual gas; carbon dioxide is not counted in TDCG",
+   "Use the generation rate: under 10 ppm per day, 10 to 30, and over 30; sampling intervals shorten as the rate and condition rise, from annual in Condition 1 with a low rate to daily in Condition 4"
+  ],
+  "actions": [
+   "Condition 2 and above: analyse individual gases to find the cause and determine load dependence",
+   "Condition 3: exercise extreme caution, plan an outage and consult the manufacturer and other specialists",
+   "Condition 4: consider removal from service",
+   "If TDCG and individual gases rise by more than about 30 ppm per day the fault is active, and the transformer should be de-energised when Condition 4 levels are reached"
+  ],
+  "cautions": [
+   "These limits assume no earlier DGA history; with history, judge whether gases are stable or increasing",
+   "Check the standard itself for exact tables and thresholds before acting"
+  ],
+  "relatedSignals": [
+   "Temperature",
+   "Current"
+  ],
+  "keywords": [
+   "IEEE C57.104",
+   "TDCG",
+   "condition 4",
+   "sampling interval",
+   "hydrogen limit"
+  ],
+  "sources": [
+   {
+    "name": "FIST 3-30 Transformer Maintenance",
+    "publisher": "U.S. Department of the Interior, Bureau of Reclamation",
+    "documentType": "government-guide",
+    "url": "https://corpora.tika.apache.org/base/docs/govdocs1/091/091717.pdf",
+    "documentRef": "Facilities Instructions, Standards, and Techniques Volume 3-30",
+    "publishedOrRevision": "Last updated October 2000",
+    "retrievedAt": "2026-12-18",
+    "section": "4.4.4 Transformer Diagnosis Using Individual and Total Dissolved Key Gas Concentrations; Tables 4 and 5"
+   }
+  ]
+ },
+ {
+  "id": "transformer-overheating-and-cooling-faults",
+  "equipment": "transformer",
+  "kind": "fault",
+  "title": "Transformer running hot: cooling system faults, sludge and oil circulation problems",
+  "summary": "Heat is one of the most common destroyers of transformers: operation only 10 °C above the rating cuts transformer life by about half. A slowly rising temperature at unchanged load points to dirt, plugged radiators, sludge, closed valves, low oil level or pump and fan problems.",
+  "symptoms": [
+   "Temperature creeping up under the same load",
+   "Cooler than normal sections of a radiator in an infrared scan (plugged)",
+   "A stopped fan while others run on a hot loaded day",
+   "Oil pump motor current lower or higher than its recorded normal"
+  ],
+  "possibleCauses": [
+   "Dirt on radiators, enclosures or windings, or items stored against a dry-type transformer, reducing heat transfer",
+   "Radiators or heat exchangers plugged with sludge or debris; if radiators are sludged the transformer is probably sludged too",
+   "Sludge from oxygen and moisture: check DGA moisture and oxygen and interfacial tension (a low IFT indicates sludging)",
+   "Isolating valves not truly open because a valve stem has broken while the handle looks open",
+   "Oil level below the upper radiator inlet pipe stopping circulation, with a defective level indicator stuck on normal",
+   "Oil pump problems: low motor current means low oil flow (loose impeller, closed valve, sludge); high current means impeded rotation; pumps running backwards still move some oil but are noisy; air drawn in through suction-side gaskets shows as high oxygen and nitrogen in DGA and bubbles",
+   "Water leak from a water-oil heat exchanger into the oil"
+  ],
+  "diagnostics": [
+   "Infrared scan of tank, radiators and cooling system after one month of service and yearly",
+   "Test fans and oil pumps, record pump motor current on all three phases and compare with earlier values",
+   "Check the oil flow indicator operates and alarms; verify valves are fully open",
+   "Check dissolved moisture and free water in DGA; pressure-test the water side of a water-oil exchanger if free water appears and gaskets are sound"
+  ],
+  "actions": [
+   "Clean and clear radiators and enclosures",
+   "Do not spray water on radiators to cool them: mineral deposits foul them; use additional fans instead",
+   "Reprocess oil and clean the transformer internally where sludge is confirmed"
+  ],
+  "relatedSignals": [
+   "Temperature",
+   "Current",
+   "Flow"
+  ],
+  "keywords": [
+   "radiator",
+   "sludge",
+   "oil pump",
+   "fan",
+   "hot spot",
+   "interfacial tension"
+  ],
+  "sources": [
+   {
+    "name": "FIST 3-30 Transformer Maintenance",
+    "publisher": "U.S. Department of the Interior, Bureau of Reclamation",
+    "documentType": "government-guide",
+    "url": "https://corpora.tika.apache.org/base/docs/govdocs1/091/091717.pdf",
+    "documentRef": "Facilities Instructions, Standards, and Techniques Volume 3-30",
+    "publishedOrRevision": "Last updated October 2000",
+    "retrievedAt": "2026-12-18",
+    "section": "3. Transformer Cooling Methods; 3.2.5 Potential Problems and Remedial Actions; 3.2.6 Cooling System Inspections"
+   }
+  ]
+ },
+ {
+  "id": "transformer-temperature-gauges-reliability",
+  "equipment": "transformer",
+  "kind": "operating-consideration",
+  "title": "Reliability of transformer temperature indicators",
+  "summary": "Winding temperature thermometers are only hot-spot simulators with no sensor in the winding, and in practice many are out of calibration, so their readings should not drive loading or maintenance decisions. Top oil thermometers should be tested every 3 to 5 years.",
+  "symptoms": [
+   "Gauge that never changes with season or load",
+   "Indicator reading well below the true temperature"
+  ],
+  "possibleCauses": [
+   "Pinched or damaged capillary tubing locks the pointer",
+   "Leak in the sensing system makes it read very low",
+   "Field testing found some gauges reading 15 to 20 °C low, which delays alarms and cooling start"
+  ],
+  "diagnostics": [
+   "Compare the dial with an accurate thermometer in an oil bath every 3 to 5 years; replace if it differs by more than 5 °C",
+   "Cross-check with an infrared scan"
+  ],
+  "actions": [
+   "Apply a documented correction to the data form and lower alarm and fan or pump start settings by the same amount if a bad gauge cannot be replaced immediately",
+   "Consider fibre-optic sensors embedded in windings on new transformers where true hot spot temperature is critical"
+  ],
+  "relatedSignals": [
+   "Temperature"
+  ],
+  "keywords": [
+   "winding temperature indicator",
+   "top oil",
+   "calibration",
+   "hot spot"
+  ],
+  "sources": [
+   {
+    "name": "FIST 3-30 Transformer Maintenance",
+    "publisher": "U.S. Department of the Interior, Bureau of Reclamation",
+    "documentType": "government-guide",
+    "url": "https://corpora.tika.apache.org/base/docs/govdocs1/091/091717.pdf",
+    "documentRef": "Facilities Instructions, Standards, and Techniques Volume 3-30",
+    "publishedOrRevision": "Last updated October 2000",
+    "retrievedAt": "2026-12-18",
+    "section": "4.1.2 Top Oil Thermometers; 4.1.3 Winding Temperature Thermometers"
+   }
+  ]
+ },
+ {
+  "id": "transformer-protective-devices",
+  "equipment": "transformer",
+  "kind": "inspection",
+  "title": "Transformer protective devices: pressure relief, sudden pressure relay and Buchholz relay",
+  "summary": "Pressure relief devices, sudden pressure relays and Buchholz relays guard against internal faults that vaporise oil and could rupture the tank. If any of them operates, the transformer should not be re-energised until the exact cause is found.",
+  "symptoms": [
+   "Colored indicator rod standing about 2 inches above a pressure relief device",
+   "Buchholz relay top chamber alarm (gas) or bottom contacts operating (very low oil level or an oil surge)"
+  ],
+  "possibleCauses": [
+   "Internal arcing instantly vaporises oil and builds gas pressure",
+   "Eddy currents, local overheating or partial discharge generate gas bubbles that collect in a Buchholz relay",
+   "A through-fault can also operate these devices"
+  ],
+  "diagnostics": [
+   "Inspect pressure relief devices yearly and soon after any through-fault or internal fault",
+   "Functionally test alarm circuits and relays; sudden pressure and Buchholz relays every 3 to 5 years according to the manufacturer",
+   "After a relief device operates, take an oil sample for analysis and do electrical tests such as Doble before re-energising"
+  ],
+  "actions": [
+   "Do not re-energise after one of these operates until the cause is determined"
+  ],
+  "cautions": [
+   "Never paint a pressure relief device: paint can make it stick, risking catastrophic tank failure; replace painted units",
+   "Do not loosen cover screws on a relief device without the manual: stored spring energy is hazardous",
+   "Internal arcing can rupture the tank and spread flaming oil, a severe hazard to workers"
+  ],
+  "relatedSignals": [
+   "Temperature",
+   "Pressure"
+  ],
+  "keywords": [
+   "Buchholz",
+   "sudden pressure",
+   "relief device",
+   "gas relay",
+   "fault"
+  ],
+  "sources": [
+   {
+    "name": "FIST 3-30 Transformer Maintenance",
+    "publisher": "U.S. Department of the Interior, Bureau of Reclamation",
+    "documentType": "government-guide",
+    "url": "https://corpora.tika.apache.org/base/docs/govdocs1/091/091717.pdf",
+    "documentRef": "Facilities Instructions, Standards, and Techniques Volume 3-30",
+    "publishedOrRevision": "Last updated October 2000",
+    "retrievedAt": "2026-12-18",
+    "section": "4.1.5 Pressure Relief Devices; 4.1.6 Sudden Pressure Relay; 4.1.7 Buchholz Relay"
+   }
+  ]
+ },
+ {
+  "id": "transformer-bushing-failures",
+  "equipment": "transformer",
+  "kind": "fault",
+  "title": "Transformer bushing problems: moisture, hot connections and flashover",
+  "summary": "About 90 percent of preventable bushing failures are said to come from moisture entering through leaky gaskets, cracks or seals; failed bushings can fail explosively. Infrared scanning and oil level checks catch hot connections and leaks early.",
+  "symptoms": [
+   "One phase markedly hotter than the others in an infrared scan (probably a bad connection)",
+   "Low bushing oil level, with or without a visible leak",
+   "Pointer on a level gauge that never moves with temperature",
+   "Carbon tracking on the porcelain, or corona creeping lower down the bushing"
+  ],
+  "possibleCauses": [
+   "Moisture ingress through gaskets, cracks or seals",
+   "Contamination on the porcelain (salt, dust) leading to flashover",
+   "A stuck level gauge together with a small leak can cause an explosive failure",
+   "A bad connection inside the tank usually also shows ethane and ethylene in DGA"
+  ],
+  "diagnostics": [
+   "Visual check with binoculars and infrared scan after one month of service and yearly",
+   "Doble (power factor) testing every 3 to 5 years, yearly as bushings age, comparing against baseline",
+   "Check torque and gasket compression if oil is low with an external leak"
+  ],
+  "actions": [
+   "Clean and wax or grease contaminated porcelain with approved methods",
+   "Replace bushings with large cracks, large chips or internal leaks"
+  ],
+  "cautions": [
+   "Never open a bushing fill plug while the bushing is hot: some are pressurised with nitrogen and hot oil can gush out; follow the manufacturer's allowed temperature range"
+  ],
+  "relatedSignals": [
+   "Temperature"
+  ],
+  "keywords": [
+   "bushing",
+   "Doble",
+   "corona",
+   "flashover",
+   "hot connection"
+  ],
+  "sources": [
+   {
+    "name": "FIST 3-30 Transformer Maintenance",
+    "publisher": "U.S. Department of the Interior, Bureau of Reclamation",
+    "documentType": "government-guide",
+    "url": "https://corpora.tika.apache.org/base/docs/govdocs1/091/091717.pdf",
+    "documentRef": "Facilities Instructions, Standards, and Techniques Volume 3-30",
+    "publishedOrRevision": "Last updated October 2000",
+    "retrievedAt": "2026-12-18",
+    "section": "4.1.8 Transformer Bushings"
+   }
+  ]
+ },
+ {
+  "id": "transformer-moisture-and-oil-sealing",
+  "equipment": "transformer",
+  "kind": "fault",
+  "title": "Moisture and air ingress in oil-filled transformers",
+  "summary": "Oxygen together with moisture greatly accelerates deterioration of the cellulose insulation and the oil, causing sludge and reducing dielectric strength. Sealing systems exist to keep air and moisture out, and leaks show up as rising oxygen, nitrogen and moisture in dissolved gas analysis.",
+  "symptoms": [
+   "Rising oxygen, nitrogen or moisture in DGA",
+   "Gas bladder or Buchholz alarms",
+   "Nitrogen use above normal on a blanketed transformer"
+  ],
+  "possibleCauses": [
+   "Leaking gaskets or seals",
+   "Undersized or blocked piping between a conservator and its air dryer, creating a vacuum that pulls air in at gaskets",
+   "Failed conservator bladder or diaphragm",
+   "Pressure on nitrogen-blanketed tanks falling too low so moist air is drawn in"
+  ],
+  "diagnostics": [
+   "Compare oxygen and nitrogen trends in DGA",
+   "Check nitrogen pressure gauges against the weekly data sheets: a gauge that never varies with temperature is defective"
+  ],
+  "actions": [
+   "Keep nitrogen pressure up: never allow it to fall below about 1 psi in cold weather; bring it to about 2.5 to 3 psi",
+   "Change desiccant air-dryer material when about a third has changed colour",
+   "Use nitrogen that meets the transformer specification, not just any cylinder"
+  ],
+  "relatedSignals": [
+   "Pressure",
+   "Temperature"
+  ],
+  "keywords": [
+   "conservator",
+   "bladder",
+   "nitrogen blanket",
+   "gasket",
+   "moisture",
+   "air dryer"
+  ],
+  "sources": [
+   {
+    "name": "FIST 3-30 Transformer Maintenance",
+    "publisher": "U.S. Department of the Interior, Bureau of Reclamation",
+    "documentType": "government-guide",
+    "url": "https://corpora.tika.apache.org/base/docs/govdocs1/091/091717.pdf",
+    "documentRef": "Facilities Instructions, Standards, and Techniques Volume 3-30",
+    "publishedOrRevision": "Last updated October 2000",
+    "retrievedAt": "2026-12-18",
+    "section": "4.2 Oil Preservation Sealing Systems; 4.3 Gaskets"
+   }
+  ]
+ },
+ {
+  "id": "transformer-routine-inspection",
+  "equipment": "transformer",
+  "kind": "preventive-maintenance",
+  "title": "Routine transformer inspection and maintenance intervals (Reclamation guidance)",
+  "summary": "Reclamation's manual bases a transformer maintenance programme on thorough routine inspections in addition to daily or weekly data gathering. Remote monitoring never substitutes for inspection by competent people.",
+  "diagnostics": [
+   "Oil-filled: after one month and then yearly, in-depth inspection, DGA, infrared scan of tank, cooling system, bushings and wiring, test of controls, relays, gauges and alarms, check of fans and pumps",
+   "Every 3 to 5 years: test sudden pressure and Buchholz relays, check oil level indicators, Doble test transformer and bushings, check diaphragm or bladder condition",
+   "Dry-type: infrared scan when new, after a week and yearly, compare loading with nameplate; check ventilation; inspect windings annually if permitted",
+   "Look at the data sheets first: gauges that never change with season or load indicate a stuck gauge or wrongly filled forms"
+  ],
+  "actions": [
+   "Dry-type cleaning: vacuum first, then low-pressure dry air (20 to 25 psi) after de-energising; look for discoloured copper or insulation (overheating), loose or corroded connections and carbon tracking",
+   "Keep the area clear of debris and storage; ventilate transformer rooms"
+  ],
+  "cautions": [
+   "De-energise before cleaning a transformer that has exposed energised conductors"
+  ],
+  "relatedSignals": [
+   "Temperature",
+   "Current"
+  ],
+  "keywords": [
+   "inspection interval",
+   "infrared",
+   "dry type",
+   "maintenance programme"
+  ],
+  "sources": [
+   {
+    "name": "FIST 3-30 Transformer Maintenance",
+    "publisher": "U.S. Department of the Interior, Bureau of Reclamation",
+    "documentType": "government-guide",
+    "url": "https://corpora.tika.apache.org/base/docs/govdocs1/091/091717.pdf",
+    "documentRef": "Facilities Instructions, Standards, and Techniques Volume 3-30",
+    "publishedOrRevision": "Last updated October 2000",
+    "retrievedAt": "2026-12-18",
+    "section": "Dry Type and Oil-Filled Transformer Maintenance Summary tables; 3.1.1; 4. Oil-Filled Transformer Inspections"
+   }
+  ]
+ }
+]

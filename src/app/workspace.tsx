@@ -9,7 +9,7 @@ import type { Analysis, InvStatus, OrgUser, SignalConfig, Lifecycle, OrgInvestig
 export interface State { users: OrgUser[]; investigations: OrgInvestigation[]; mode: 'org' | 'demo'; org: Organization | null; assets: OrgAsset[]; readings: Reading[]; analyses: Record<string, Analysis>; maintenance: MaintenanceRecord[]; /** Plan of this organization's owner, set by the server (signed in). Local mode uses the browser's own plan. */ orgPlan?: PlanId }
 export interface Membership { orgId: string; orgName: string; role: string }
 export interface AccountUser { id: string; name: string; email: string }
-type Extra = 'plan' | 'planInfo' | 'usage' | 'canCreateOrg' | 'canAddMember' | 'setPlan' | 'loading' | 'user' | 'remote' | 'memberships' | 'role' | 'can' | 'clearError' | 'login' | 'register' | 'logout' | 'failedLogin' | 'passwordReset' | 'startPasswordReset' | 'cancelPasswordReset' | 'resetPassword' | 'changePassword'
+type Extra = 'plan' | 'planInfo' | 'usage' | 'canCreateOrg' | 'canAddMember' | 'setPlan' | 'loading' | 'switching' | 'user' | 'remote' | 'memberships' | 'role' | 'can' | 'clearError' | 'login' | 'register' | 'logout' | 'failedLogin' | 'passwordReset' | 'startPasswordReset' | 'cancelPasswordReset' | 'resetPassword' | 'changePassword'
 /** What the active plan allows and how much of it is used. Limits come from src/data/plans.ts. */
 export interface Usage { organizations: number; members: number; /** Plan that governs members in the active organization (its owner's). */ memberPlan: Plan }
 interface WS extends State {
@@ -19,6 +19,8 @@ interface WS extends State {
   /** Moves to another plan. Resolves to an error message when refused (for example usage that would not fit), or null on success. */
   setPlan: (id: PlanId) => Promise<string | null>
   loading: boolean; user: AccountUser | null; remote: boolean; memberships: Membership[]
+  /** Signed in: another organization's workspace is being fetched after the person picked it. Pages show their loading skeleton for that wait. Never true for the background re-sync (focus), which keeps the current data on screen, nor in local mode (switching is instant there). */
+  switching: boolean
   /** The signed-in member's role in the active organization. Local mode (no accounts) is always its Owner. */
   role: string
   /** Whether that role holds a capability. Same table the API enforces (src/data/permissions.ts); the API remains the authority. */
@@ -34,6 +36,8 @@ interface WS extends State {
   resetPassword: (email: string, newPassword: string) => Promise<boolean>
   /** Signed in: changes the password after the server checks the current one. The server ends every session on success, this one included: the caller shows the notice and then calls logout. */
   changePassword: (currentPassword: string, newPassword: string) => Promise<{ ok: true } | { ok: false; status: number; message: string }>
+  /** Signed in: calls an endpoint of the active organization and adopts the refreshed workspace the API returns. Notifies and re-syncs on failure. Undefined in local mode. */
+  orgCall?: <T extends object = object>(method: string, path: string, body?: unknown) => Promise<{ workspace: Partial<State> } & T>
   addAssets: (list: Omit<OrgAsset, 'createdAt' | 'lifecycle'>[]) => void | Promise<void>
   createOrg: (o: Omit<Organization, 'id'>) => void
   addAsset: (a: Omit<OrgAsset, 'createdAt' | 'lifecycle'>) => void | Promise<void>
@@ -80,6 +84,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   setDisplayTimezone(st.org?.timezone) // idempotent; must be set before children render times
   // Signed in: the server is the source of truth. Signed out: local mode (data stays in this browser).
   const [token, setTokenState] = useState(getToken), [user, setUser] = useState<AccountUser | null>(null), [memberships, setMemberships] = useState<Membership[]>([]), [activeOrg, setActiveOrg] = useState<string | null>(null), [failedLogin, setFailedLogin] = useState<string | null>(null), [passwordReset, setPasswordReset] = useState<{ email: string } | null>(null), [resolvedToken, setResolvedToken] = useState<string | null>(null), [localPlan, setLocalPlan] = useState<PlanId>(loadPlan), [accountPlan, setAccountPlan] = useState<PlanId>(DEFAULT_PLAN)
+  const [switching, setSwitching] = useState(false)
   const remote = !!token && !!user
   const toast = useToast(), notifyError = (m: string) => { toast.error(m) }
   // The live role comes from the workspace snapshot (refreshed after every call and on focus), so a reassignment reaches this person's permissions without a sign-in.
@@ -138,6 +143,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   }, [remote, activeOrg]) // eslint-disable-line react-hooks/exhaustive-deps
   const fire = (p: Promise<unknown>) => { p.catch(() => undefined) } // failures surface as error notifications
   const remoteActions = {
+    orgCall: call,
     orgs: memberships.filter(m => m.orgId !== activeOrg).map(m => ({ id: m.orgId, name: m.orgName })),
     createOrg: (o: Omit<Organization, 'id'>) => fire((async () => {
       if (!canCreateOrg) { notifyError(orgLimitMessage(planInfo)); throw new Error(orgLimitMessage(planInfo)) }
@@ -159,7 +165,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     addInvNote: (id: string, text: string) => fire(call('POST', `/investigations/${id}/notes`, { text })),
     addMaintenance: (assetId: string, title: string, extra?: Partial<MaintenanceRecord>) => fire(call('POST', '/maintenance', { assetId, title, ...extra })),
     setMaintenanceStatus: (id: string, status: MaintStatus) => fire(call('PATCH', `/maintenance/${id}`, { status })),
-    switchOrg: (id: string) => fire(loadOrg(id).catch(e => { notifyError(errMsg(e)); throw e })),
+    // `finally` ends the wait whether the workspace arrived or the request failed, so a skeleton never outlives its request.
+    switchOrg: (id: string) => { setSwitching(true); fire(loadOrg(id).catch(e => { notifyError(errMsg(e)); throw e }).finally(() => setSwitching(false))) },
     newOrg: () => { if (!canCreateOrg) { notifyError(orgLimitMessage(planInfo)); return }; setActiveOrg(null); setSt({ ...EMPTY }) },
     reset: () => fire((async () => { try { await api('DELETE', `/orgs/${activeOrg}`); const rest = memberships.filter(x => x.orgId !== activeOrg); setMemberships(rest); if (rest[0]) await loadOrg(rest[0].orgId); else { setActiveOrg(null); setSt({ ...EMPTY }) } } catch (e) { notifyError(errMsg(e)); throw e } })()),
   }
@@ -239,7 +246,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         setLocalPlan(id); return null
       },
       // Derived from the token itself: a token whose session has not been resolved yet is loading on the very render it appears. (A separate 'tried' flag that an effect reset a render late let one render through with the token set, no user and an empty workspace, which the Overview read as a brand-new account and answered with onboarding.)
-      loading: !!token && resolvedToken !== token, user, remote, memberships, role: myRole, can: (cap: Cap) => roleCan(cap, myRole), failedLogin, clearError: () => { setFailedLogin(null); toast.dismiss(LOGIN_TOAST) },
+      loading: !!token && resolvedToken !== token, switching, user, remote, memberships, role: myRole, can: (cap: Cap) => roleCan(cap, myRole), failedLogin, clearError: () => { setFailedLogin(null); toast.dismiss(LOGIN_TOAST) },
       passwordReset,
       startPasswordReset: () => { setPasswordReset({ email: failedLogin ?? '' }); setFailedLogin(null); toast.dismiss(LOGIN_TOAST) },
       cancelPasswordReset: () => { setPasswordReset(null) },
@@ -247,10 +254,10 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       changePassword: async (currentPassword: string, newPassword: string) => { try { await api('POST', '/auth/change-password', { currentPassword, newPassword }); return { ok: true as const } } catch (e) { return { ok: false as const, status: e instanceof ApiError ? e.status : 0, message: errMsg(e) } } },
       login: (email: string, password: string) => authCall('/auth/login', { email, password }),
       register: (name: string, email: string, password: string) => authCall('/auth/register', { name, email, password }),
-      logout: () => { setToken(null); setTokenState(null); setUser(null); setMemberships([]); setActiveOrg(null); setFailedLogin(null); toast.dismiss(LOGIN_TOAST); setPasswordReset(null); setSt(load()); setAccountPlan(DEFAULT_PLAN); setLocalPlan(loadPlan()) },
+      logout: () => { setToken(null); setTokenState(null); setUser(null); setSwitching(false); setMemberships([]); setActiveOrg(null); setFailedLogin(null); toast.dismiss(LOGIN_TOAST); setPasswordReset(null); setSt(load()); setAccountPlan(DEFAULT_PLAN); setLocalPlan(loadPlan()) },
     }
     return { ...local, ...(remote ? remoteActions : {}), ...extra } as WS
-  }, [st, others, token, resolvedToken, user, memberships, activeOrg, failedLogin, passwordReset, localPlan, accountPlan]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [st, others, token, resolvedToken, switching, user, memberships, activeOrg, failedLogin, passwordReset, localPlan, accountPlan]) // eslint-disable-line react-hooks/exhaustive-deps
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 

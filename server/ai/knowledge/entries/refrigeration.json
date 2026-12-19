@@ -1,0 +1,94 @@
+[
+ {
+  "id": "refrigeration-high-compressor-discharge-temperature",
+  "equipment": "refrigeration",
+  "kind": "fault",
+  "title": "High discharge temperature on a refrigeration compressor",
+  "summary": "Compressor overheating is described as one of the most serious compressor problems today, so discharge line temperature should always be measured when troubleshooting. A system with high condensing temperature usually has high discharge temperature, and a higher compression ratio means more heat of compression.",
+  "symptoms": [
+   "Discharge line temperature above the safe limit (this article says to keep it under 225 °F)",
+   "High compressor amperage with a dirty condenser example",
+   "Low suction pressure"
+  ],
+  "possibleCauses": [
+   "Dirty condenser coil raising condensing temperature",
+   "High compression ratio from low suction pressure (improperly fitted components, faulty metering devices, clogged filters or strainers, pressure drop)",
+   "Sustained overheating leads to worn rings, acid formation and oil breakdown; the discharge valve itself runs about 75 °F hotter than the discharge line reading"
+  ],
+  "diagnostics": [
+   "Measure discharge line temperature, condensing and evaporating pressures and temperatures, and amperage together",
+   "Compare the compression ratio"
+  ],
+  "actions": [
+   "Clean the condenser and correct the cause of low suction pressure before running the compressor for long"
+  ],
+  "cautions": [
+   "A high discharge temperature does not always mean a high condensing temperature"
+  ],
+  "relatedSignals": [
+   "Temperature",
+   "Pressure",
+   "Current"
+  ],
+  "keywords": [
+   "discharge line temperature",
+   "compression ratio",
+   "condenser",
+   "superheat"
+  ],
+  "sources": [
+   {
+    "name": "What Causes High Compressor Discharge Temperatures?",
+    "publisher": "ACHR News (BNP Media)",
+    "documentType": "engineering-publication",
+    "url": "https://www.achrnews.com/articles/152881-what-causes-high-compressor-discharge-temperatures",
+    "retrievedAt": "2026-12-18",
+    "section": "Compressor discharge temperature; Low Suction Pressure"
+   }
+  ]
+ },
+ {
+  "id": "refrigeration-worn-rings-or-leaky-valves",
+  "equipment": "refrigeration",
+  "kind": "fault",
+  "title": "Worn piston rings or leaking compressor valves in a refrigeration system",
+  "summary": "Damaged rings or valves let refrigerant leak back inside the compressor, so it pumps less refrigerant. Typical effects are low head pressure, high suction pressure and low amp draw, and in severe cases a lower discharge temperature because so little refrigerant is flowing.",
+  "symptoms": [
+   "Higher than normal discharge temperatures in moderate cases",
+   "Low condensing (head) pressure and temperature",
+   "High suction pressure",
+   "Low amp draw from reduced refrigerant flow",
+   "High superheat entering the compressor (may be near normal if the valve problem is mild)"
+  ],
+  "possibleCauses": [
+   "Damaged or sludged discharge valve not seating, giving low head pressure",
+   "Valves warped by compressor overheating",
+   "Overheating the compressor or running low on oil"
+  ],
+  "diagnostics": [
+   "Compare discharge, suction and head pressures, amperage and superheat together rather than one reading",
+   "Note the discharge line temperature limit stated in this article is 250 °F measured about 2 inches from the compressor"
+  ],
+  "relatedSignals": [
+   "Pressure",
+   "Temperature",
+   "Current"
+  ],
+  "keywords": [
+   "piston rings",
+   "valve",
+   "head pressure",
+   "amp draw"
+  ],
+  "sources": [
+   {
+    "name": "Troubleshooting Worn Rings and Leaky Valves",
+    "publisher": "ACHR News (BNP Media)",
+    "documentType": "engineering-publication",
+    "url": "https://achrnews.com/articles/153028-troubleshooting-worn-rings-and-leaky-valves",
+    "retrievedAt": "2026-12-18",
+    "section": "Compressor amperage; Compressor discharge temperature"
+   }
+  ]
+ }
+]

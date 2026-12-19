@@ -92,3 +92,6 @@ temp/
 
 Desktop.ini
 *.lnk
+# --- Mastra AI local stores (conversations and the knowledge index) -----------
+server/data/mastra.db*
+server/data/knowledge.db*

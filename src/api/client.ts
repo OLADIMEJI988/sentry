@@ -1,5 +1,7 @@
 // A trailing slash on VITE_API_URL ("https://api.example.com/") is tolerated, so the request path never becomes "//api".
 let base = `${String(import.meta.env?.VITE_API_URL ?? "").replace(/\/+$/, "")}/api`;
+/** Absolute URL of an API path, for callers that cannot use `api()` (the streaming chat). */
+export const apiUrl = (path: string) => base + path;
 export const setApiBase = (url: string) => {
   base = url;
 };

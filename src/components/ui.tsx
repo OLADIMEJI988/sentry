@@ -298,7 +298,11 @@ export const EmptyState = ({
 );
 
 /**
- * Brand loading state: the Sentry mark held perfectly still while a soft band of light sweeps across it
+ * Brand loading state, reserved for authentication: signing in, a new account's automatic sign-in and restoring a
+ * stored session (the gate in app/App.tsx). Loading inside the signed-in app, Local Mode included, uses page and
+ * section skeletons instead (components/Skeleton.tsx, components/PageSkeletons.tsx).
+ *
+ * The Sentry mark held perfectly still while a soft band of light sweeps across it
  * (styles: `.logo-sweep` in index.css). Rendered through a portal into <body> so it centres on the viewport
  * even when the caller sits inside a transformed ancestor (AppShell's animated <main>).
  * - `fullPage`: opaque, blocks the app. Used while the workspace itself is loading.

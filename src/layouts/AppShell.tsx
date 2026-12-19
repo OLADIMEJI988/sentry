@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
+import { LogIn, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import AnimatedIcon from "../components/AnimatedIcon";
 import {
   BellIcon,
@@ -8,6 +9,7 @@ import {
   GaugeIcon,
   LayersIcon,
   MenuIcon,
+  SparklesIcon,
   MonitorIcon,
   MoonIcon,
   RadarIcon,
@@ -25,8 +27,14 @@ import ScrollToTop from "../components/ScrollToTop";
 import { useOnboarding, NEXT_CAPTION, SETUP_STEPS } from "../app/setupProgress";
 import { useScrollableAttr } from "./useScrollableAttr";
 import OrgSwitcher from "../components/OrgSwitcher";
+import AiHeaderButton from "../components/AiHeaderButton";
+import AiUpgradeBanner from "../components/AiUpgradeBanner";
+import { aiNeedsUpgrade, useAiAccess } from "../app/aiAccess";
 import SlidingThumb from "../components/SlidingThumb";
-import { Badge, btn, LoadingState } from "../components/ui";
+import RailTooltip from "../components/RailTooltip";
+import { useSidebar } from "../hooks/useSidebar";
+import { Badge, btn } from "../components/ui";
+import { GenericPageSkeleton } from "../components/PageSkeletons";
 import { alerts } from "../data/alerts";
 import { deriveAlerts, useWorkspace } from "../app/workspace";
 import { useTheme, type ThemePref } from "../app/theme";
@@ -132,6 +140,48 @@ function LocalModeBanner() {
   );
 }
 
+
+/** Icon-only forms of the sidebar footer cards, used when the sidebar is the compact rail. Same data, same destinations. */
+function SetupChip({ resume }: { resume: boolean }) {
+  const p = useOnboarding();
+  if (!p.active) return null;
+  const text = `Workspace setup · step ${p.step} of ${SETUP_STEPS.length}`;
+  const chip = (
+    <span
+      role="progressbar"
+      aria-label="Workspace setup"
+      aria-valuemin={1}
+      aria-valuemax={SETUP_STEPS.length}
+      aria-valuenow={p.step}
+      aria-valuetext={`Step ${p.step} of ${SETUP_STEPS.length}`}
+      className="grid size-8 place-items-center rounded-lg border border-border bg-bg text-xxs font-medium tabular-nums text-[#735ee9]"
+    >
+      {p.step}/{SETUP_STEPS.length}
+    </span>
+  );
+  return (
+    <RailTooltip text={`${text}: ${NEXT_CAPTION[p.step - 1]}`}>
+      {resume ? (
+        <Link to="/" aria-label={text} className="rounded-lg">
+          {chip}
+        </Link>
+      ) : (
+        chip
+      )}
+    </RailTooltip>
+  );
+}
+
+function RailLink({ to, label, tip, children, primary = false }: { to: string; label: string; tip: string; children: React.ReactNode; primary?: boolean }) {
+  return (
+    <RailTooltip text={tip}>
+      <Link to={to} aria-label={label} className={`${btn(primary ? "primary" : "outline", "sm", true)} min-h-0`}>
+        {children}
+      </Link>
+    </RailTooltip>
+  );
+}
+
 export default function AppShell() {
   const loc = useLocation(),
     ws = useWorkspace(),
@@ -140,11 +190,29 @@ export default function AppShell() {
     [navOpen, setNavOpen] = useState(false),
     { pref, resolved, setPref } = useTheme(),
     counts = useNavCounts(),
+    ai = useAiAccess(),
     onboarding = useOnboarding(),
     // While the Overview onboarding is showing, the header and sidebar read "Set up your workspace" (see Paper).
     // With other organizations on the account the organization switcher stays, so setup can always be left.
     settingUp =
-      !demo && onboarding.active && loc.pathname === "/" && !ws.orgs.length;
+      !demo && onboarding.active && loc.pathname === "/" && !ws.orgs.length,
+    // Icon-only rail: always on tablet, user's choice on desktop (see useSidebar).
+    { compact, canToggle, toggle } = useSidebar();
+  // The footer's theme switcher is a row when the sidebar is expanded and a column when it is the rail, and it stays
+  // mounted across the change. For as long as the sidebar is resizing (its width transition is 200ms) the switcher's
+  // thumb is held to its option instead of gliding, so it can't slide vertically between the two layouts.
+  // Set while rendering (not in an effect), so the very commit that flips `compact` already has it.
+  const [seenCompact, setSeenCompact] = useState(compact);
+  const [resizing, setResizing] = useState(false);
+  if (seenCompact !== compact) {
+    setSeenCompact(compact);
+    setResizing(true);
+  }
+  useEffect(() => {
+    if (!resizing) return;
+    const t = setTimeout(() => setResizing(false), 260); // 200ms width transition + a frame or two to settle
+    return () => clearTimeout(t);
+  }, [resizing, compact]); // a quick second toggle restarts the wait
   // Below the tablet breakpoint the sidebar is an off-canvas drawer: close it on navigation and on Escape.
   useEffect(() => setNavOpen(false), [loc.pathname]);
   useEffect(() => {
@@ -188,7 +256,10 @@ export default function AppShell() {
           detail: x.detail,
         }));
   return (
-    <div className="min-h-screen bg-bg-subtle md:grid md:grid-cols-[3.5rem_1fr] lg:grid-cols-[var(--container-sidebar)_1fr]">
+    <div
+      className="min-h-screen bg-bg-subtle md:grid md:grid-cols-[var(--sidebar-w)_1fr] md:transition-[grid-template-columns] md:duration-200 md:ease-out"
+      style={{ "--sidebar-w": compact ? "4.2rem" : "var(--container-sidebar)" } as React.CSSProperties}
+    >
       <ScrollToTop />
       {/* <a
         href="#main"
@@ -205,82 +276,189 @@ export default function AppShell() {
       )}
       <aside
         id="sidebar"
-        className={`fixed inset-y-0 left-0 z-40 flex w-(--container-sidebar) flex-col border-r border-border bg-bg-subtle transition-transform duration-200 md:sticky md:top-0 md:z-auto md:h-screen md:w-auto md:translate-x-0 md:self-start md:border-r-0 ${navOpen ? "translate-x-0" : "-translate-x-full max-md:invisible"}`}
+        data-rail={compact ? "" : undefined}
+        className={`fixed inset-y-0 left-0 z-40 flex w-(--container-sidebar) flex-col border-r border-border bg-bg-subtle transition-transform duration-200 md:sticky md:top-0 md:z-auto md:h-screen md:w-auto md:translate-x-0 md:self-start md:overflow-x-hidden md:border-r-0 ${navOpen ? "translate-x-0" : "-translate-x-full max-md:invisible"}`}
       >
-        <div className="relative flex h-[57px] shrink-0 items-center gap-2.5 px-4 after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-border md:max-lg:justify-center md:max-lg:px-0 md:max-lg:after:inset-x-2">
-          <span className="grid size-[30px] shrink-0 place-items-center rounded-md bg-fill">
-            <img
-              src={resolved === "dark" ? "/logo_light.png" : "/logo_dark.png"}
-              alt="Sentry"
-              className="size-5 object-contain"
-            />
-          </span>
-          <div className="min-w-0 md:max-lg:hidden">
-            <div className="text-md font-medium leading-none text-text">
-              Sentry
-            </div>
-            <div className="mt-1 text-xs text-text-muted">
-              Predictive maintenance
-            </div>
-          </div>
+        <div
+          className={`relative flex h-[57px] shrink-0 items-center after:absolute after:bottom-0 after:h-px after:bg-border md:transition-[padding] md:duration-200 ${compact ? "px-[calc((var(--sidebar-w)_-_30px)_/_2)] after:inset-x-2" : "pl-4 pr-3 after:inset-x-3"}`}
+        >
+          {compact && canToggle ? (
+            <RailTooltip text="Expand sidebar">
+              <button
+                aria-label="Expand sidebar"
+                aria-expanded={false}
+                aria-controls="sidebar"
+                onClick={toggle}
+                className="group/logo relative grid size-[30px] cursor-pointer place-items-center rounded-md bg-fill text-text-muted hover:text-text"
+              >
+                <img
+                  src={resolved === "dark" ? "/logo_light.png" : "/logo_dark.png"}
+                  alt=""
+                  className="size-5 object-contain transition-opacity group-hover/logo:opacity-0 group-focus-visible/logo:opacity-0"
+                />
+                <PanelLeftOpen
+                  aria-hidden
+                  className="absolute size-icon-lg opacity-0 transition-opacity group-hover/logo:opacity-100 group-focus-visible/logo:opacity-100"
+                />
+              </button>
+            </RailTooltip>
+          ) : (
+            <span className="grid size-[30px] shrink-0 place-items-center rounded-md bg-fill">
+              <img
+                src={resolved === "dark" ? "/logo_light.png" : "/logo_dark.png"}
+                alt="Sentry"
+                className="size-5 object-contain"
+              />
+            </span>
+          )}
+          {!compact && (
+            <>
+              <div className="ml-2.5 min-w-0 flex-1 whitespace-nowrap">
+                <div className="text-md font-medium leading-none text-text">
+                  Sentry
+                </div>
+                <div className="mt-1 truncate text-xs text-text-muted">
+                  Predictive maintenance
+                </div>
+              </div>
+              {canToggle && (
+                <RailTooltip text="Minimize sidebar" className="shrink-0">
+                  <button
+                    aria-label="Minimize sidebar"
+                    aria-expanded
+                    aria-controls="sidebar"
+                    onClick={toggle}
+                    className={`${btn("ghost", "sm", true)} min-h-0`}
+                  >
+                    <PanelLeftClose aria-hidden className="size-icon-lg" />
+                  </button>
+                </RailTooltip>
+              )}
+            </>
+          )}
         </div>
         <nav
           ref={navRef}
           aria-label="Primary"
-          className="flex-1 space-y-1.5 overflow-y-auto p-3 data-scrollable:overscroll-y-none md:max-lg:px-2"
+          className={`chat-scroll flex-1 space-y-1.5 overflow-y-auto overflow-x-hidden data-scrollable:overscroll-y-none md:transition-[padding] md:duration-200 ${compact ? "px-2 py-3" : "p-3"}`}
         >
           {nav.map(({ to, label, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={to === "/"}
-              title={label}
-              aria-description={counts?.[to as keyof typeof counts]?.label}
-              className={({ isActive }) =>
-                `group relative flex h-nav-item items-center gap-2.5 rounded-lg px-1 text-sm transition-colors focus-visible:outline-offset-[-2px] md:max-lg:justify-center ${isActive ? "bg-fill font-semibold text-text" : "font-medium text-text-muted hover:bg-fill/55 hover:text-text"}`
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <span
-                    className={`grid size-6 shrink-0 place-items-center rounded-[7px] ${isActive ? "bg-bg" : ""}`}
-                  >
-                    <AnimatedIcon
-                      icon={Icon}
-                      className={`size-icon ${isActive ? "text-text" : "text-icon group-hover:text-text"}`}
-                    />
-                  </span>
-                  <span className="md:max-lg:hidden">{label}</span>
-                  {(() => {
-                    const count = counts?.[to as keyof typeof counts];
+            <RailTooltip key={to} text={label} enabled={compact}>
+              <NavLink
+                to={to}
+                end={to === "/"}
+                title={compact ? undefined : label}
+                aria-description={counts?.[to as keyof typeof counts]?.label}
+                className={({ isActive }) =>
+                  `group relative flex h-9 items-center rounded-lg text-[13px] leading-5 transition-colors focus-visible:outline-offset-[-2px] ${compact ? "px-[calc((var(--sidebar-w)_-_28px)_/_2_-_0.5rem)]" : "px-1"} ${isActive ? "bg-fill font-semibold text-text" : "font-medium text-text-muted hover:bg-fill/55 hover:text-text"}`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <span
+                      className={`grid size-7 shrink-0 place-items-center rounded-[8px] ${isActive ? "bg-bg" : ""}`}
+                    >
+                      <AnimatedIcon
+                        icon={Icon}
+                        className={`size-[16px] ${isActive ? "text-text" : "text-icon group-hover:text-text"}`}
+                      />
+                    </span>
+                    <span
+                      className={`overflow-hidden whitespace-nowrap transition-[max-width,margin,opacity] duration-200 ${compact ? "ml-0 max-w-0 opacity-0" : "ml-2.5 max-w-[180px] opacity-100"}`}
+                    >
+                      {label}
+                    </span>
+                    {(() => {
+                      const count = counts?.[to as keyof typeof counts];
 
-                    return count && count.value > 0 ? (
-                      <span
-                        className={`nav-count nav-count-${count.tone} ml-3`}
-                        aria-hidden
-                      >
-                        {count.value.toLocaleString()}
-                      </span>
-                    ) : null;
-                  })()}
-                </>
-              )}
-            </NavLink>
+                      return count && count.value > 0 ? (
+                        <span
+                          className={`nav-count nav-count-${count.tone} ${compact ? "" : "ml-3"}`}
+                          aria-hidden
+                        >
+                          {compact && count.value > 99 ? "99+" : count.value.toLocaleString()}
+                        </span>
+                      ) : null;
+                    })()}
+                  </>
+                )}
+              </NavLink>
+            </RailTooltip>
           ))}
         </nav>
-        <div className="space-y-3 border-t border-border p-3 text-xs md:max-lg:hidden">
+        {compact ? (
+          <div className="flex flex-col items-center gap-3 border-t border-border px-2 py-3 text-xs">
+            {!demo &&
+              (ws.user ? (
+                <SetupChip resume={loc.pathname !== "/"} />
+              ) : (
+                <RailLink to="/login" label="Sign in" tip="Local mode · Sign in">
+                  <LogIn aria-hidden className="size-icon-lg" />
+                </RailLink>
+              ))}
+            {!demo && ws.user && ws.org && !settingUp && aiNeedsUpgrade(ai) && (
+              <RailLink to="/billing" label="Upgrade to unlock Sentry AI" tip="Unlock Sentry AI · Upgrade" primary>
+                <AnimatedIcon icon={SparklesIcon} className="size-icon-lg" />
+              </RailLink>
+            )}
+            <div
+              role="radiogroup"
+              aria-label="Theme"
+              className="relative flex w-full flex-col gap-0.5 rounded-md bg-fill p-0.5"
+            >
+              <SlidingThumb hold={resizing} className="rounded-sm bg-bg shadow-popover" />
+              {themeOptions.map(({ v, label, icon: Icon }) => (
+                <RailTooltip key={v} text={label}>
+                  <button
+                    role="radio"
+                    aria-checked={pref === v}
+                    onClick={() => setPref(v)}
+                    className={`relative flex h-[26px] w-full cursor-pointer items-center justify-center rounded-sm transition-colors ${pref === v ? "text-text" : "text-text-secondary hover:text-text"}`}
+                  >
+                    <AnimatedIcon icon={Icon} className="relative size-[14px]" />
+                    <span className="sr-only">{label}</span>
+                  </button>
+                </RailTooltip>
+              ))}
+            </div>
+            <RailTooltip text={`${demo ? "Demo workspace" : "Organization"} · ${orgName}`}>
+              <span
+                role="img"
+                aria-label={`${demo ? "Demo workspace" : "Organization"}: ${orgName}`}
+                className="grid size-avatar shrink-0 place-items-center rounded-full bg-fill text-text"
+              >
+                <OrgMark name={orgName} className="size-4" />
+              </span>
+            </RailTooltip>
+            {demo && (
+              <RailTooltip text="Exit demo">
+                <button
+                  aria-label="Exit demo"
+                  onClick={ws.exitDemo}
+                  className={`${btn("outline", "sm", true)} min-h-0`}
+                >
+                  <LogOut aria-hidden className="size-icon-lg" />
+                </button>
+              </RailTooltip>
+            )}
+          </div>
+        ) : (
+        <div className="space-y-3 border-t border-border p-3 text-xs">
           {!demo &&
             (ws.user ? (
               <SetupCard resume={loc.pathname !== "/"} />
             ) : (
               <LocalModeBanner />
             ))}
+          {!demo && ws.user && ws.org && !settingUp && aiNeedsUpgrade(ai) && (
+            <AiUpgradeBanner />
+          )}
           <div
             role="radiogroup"
             aria-label="Theme"
             className="relative flex gap-0.5 rounded-md bg-fill p-0.5"
           >
-            <SlidingThumb className="rounded-sm bg-bg shadow-popover" />
+            <SlidingThumb hold={resizing} className="rounded-sm bg-bg shadow-popover" />
             {themeOptions.map(({ v, label, icon: Icon }) => (
               <button
                 key={v}
@@ -288,9 +466,9 @@ export default function AppShell() {
                 aria-checked={pref === v}
                 title={label}
                 onClick={() => setPref(v)}
-                className={`relative cursor-pointer flex h-control-xs flex-1 items-center justify-center rounded-sm transition-colors ${pref === v ? "text-text" : "text-text-secondary hover:text-text"}`}
+                className={`relative cursor-pointer flex h-[26px] flex-1 items-center justify-center rounded-sm transition-colors ${pref === v ? "text-text" : "text-text-secondary hover:text-text"}`}
               >
-                <AnimatedIcon icon={Icon} className="relative size-icon-sm" />
+                <AnimatedIcon icon={Icon} className="relative size-[14px]" />
                 <span className="sr-only">{label}</span>
               </button>
             ))}
@@ -320,6 +498,7 @@ export default function AppShell() {
             </button>
           )}
         </div>
+        )}
       </aside>
       <div className="min-w-0">
         {/* The container's rounded corner belongs to its top edge, which scrolls out of view with the page; after
@@ -328,7 +507,7 @@ export default function AppShell() {
             scroll position. Size follows the container's radius token; colours are theme tokens. */}
         <div
           aria-hidden
-          className="pointer-events-none sticky top-0 z-20 hidden h-0 md:block"
+          className="pointer-events-none sticky top-0 z-[calc(var(--z-header)+1)] hidden h-0 md:block"
         >
           <svg
             viewBox="0 0 20 20"
@@ -343,7 +522,7 @@ export default function AppShell() {
           </svg>
         </div>
         <div className="flex min-h-screen flex-col overflow-clip bg-bg md:rounded-tl-2xl md:border-l md:border-t md:border-border">
-          <div className="sticky top-0 z-10 flex min-h-[57px] shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-bg px-5 py-2">
+          <div className="sticky top-0 z-(--z-header) flex min-h-[57px] shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-bg px-5 py-2">
             <button
               aria-label="Open navigation"
               aria-expanded={navOpen}
@@ -367,13 +546,14 @@ export default function AppShell() {
             <button
               aria-label="Notifications"
               onClick={() => setNotif(true)}
-              className={`${btn("ghost", "md", true)} relative max-sm:ml-auto`}
+              className={`${btn("ghost", "md", true)} relative min-h-0 min-w-0 max-sm:ml-auto`}
             >
               <AnimatedIcon icon={BellIcon} />
               {notices.length > 0 && (
                 <span className="absolute right-2 top-2 size-1.5 rounded-full bg-error ring-1 ring-bg" />
               )}
             </button>
+            {!demo && ws.user && ws.org && !settingUp && <AiHeaderButton access={ai} />}
             <Drawer
               open={notif}
               title="Notifications"
@@ -421,7 +601,8 @@ export default function AppShell() {
                 grows into the height left under the header and above any sibling sections. */}
             <div className="min-w-0 flex-1 has-[>[data-empty-state]]:flex has-[>[data-empty-state]]:flex-col">
               <ErrorBoundary key={loc.pathname}>
-                <Suspense fallback={<LoadingState />}>
+                {/* Safety net only: every route carries its own boundary and skeleton (app/App.tsx). */}
+                <Suspense fallback={<GenericPageSkeleton />}>
                   <Outlet />
                 </Suspense>
               </ErrorBoundary>

@@ -30,7 +30,10 @@ import ResetPasswordFlow from "../components/ResetPasswordFlow";
 import { useWorkspace } from "../app/workspace";
 import { useToast } from "../components/Toast";
 import RoleConfirmModal from "../components/RoleConfirmModal";
-import { RemoveMemberModal, TeamMemberModal } from "../components/TeamMemberModals";
+import {
+  RemoveMemberModal,
+  TeamMemberModal,
+} from "../components/TeamMemberModals";
 import { INDUSTRIES } from "../data/equipment";
 import { isValidTimeZone, TIMEZONES } from "../utils/time";
 import { ROLES, type OrgUser, type Organization, type Role } from "../types";
@@ -145,8 +148,12 @@ export function OrgSettings() {
     );
 
   // The dialogs show the member as the server last reported them: someone removed or reassigned elsewhere closes or updates here.
-  const liveSelected = selected ? (ws.users.find((x) => x.id === selected.id) ?? null) : null,
-    liveRemoving = removing ? (ws.users.find((x) => x.id === removing.id) ?? null) : null;
+  const liveSelected = selected
+      ? (ws.users.find((x) => x.id === selected.id) ?? null)
+      : null,
+    liveRemoving = removing
+      ? (ws.users.find((x) => x.id === removing.id) ?? null)
+      : null;
 
   const set =
     (k: keyof Organization) =>
@@ -322,18 +329,22 @@ export function OrgSettings() {
             <ul className="mb-3 divide-y divide-border text-sm">
               {ws.users.map((x) => (
                 <li key={x.id} className="flex justify-between py-1.5">
-                  {ws.can("org") ? (
-                    <button
-                      type="button"
-                      onClick={() => setSelected(x)}
-                      title={`Manage ${x.name}`}
-                      className="cursor-pointer text-left underline-offset-2 hover:underline focus-visible:underline"
-                    >
-                      {x.name}
-                    </button>
-                  ) : (
-                    <span>{x.name}</span>
-                  )}
+                  <span className="flex min-w-0 items-center gap-2">
+                    {ws.can("org") ? (
+                      <button
+                        type="button"
+                        onClick={() => setSelected(x)}
+                        title={`Manage ${x.name}`}
+                        className="cursor-pointer text-left underline-offset-2 hover:underline focus-visible:underline"
+                      >
+                        {x.name}
+                      </button>
+                    ) : (
+                      <span>{x.name}</span>
+                    )}
+                    {/* Identity, not role or position: the signed-in account's id matches this member's id. */}
+                    {/* {ws.user?.id === x.id && <Badge tone="success">You</Badge>} */}
+                  </span>
                   <span className="text-xs text-text-muted">{x.role}</span>
                 </li>
               ))}
@@ -433,24 +444,23 @@ export function OrgSettings() {
 
           {/* Signed in, Owner only: deletes the organization on the server (the API enforces Owner). Other organizations stay. */}
           {ws.user && ws.role === "Owner" && (
-              <section className="rounded-3xl border border-error/30 p-5">
-                <h2 className="text-md font-medium">Delete organization</h2>
-                <p className="mb-3 text-xs text-text-muted">
-                  Permanently delete {ws.org.name} with all its assets,
-                  readings, investigations and team access. This cannot be
-                  undone.
-                </p>
-                <button
-                  onClick={() => {
-                    setTyped("");
-                    setConfirmDelete(true);
-                  }}
-                  className={`${btn("outline")} !text-error`}
-                >
-                  Delete organization
-                </button>
-              </section>
-            )}
+            <section className="rounded-3xl border border-error/30 p-5">
+              <h2 className="text-md font-medium">Delete organization</h2>
+              <p className="mb-3 text-xs text-text-muted">
+                Permanently delete {ws.org.name} with all its assets, readings,
+                investigations and team access. This cannot be undone.
+              </p>
+              <button
+                onClick={() => {
+                  setTyped("");
+                  setConfirmDelete(true);
+                }}
+                className={`${btn("outline")} !text-error`}
+              >
+                Delete organization
+              </button>
+            </section>
+          )}
 
           {/* Local Mode only: the complement of Logout above. Signed-in users never see it, because there ws.reset
               is the server-side organization delete, not the local reset. */}

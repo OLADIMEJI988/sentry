@@ -1,0 +1,276 @@
+[
+ {
+  "id": "pump-cavitation",
+  "equipment": "pump",
+  "kind": "fault",
+  "title": "Cavitation in centrifugal pumps",
+  "summary": "Cavitation happens when liquid pressure in the impeller eye falls below the liquid's vapour pressure, forming vapour bubbles that collapse as pressure rises along the vanes. The collapses pit the impeller and cause noise and vibration.",
+  "symptoms": [
+   "Rumbling or rattling noise",
+   "High vibration levels",
+   "Pitting damage on the impeller",
+   "A slight reduction in the total head the pump develops"
+  ],
+  "possibleCauses": [
+   "Liquid pressure at the suction too low, so pressure in the impeller eye drops below vapour pressure (insufficient NPSH available compared with NPSH required)",
+   "Restriction in the suction line",
+   "Liquid close to its boiling point"
+  ],
+  "diagnostics": [
+   "Compare NPSH available with NPSH required and review the suction piping",
+   "Throttle the discharge valve: if noise and vibration fall or disappear, cavitation is being eliminated at the lower flow, which points to cavitation rather than recirculation or air entrainment"
+  ],
+  "actions": [
+   "Raise the liquid pressure at the pump suction so pressure in the impeller eye stays above vapour pressure",
+   "Remove suction restrictions"
+  ],
+  "cautions": [
+   "Cavitation damage extends to seals and bearings through the vibration it causes, not only to the impeller"
+  ],
+  "relatedSignals": [
+   "Vibration",
+   "Pressure",
+   "Flow",
+   "Temperature"
+  ],
+  "keywords": [
+   "NPSH",
+   "vapour pressure",
+   "impeller pitting",
+   "rattling noise"
+  ],
+  "sources": [
+   {
+    "name": "Pump Troubleshooting – Problems and Failures",
+    "publisher": "Pumps & Systems",
+    "documentType": "engineering-publication",
+    "url": "https://www.pumpsandsystems.com/pump-troubleshooting-problems-and-failures",
+    "publishedOrRevision": "Pumps & Systems, November 2008",
+    "retrievedAt": "2026-12-18",
+    "section": "Cavitation; Cavitation Troubleshooting"
+   }
+  ]
+ },
+ {
+  "id": "pump-cavitation-lookalikes-recirculation-air-entrainment",
+  "equipment": "pump",
+  "kind": "fault",
+  "title": "Conditions that mimic cavitation: suction or discharge recirculation and air entrainment",
+  "summary": "Noise and high vibration in a centrifugal pump can come from suction recirculation, discharge recirculation or air entrainment as well as from true cavitation. All form and collapse vapour or gas bubbles and pit the impeller, but they differ in cause and in where the damage appears, so the pump should not be assumed to be cavitating.",
+  "symptoms": [
+   "Cavitation-like noise and high vibration",
+   "Impeller pitting damage",
+   "Suction recirculation: pitting about halfway along the vanes",
+   "Discharge recirculation: pitting at the vane tips and sometimes the casing cutwater",
+   "Air entrainment: pitting in the same place as true cavitation"
+  ],
+  "possibleCauses": [
+   "Suction and discharge recirculation: operating at low flow (reported at flows below roughly 30 to 80 percent of best efficiency point depending on the impeller)",
+   "Air entrainment: turbulence in the suction line or source, too many elbows or an elbow directly on the suction flange, agitators in the supply tank, foaming or fermenting liquids, condensate near its boiling point"
+  ],
+  "diagnostics": [
+   "Throttle the discharge valve: noise and vibration that get worse indicate low-flow recirculation; little change indicates air entrainment",
+   "Compare NPSH available and required and review the suction piping layout"
+  ],
+  "actions": [
+   "Run the pump nearer its best efficiency point to relieve recirculation",
+   "Straighten and simplify the suction piping; a straight run of about five to ten pipe diameters before the first obstruction is described as ideal",
+   "Use baffles where an agitator in the supply tank creates turbulence"
+  ],
+  "relatedSignals": [
+   "Vibration",
+   "Flow",
+   "Pressure"
+  ],
+  "keywords": [
+   "air entrainment",
+   "recirculation",
+   "low flow",
+   "BEP"
+  ],
+  "sources": [
+   {
+    "name": "Pump Troubleshooting – Problems and Failures",
+    "publisher": "Pumps & Systems",
+    "documentType": "engineering-publication",
+    "url": "https://www.pumpsandsystems.com/pump-troubleshooting-problems-and-failures",
+    "publishedOrRevision": "Pumps & Systems, November 2008",
+    "retrievedAt": "2026-12-18",
+    "section": "Confusing Conditions; Cavitation Troubleshooting"
+   }
+  ]
+ },
+ {
+  "id": "pump-performance-check-against-curve",
+  "equipment": "pump",
+  "kind": "diagnostic-procedure",
+  "title": "Deciding whether a pump, its fluid or its system is the problem",
+  "summary": "Measure total dynamic head (discharge minus suction pressure, converted to head) and flow at the pump and compare the operating point with the manufacturer's pump curve. On the curve means the pump is working and the problem is the system or the pumpage; below the curve means the pump, the system or the pumpage could be responsible.",
+  "diagnostics": [
+   "Measure suction and discharge pressure and flow, and plot the operating point on the pump curve",
+   "Check the pumpage: viscosity, specific gravity and temperature changes alter head, flow and power",
+   "If the pump is not on its curve, rule out air entrainment and cavitation first; real-time vibration analysis while varying pump suction helps identify them",
+   "If it is still below the curve once those are eliminated, the cause is most likely in the pump itself"
+  ],
+  "symptoms": [
+   "Flow or head different from what the system needs",
+   "Operating point below the pump curve"
+  ],
+  "cautions": [
+   "If there is little or no head or flow on start-up, stop the pump immediately and confirm it is primed; running a pump dry may damage the seal"
+  ],
+  "relatedSignals": [
+   "Pressure",
+   "Flow",
+   "Temperature",
+   "Current"
+  ],
+  "keywords": [
+   "pump curve",
+   "total dynamic head",
+   "TDH",
+   "best efficiency point"
+  ],
+  "sources": [
+   {
+    "name": "Solutions to Common Centrifugal Pump Problems",
+    "publisher": "Pumps & Systems",
+    "documentType": "engineering-publication",
+    "url": "https://www.pumpsandsystems.com/solutions-common-centrifugal-pump-problems",
+    "retrievedAt": "2026-12-18",
+    "section": "The Pump; The Pumpage; The System"
+   }
+  ]
+ },
+ {
+  "id": "pump-low-flow-or-low-head-system-causes",
+  "equipment": "pump",
+  "kind": "fault",
+  "title": "Low flow or low head when the pump is operating on its curve",
+  "summary": "If a centrifugal pump is operating on its curve, low flow with high head usually means a restricted line, and low head with high flow means flow is escaping or bypassing where it should not. In both cases the cause is in the system, not the pump.",
+  "symptoms": [
+   "Low flow with high head",
+   "Low head with high flow"
+  ],
+  "possibleCauses": [
+   "Low flow: restriction in the suction line (cavitation likely) or the discharge line; suction static head too low; discharge static head too high; malfunctioning level or float switches",
+   "Low head: internal or external leaks, a diverter valve allowing too much bypass, a failed check valve letting flow circulate backwards through a parallel pump, a line break in a buried main",
+   "The wrong pump or the wrong impeller installed for the duty"
+  ],
+  "diagnostics": [
+   "Locate blockages and leaks from an abnormal pressure differential across the section or component involved; this is easier than measuring flow",
+   "Confirm the correct pump and impeller are fitted"
+  ],
+  "relatedSignals": [
+   "Flow",
+   "Pressure"
+  ],
+  "keywords": [
+   "restricted line",
+   "leak",
+   "check valve",
+   "bypass"
+  ],
+  "sources": [
+   {
+    "name": "Solutions to Common Centrifugal Pump Problems",
+    "publisher": "Pumps & Systems",
+    "documentType": "engineering-publication",
+    "url": "https://www.pumpsandsystems.com/solutions-common-centrifugal-pump-problems",
+    "retrievedAt": "2026-12-18",
+    "section": "The System"
+   }
+  ]
+ },
+ {
+  "id": "pump-internal-wear-or-blockage",
+  "equipment": "pump",
+  "kind": "fault",
+  "title": "Pump below its curve because of internal damage, wear or blockage",
+  "summary": "When a pump does not reach its curve and system and fluid causes have been eliminated, the likeliest causes are a damaged impeller, a blocked impeller or volute, excessive wear-ring or impeller clearance, or an incorrect drive speed.",
+  "symptoms": [
+   "Head and flow below the manufacturer's curve at the measured operating point"
+  ],
+  "possibleCauses": [
+   "Damaged impeller",
+   "Blockage in the impeller",
+   "Blockage in the volute",
+   "Excessive wear ring or impeller clearance",
+   "Incorrect drive speed"
+  ],
+  "diagnostics": [
+   "Verify drive speed externally",
+   "Investigating the other causes means opening the pump"
+  ],
+  "relatedSignals": [
+   "Flow",
+   "Pressure",
+   "Current",
+   "Vibration"
+  ],
+  "keywords": [
+   "clogged impeller",
+   "wear ring",
+   "volute"
+  ],
+  "sources": [
+   {
+    "name": "Solutions to Common Centrifugal Pump Problems",
+    "publisher": "Pumps & Systems",
+    "documentType": "engineering-publication",
+    "url": "https://www.pumpsandsystems.com/solutions-common-centrifugal-pump-problems",
+    "retrievedAt": "2026-12-18",
+    "section": "What Might Be Wrong?"
+   }
+  ]
+ },
+ {
+  "id": "pump-repeated-seal-or-bearing-failure",
+  "equipment": "pump",
+  "kind": "fault",
+  "title": "Repeated mechanical seal or bearing failures",
+  "summary": "Most pump failures show up first at the mechanical seal or the bearings, which act like fuses: when one keeps failing at a regular interval whatever type is fitted, the underlying cause is elsewhere in the pump or system and replacing the part does not fix it.",
+  "symptoms": [
+   "A seal or bearing failing at about the same interval (for example every six months) regardless of the type installed",
+   "Packing that cannot hold minimal leakage for any length of time"
+  ],
+  "possibleCauses": [
+   "Hydraulic imbalance in a double suction pump when an elbow on the suction nozzle starves one side of the impeller, causing excessive axial thrust",
+   "An undersized or deflecting shaft in an end-suction single-volute pump, made worse by operating away from the best efficiency point",
+   "Piping arrangement problems",
+   "Operating far from the best efficiency point, increasing radial loads on the shaft"
+  ],
+  "diagnostics": [
+   "Ask when the problem started and how often it recurs: a sudden onset suggests a sudden change; a regular interval suggests a systematic cause",
+   "Look at the shaft, the suction piping arrangement and the operating point relative to the best efficiency point",
+   "Track temperature, pressure, flow, vibration and power draw over time to catch gradual deterioration"
+  ],
+  "actions": [
+   "Address the root cause before replacing the seal or bearing again"
+  ],
+  "relatedSignals": [
+   "Vibration",
+   "Temperature",
+   "Pressure",
+   "Flow",
+   "Current"
+  ],
+  "keywords": [
+   "mechanical seal",
+   "shaft deflection",
+   "axial thrust",
+   "root cause"
+  ],
+  "sources": [
+   {
+    "name": "Pump Troubleshooting – Problems and Failures",
+    "publisher": "Pumps & Systems",
+    "documentType": "engineering-publication",
+    "url": "https://www.pumpsandsystems.com/pump-troubleshooting-problems-and-failures",
+    "publishedOrRevision": "Pumps & Systems, November 2008",
+    "retrievedAt": "2026-12-18",
+    "section": "Pump Failure Analysis; Frequency of Problem Occurrence; Hydraulic Imbalance; Undersized Shaft"
+   }
+  ]
+ }
+]

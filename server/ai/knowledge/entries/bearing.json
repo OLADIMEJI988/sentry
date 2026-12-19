@@ -1,0 +1,264 @@
+[
+ {
+  "id": "bearing-failure-modes-overview",
+  "equipment": "bearing",
+  "kind": "overview",
+  "title": "Rolling bearing failure modes and common causes (ISO 15243)",
+  "summary": "ISO 15243 groups rolling bearing damage into six categories: rolling contact fatigue, wear, corrosion, electrical erosion, plastic deformation, and cracking and fracture. Understanding what caused the damage matters more than naming the mode, and the most common causes are lubrication and contamination problems.",
+  "symptoms": [
+   "Excessive vibration and noise (the most frequent reasons bearings are removed from service in SKF's data)",
+   "Excessive temperature"
+  ],
+  "possibleCauses": [
+   "Lubrication: lack of lubricant, wrong lubricant, moisture or other fluids in the lubricant, degraded lubricant",
+   "Contamination: particles introduced during assembly or maintenance, particles from wear of other components such as gears, ineffective sealing, insufficient filtration",
+   "Incorrect bearing selection or application, poor mounting, mishandling"
+  ],
+  "diagnostics": [
+   "Compare load patterns on a damaged bearing with those on a well-performing one",
+   "Take a lubricant sample and compare it with fresh lubricant: check particle and moisture contamination, viscosity change and grease consistency",
+   "Examine seals, shields and sleeves",
+   "Use vibration analysis, thermography and oil analysis to detect faults before severe damage"
+  ],
+  "cautions": [
+   "If a bearing is run to seizure it may be impossible to identify the failure mode and cause",
+   "SKF's investigation data lists the five most common modes as abrasive wear (26 percent), surface-initiated fatigue (16 percent), moisture corrosion (14 percent), adhesive wear (7 percent) and current leakage erosion (7 percent), about 70 percent of those it identified; this reflects SKF's own cases, not every industry"
+  ],
+  "relatedSignals": [
+   "Vibration",
+   "Temperature"
+  ],
+  "keywords": [
+   "ISO 15243",
+   "root cause",
+   "lubrication",
+   "contamination",
+   "failure mode"
+  ],
+  "sources": [
+   {
+    "name": "Bearing damage analysis: ISO 15243 is here to help you",
+    "publisher": "SKF (Evolution technology magazine)",
+    "documentType": "manufacturer-manual",
+    "manufacturer": "SKF",
+    "url": "https://evolution.skf.com/bearing-damage-analysis-iso-15243-is-here-to-help-you",
+    "publishedOrRevision": "10 August 2022; summarises ISO 15243:2017",
+    "retrievedAt": "2026-12-18",
+    "section": "Causes for failure; ISO 15243 failure mode classification; Most common failure modes"
+   }
+  ]
+ },
+ {
+  "id": "bearing-rolling-contact-fatigue",
+  "equipment": "bearing",
+  "kind": "fault",
+  "title": "Bearing rolling contact fatigue: subsurface and surface-initiated",
+  "summary": "Subsurface fatigue comes from cyclic loading that starts microcracks below the surface and eventually spalls; it is tied to the bearing rating life. Surface-initiated fatigue starts on the rolling surface from surface distress caused by poor lubrication or poor cleanliness.",
+  "symptoms": [
+   "Spalling of raceways or rolling elements",
+   "Rising vibration and noise as spalls develop"
+  ],
+  "possibleCauses": [
+   "Normal fatigue at the end of rating life (subsurface)",
+   "Temporary overload or high stress shortening fatigue life to roughly 5 to 10 percent of the rating life",
+   "Inadequate lubricant film or overrolling of solid contamination, causing metal-to-metal contact and microcracks (surface-initiated)"
+  ],
+  "actions": [
+   "Correct lubrication and cleanliness",
+   "Check loads against the bearing selection"
+  ],
+  "relatedSignals": [
+   "Vibration",
+   "Temperature"
+  ],
+  "keywords": [
+   "spalling",
+   "L10",
+   "fatigue",
+   "microcracks"
+  ],
+  "sources": [
+   {
+    "name": "Bearing damage analysis: ISO 15243 is here to help you",
+    "publisher": "SKF (Evolution technology magazine)",
+    "documentType": "manufacturer-manual",
+    "manufacturer": "SKF",
+    "url": "https://evolution.skf.com/bearing-damage-analysis-iso-15243-is-here-to-help-you",
+    "publishedOrRevision": "10 August 2022; summarises ISO 15243:2017",
+    "retrievedAt": "2026-12-18",
+    "section": "Rolling contact fatigue (ISO 5.1)"
+   }
+  ]
+ },
+ {
+  "id": "bearing-wear",
+  "equipment": "bearing",
+  "kind": "fault",
+  "title": "Bearing wear: abrasive and adhesive (skidding or smearing)",
+  "summary": "Abrasive wear is progressive material removal, usually by particle contamination or lubricant starvation, and leaves a dull surface. Adhesive wear, also called smearing, skidding or galling, occurs when parts slide against each other, typically because the bearing is too lightly loaded.",
+  "symptoms": [
+   "Dull, worn raceways and cage pockets (abrasive)",
+   "Smeared material and frictional heat marks (adhesive)"
+  ],
+  "possibleCauses": [
+   "Contaminated lubricant or ineffective sealing",
+   "Lubricant starvation in the rolling contact",
+   "Too light a load, rolling elements accelerating as they enter the load zone, or high-speed angular contact bearings with excessive clearance (adhesive)"
+  ],
+  "actions": [
+   "Improve sealing and filtration and restore proper lubrication",
+   "Ensure a minimum load and appropriate clearance"
+  ],
+  "relatedSignals": [
+   "Vibration",
+   "Temperature"
+  ],
+  "keywords": [
+   "abrasive wear",
+   "smearing",
+   "skidding",
+   "galling",
+   "contamination"
+  ],
+  "sources": [
+   {
+    "name": "Bearing damage analysis: ISO 15243 is here to help you",
+    "publisher": "SKF (Evolution technology magazine)",
+    "documentType": "manufacturer-manual",
+    "manufacturer": "SKF",
+    "url": "https://evolution.skf.com/bearing-damage-analysis-iso-15243-is-here-to-help-you",
+    "publishedOrRevision": "10 August 2022; summarises ISO 15243:2017",
+    "retrievedAt": "2026-12-18",
+    "section": "Wear (ISO 5.2)"
+   }
+  ]
+ },
+ {
+  "id": "bearing-corrosion",
+  "equipment": "bearing",
+  "kind": "fault",
+  "title": "Bearing corrosion: moisture, fretting and false brinelling",
+  "summary": "Moisture corrosion can be fast and deep because bearing steel resists corrosion poorly, and often happens during standstill. Fretting corrosion comes from micro-movement between mating surfaces, and false brinelling from small oscillations or vibration on rolling element spacing.",
+  "symptoms": [
+   "Corrosion marks at rolling element spacing (moisture, false brinelling)",
+   "Red or blackish oxidation at shaft or housing fits (fretting)"
+  ],
+  "possibleCauses": [
+   "Moisture ingress into the bearing or lubricant, especially during standstill",
+   "Incorrect fit of the bearing on the shaft or in the housing, giving micro-movements",
+   "Vibration or small oscillatory motion while stationary or lightly loaded"
+  ],
+  "actions": [
+   "Protect idle machines from moisture and vibration",
+   "Check the fits of inner and outer rings against load conditions"
+  ],
+  "relatedSignals": [
+   "Vibration",
+   "Temperature"
+  ],
+  "keywords": [
+   "rust",
+   "fretting",
+   "false brinelling",
+   "standstill",
+   "moisture"
+  ],
+  "sources": [
+   {
+    "name": "Bearing damage analysis: ISO 15243 is here to help you",
+    "publisher": "SKF (Evolution technology magazine)",
+    "documentType": "manufacturer-manual",
+    "manufacturer": "SKF",
+    "url": "https://evolution.skf.com/bearing-damage-analysis-iso-15243-is-here-to-help-you",
+    "publishedOrRevision": "10 August 2022; summarises ISO 15243:2017",
+    "retrievedAt": "2026-12-18",
+    "section": "Corrosion (ISO 5.3)"
+   }
+  ]
+ },
+ {
+  "id": "bearing-electrical-erosion",
+  "equipment": "bearing",
+  "kind": "fault",
+  "title": "Bearing electrical erosion: excessive current and current leakage",
+  "summary": "Current passing through a bearing erodes the contact surfaces. Excessive current causes arc-like craters; lower-level leakage current causes many small craters and a grey washboard pattern, and is common in motors with ungrounded shafts on variable frequency drives.",
+  "symptoms": [
+   "Discoloured, tempered or melted areas and craters (excessive current)",
+   "Fine craters, grey or washboard raceways and discoloured lubricant (leakage)"
+  ],
+  "possibleCauses": [
+   "Lightning strikes or welding with poorly placed earthing on machinery",
+   "Stray currents in motors with variable frequency drives and no proper shaft grounding"
+  ],
+  "actions": [
+   "Ground the shaft or provide a current path",
+   "Use insulated (coated) or hybrid ceramic bearings"
+  ],
+  "relatedSignals": [
+   "Vibration",
+   "Current"
+  ],
+  "keywords": [
+   "VFD",
+   "fluting",
+   "shaft current",
+   "insulated bearing"
+  ],
+  "sources": [
+   {
+    "name": "Bearing damage analysis: ISO 15243 is here to help you",
+    "publisher": "SKF (Evolution technology magazine)",
+    "documentType": "manufacturer-manual",
+    "manufacturer": "SKF",
+    "url": "https://evolution.skf.com/bearing-damage-analysis-iso-15243-is-here-to-help-you",
+    "publishedOrRevision": "10 August 2022; summarises ISO 15243:2017",
+    "retrievedAt": "2026-12-18",
+    "section": "Electrical erosion (ISO 5.4)"
+   }
+  ]
+ },
+ {
+  "id": "bearing-deformation-and-fracture",
+  "equipment": "bearing",
+  "kind": "fault",
+  "title": "Bearing indentation, overload deformation, cracking and fracture",
+  "summary": "Overload or handling can dent raceways and damage cages and seals. Over-rolled debris leaves indentations that later start fatigue. Cracks and fractures come from excessive interference fits, uneven housing stiffness or frictional heat.",
+  "symptoms": [
+   "Indentations or nicks at rolling element spacing",
+   "Cracked rings or cages"
+  ],
+  "possibleCauses": [
+   "Static overload, dropping or hammering the bearing during mounting, peak machine loads",
+   "Solid particles overrolled in the contact",
+   "Excessive interference fit or driving a tapered bearing too far (forced fracture)",
+   "Heavy load with non-uniform housing stiffness (fatigue fracture)",
+   "Stationary housing rubbing the rotating ring (thermal cracking)"
+  ],
+  "actions": [
+   "Mount with proper tools and fits",
+   "Keep the lubricant and the environment clean"
+  ],
+  "relatedSignals": [
+   "Vibration",
+   "Temperature"
+  ],
+  "keywords": [
+   "indentation",
+   "overload",
+   "fracture",
+   "mounting"
+  ],
+  "sources": [
+   {
+    "name": "Bearing damage analysis: ISO 15243 is here to help you",
+    "publisher": "SKF (Evolution technology magazine)",
+    "documentType": "manufacturer-manual",
+    "manufacturer": "SKF",
+    "url": "https://evolution.skf.com/bearing-damage-analysis-iso-15243-is-here-to-help-you",
+    "publishedOrRevision": "10 August 2022; summarises ISO 15243:2017",
+    "retrievedAt": "2026-12-18",
+    "section": "Plastic deformation (5.5); Cracking and fracture (ISO 5.6)"
+   }
+  ]
+ }
+]

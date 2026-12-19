@@ -39,6 +39,8 @@ const readingOf = (d: OrgData, b: Body, at = Date.now()): Reading => {
 export const planOfUser = (db: DB, userId: string): Plan => planOf(db.users.find(u => u.id === userId)?.plan)
 export const ownedOrgs = (db: DB, userId: string) => Object.values(db.orgs).filter(o => o.members.some(m => m.userId === userId && m.role === 'Owner'))
 const ownerOf = (d: OrgData) => d.members.find(m => m.role === 'Owner')?.userId
+/** The plan an organization runs on: its Owner's plan (the same rule the people limit and `snapshot().orgPlan` follow). */
+export const planOfOrg = (db: DB, d: OrgData): Plan => (ownerOf(d) ? planOfUser(db, ownerOf(d)!) : planOf(undefined))
 export function setPlan(db: DB, userId: string, b: Body) {
   if (!isPlanId(b.plan)) throw bad('Unknown plan')
   const target = planOf(b.plan), owned = ownedOrgs(db, userId), blockers = downgradeBlockers(target, { organizations: owned.length, largestOrgMembers: Math.max(0, ...owned.map(o => o.members.length)) })

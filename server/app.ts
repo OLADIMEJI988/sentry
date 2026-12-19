@@ -7,10 +7,12 @@ import { cors, parseOrigins, trustProxyOf } from './deploy'
 import * as svc from './service'
 import { HttpError, can, CAP_REFUSAL, type Cap } from './service'
 import type { OrgData, Persistence } from './store'
+import { registerAiRoutes } from './ai/routes'
+import { createAiRuntime, type AiRuntime } from './ai/runtime'
 type Ctx = { d: OrgData; userId: string; userName: string; role: string; req: Request }
 /** `inAppReset`: allow the signed-out reset that has no email proof (see server/accounts.ts). Defaults to inAppResetEnabled(): on in development, off when NODE_ENV=production.
  *  `corsOrigins`: web addresses allowed to call the API from another origin (default: CORS_ORIGINS, comma separated). `trustProxy`: how many reverse proxies sit in front (default: TRUST_PROXY; Render needs 1). */
-export function createApp(store: Persistence, opts: { inAppReset?: boolean; corsOrigins?: string[]; trustProxy?: string | number | boolean } = {}) {
+export function createApp(store: Persistence, opts: { inAppReset?: boolean; corsOrigins?: string[]; trustProxy?: string | number | boolean; ai?: { runtime: AiRuntime } } = {}) {
   const app = express(), secret = process.env.SENTINEL_SECRET ?? store.db.secret, inAppReset = opts.inAppReset ?? inAppResetEnabled(), limits = newLimiters()
   app.disable('x-powered-by')
   const proxies = trustProxyOf(opts.trustProxy ?? process.env.TRUST_PROXY); if (proxies !== undefined) app.set('trust proxy', proxies) // behind Render's proxy, req.ip is the visitor only with this set (the rate limiters key on it)
@@ -87,9 +89,13 @@ export function createApp(store: Persistence, opts: { inAppReset?: boolean; cors
   org('post', '/maintenance', 'investigate', ({ d, req }) => { svc.addMaintenance(d, body(req)) })
   org('patch', '/maintenance/:id', 'maintStatus', ({ d, req }) => { svc.setMaintStatus(d, String(req.params.id), body(req)) })
 
+  // Mastra AI: created on first use, so a server that never serves an AI request never loads the model or opens its stores.
+  let aiRuntime = opts.ai?.runtime
+  registerAiRoutes({ app, store, auth, wrap, runtime: () => (aiRuntime ??= createAiRuntime()), modelInjected: Boolean(opts.ai) })
+
   app.use((_q, _r, next) => next(new HttpError(404, 'Not found')))
   app.use((err: Error, _q: Request, res: Response, _n: NextFunction) => {
-    if (err instanceof HttpError) return void res.status(err.status).json({ error: err.message })
+    if (err instanceof HttpError) return void res.status(err.status).json({ error: err.message, ...((err as { code?: string }).code ? { code: (err as { code?: string }).code } : {}) })
     if ((err as { type?: string }).type === 'entity.parse.failed') return void res.status(400).json({ error: 'Request body is not valid JSON' })
     console.error(err); res.status(500).json({ error: 'Something went wrong on the server' })
   })
