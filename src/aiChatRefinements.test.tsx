@@ -83,9 +83,9 @@ describe('AI chat refinements', () => {
 
   it('both chat stars use the navigation icon colour, not the accent', async () => {
     await open('star@acme.test')
-    const landing = document.querySelector('main .bg-info-surface .animated-icon')!
+    const landing = screen.getByRole('heading', { name: 'How can Sentry AI help?' }).parentElement!.querySelector('.animated-icon')!
     const title = screen.getByRole('heading', { level: 1 }).previousElementSibling!
     for (const el of [landing, title]) { expect(el.className).toContain('text-icon'); expect(el.className).not.toContain('text-accent') }
-    expect(landing.parentElement!.className).toContain('text-accent') // container classes untouched
+    expect(landing.parentElement!.className).toContain('bg-fill') // container classes untouched
   })
 })

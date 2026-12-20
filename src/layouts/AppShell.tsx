@@ -29,6 +29,7 @@ import { useScrollableAttr } from "./useScrollableAttr";
 import OrgSwitcher from "../components/OrgSwitcher";
 import AiHeaderButton from "../components/AiHeaderButton";
 import AiUpgradeBanner from "../components/AiUpgradeBanner";
+import SidebarPromoCard from "../components/SidebarPromoCard";
 import { aiNeedsUpgrade, useAiAccess } from "../app/aiAccess";
 import SlidingThumb from "../components/SlidingThumb";
 import RailTooltip from "../components/RailTooltip";
@@ -119,24 +120,14 @@ function SetupCard({ resume }: { resume: boolean }) {
 
 /**
  * Local-mode banner (unauthenticated): replaces the setup card and the old local-mode text.
- * Same card treatment as SetupCard (border, bg, radius, tokens), so it follows light/dark themes.
+ * Drawn with the shared promo card (fluid brand gradient + notched panel), so it follows light/dark themes.
  * Sign in reuses the existing /login route.
  */
 function LocalModeBanner() {
   return (
-    <div
-      role="group"
-      aria-label="Local mode"
-      className="rounded-xl border border-border bg-bg p-3"
-    >
-      <div className="text-sm font-medium text-text">Local mode</div>
-      <p className="mt-1 text-xs text-text-muted">
-        Your data stays in this browser. Sign in to move to your account.
-      </p>
-      <Link to="/login" className={`${btn("primary", "sm")} mt-2.5 min-h-0 w-full`}>
-        Sign in
-      </Link>
-    </div>
+    <SidebarPromoCard label="Local mode" chip="This browser" title="Local mode" icon={MonitorIcon} to="/login" action="Sign in">
+      Your data stays in this browser. Sign in to move to your account.
+    </SidebarPromoCard>
   );
 }
 

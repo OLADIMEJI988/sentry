@@ -2129,3 +2129,28 @@
     animation: none;
   }
 }
+
+/*
+ * Sidebar promo cards (components/SidebarPromoCard.tsx): the notched "tab" that holds the title. The tab and the
+ * panel body share one surface (--color-fill); the ::after is the small concave fillet where the tab's right edge
+ * meets the body's top edge (an 8px quarter-circle cut out of a square), so the step reads as one continuous shape.
+ * Geometry: the tab is the panel's top 16px step; the fillet square sits in the last 8px of that step.
+ */
+@layer components {
+  .promo-tab {
+    position: relative;
+    border-top-left-radius: 12px;
+    border-top-right-radius: 8px;
+    background: var(--color-fill);
+  }
+  .promo-tab::after {
+    content: "";
+    position: absolute;
+    left: 100%;
+    top: 8px;
+    width: 8px;
+    height: 8px;
+    pointer-events: none;
+    background: radial-gradient(circle at 100% 0, transparent 7.5px, var(--color-fill) 8px);
+  }
+}

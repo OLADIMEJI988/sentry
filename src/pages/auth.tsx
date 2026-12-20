@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Lock, Mail, User } from "lucide-react";
 import AnimatedIcon from "../components/AnimatedIcon";
+import { FLUID_BG, FluidLayers } from "../components/FluidGradient";
 import { ArrowRightIcon } from "../components/animatedIcons";
 import { btn, hintCls, inputCls, labelCls, PageHeader } from "../components/ui";
 import { PASSWORD_HINT, passwordProblem } from "../data/passwordPolicy";
@@ -53,19 +54,6 @@ function Field({
  * The panel is a size container, so every measurement below is in cqw/cqh (% of the panel itself).
  * That keeps the composition identical to the reference at any panel size: no cropping, no distortion.
  */
-const panelBg = [
-  // top-right violet glow
-  "radial-gradient(ellipse 80% 30% at 95% 15%, rgba(80,68,172,.82) 0%, rgba(62,52,142,.45) 48%, transparent 100%)",
-  // top-left deep indigo corner
-  "radial-gradient(ellipse 75% 24% at 0% 0%, rgba(42,34,110,.75) 0%, transparent 100%)",
-  // bottom-left bright lavender glow
-  "radial-gradient(ellipse 95% 30% at 16% 100%, rgba(116,102,218,.96) 0%, rgba(88,72,192,.55) 46%, transparent 100%)",
-  // bottom-right saturated indigo
-  "radial-gradient(ellipse 70% 26% at 100% 100%, rgba(72,50,176,.92) 0%, transparent 100%)",
-  // near-black band through the middle, fading into indigo at both ends
-  "linear-gradient(180deg, #1b1650 0%, #0d0a20 40%, #0e0b24 54%, #171243 74%, #2c2278 100%)",
-].join(",");
-
 const panelText: React.CSSProperties = {
   position: "absolute",
   margin: 0,
@@ -81,17 +69,11 @@ function BrandPanel() {
   return (
     <div
       className="relative hidden border-l border-border lg:block"
-      style={{ background: panelBg, containerType: "size" }}
+      style={{ background: FLUID_BG, containerType: "size" }}
     >
-      {/* Decorative layers: drifting glows + fine grain. They sit before the content in DOM order, so the
-          headline, logo and tagline paint above them untouched. */}
-      <div aria-hidden className="brand-flow">
-        <i />
-        <i />
-        <i />
-        <i />
-      </div>
-      <div aria-hidden className="brand-grain" />
+      {/* Decorative layers: drifting glows + fine grain (shared with the sidebar banners). They sit before the
+          content in DOM order, so the headline, logo and tagline paint above them untouched. */}
+      <FluidLayers />
       <p style={{ ...panelText, left: "5.9cqw", top: "min(7.5cqw, 6cqh)" }}>
         Always watching what
         <br />
