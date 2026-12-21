@@ -5,7 +5,7 @@ import { SparklesIcon } from "./animatedIcons";
 export default function AiUpgradeBanner() {
   return (
     <SidebarPromoCard label="Sentry AI" chip="Plan upgrade" title="Unlock Sentry AI" icon={SparklesIcon} to="/billing" action="Upgrade">
-      Get intelligent equipment insights, maintenance assistance and AI-powered conversations when you upgrade your plan.
+      Upgrade your plan for equipment insights, maintenance help and AI-powered conversations.
     </SidebarPromoCard>
   );
 }

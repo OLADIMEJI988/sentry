@@ -52,7 +52,7 @@ describe('Sentry AI in the interface', () => {
     await account('free@acme.test', 'free'); go('/assets')
     const banner = await screen.findByRole('group', { name: 'Sentry AI' })
     expect(within(banner).getByText('Unlock Sentry AI')).toBeTruthy()
-    expect(within(banner).getByText(/intelligent equipment insights, maintenance assistance and AI-powered conversations when you upgrade your plan/)).toBeTruthy()
+    expect(within(banner).getByText(/upgrade your plan for equipment insights, maintenance help and AI-powered conversations/)).toBeTruthy()
     const up = within(banner).getByRole('link', { name: 'Upgrade' }); expect(up.getAttribute('href')).toBe('/billing')
     expect(screen.getByRole('button', { name: /Sentry AI \(available on paid plans\)/ })).toBeTruthy()
     expect(screen.queryByText('Meet Sentry AI.')).toBeNull()

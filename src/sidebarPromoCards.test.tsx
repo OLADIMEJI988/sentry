@@ -14,7 +14,7 @@ describe('sidebar promo cards', () => {
     inRouter(<AiUpgradeBanner />)
     const card = screen.getByRole('group', { name: 'Sentry AI' })
     expect(within(card).getByText('Unlock Sentry AI')).toBeTruthy()
-    expect(within(card).getByText('Get intelligent equipment insights, maintenance assistance and AI-powered conversations when you upgrade your plan.')).toBeTruthy()
+    expect(within(card).getByText('Upgrade your plan for equipment insights, maintenance help and AI-powered conversations.')).toBeTruthy()
     expect(within(card).getByRole('link', { name: 'Upgrade' }).getAttribute('href')).toBe('/billing')
   })
 
