@@ -1,8 +1,12 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
-import { LogIn, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { LogIn, LogOut } from "lucide-react";
 import AnimatedIcon from "../components/AnimatedIcon";
+import {
+  SidebarExpandIcon,
+  SidebarMinimizeIcon,
+} from "../components/sidebarIcons";
 import {
   BellIcon,
   ClipboardListIcon,
@@ -125,12 +129,18 @@ function SetupCard({ resume }: { resume: boolean }) {
  */
 function LocalModeBanner() {
   return (
-    <SidebarPromoCard label="Local mode" chip="This browser" title="Local mode" icon={MonitorIcon} to="/login" action="Sign in">
+    <SidebarPromoCard
+      label="Local mode"
+      chip="This browser"
+      title="Local mode"
+      icon={MonitorIcon}
+      to="/login"
+      action="Sign in"
+    >
       Your data stays in this browser. Sign in to move to your account.
     </SidebarPromoCard>
   );
 }
-
 
 /** Icon-only forms of the sidebar footer cards, used when the sidebar is the compact rail. Same data, same destinations. */
 function SetupChip({ resume }: { resume: boolean }) {
@@ -163,10 +173,26 @@ function SetupChip({ resume }: { resume: boolean }) {
   );
 }
 
-function RailLink({ to, label, tip, children, primary = false }: { to: string; label: string; tip: string; children: React.ReactNode; primary?: boolean }) {
+function RailLink({
+  to,
+  label,
+  tip,
+  children,
+  primary = false,
+}: {
+  to: string;
+  label: string;
+  tip: string;
+  children: React.ReactNode;
+  primary?: boolean;
+}) {
   return (
     <RailTooltip text={tip}>
-      <Link to={to} aria-label={label} className={`${btn(primary ? "primary" : "outline", "sm", true)} min-h-0`}>
+      <Link
+        to={to}
+        aria-label={label}
+        className={`${btn(primary ? "primary" : "outline", "sm", true)} min-h-0`}
+      >
         {children}
       </Link>
     </RailTooltip>
@@ -249,7 +275,11 @@ export default function AppShell() {
   return (
     <div
       className="min-h-screen bg-bg-subtle md:grid md:grid-cols-[var(--sidebar-w)_1fr] md:transition-[grid-template-columns] md:duration-200 md:ease-out"
-      style={{ "--sidebar-w": compact ? "4.2rem" : "var(--container-sidebar)" } as React.CSSProperties}
+      style={
+        {
+          "--sidebar-w": compact ? "4.2rem" : "var(--container-sidebar)",
+        } as React.CSSProperties
+      }
     >
       <ScrollToTop />
       {/* <a
@@ -283,11 +313,13 @@ export default function AppShell() {
                 className="group/logo relative grid size-[30px] cursor-pointer place-items-center rounded-md bg-fill text-text-muted hover:text-text"
               >
                 <img
-                  src={resolved === "dark" ? "/logo_light.png" : "/logo_dark.png"}
+                  src={
+                    resolved === "dark" ? "/logo_light.png" : "/logo_dark.png"
+                  }
                   alt=""
                   className="size-5 object-contain transition-opacity group-hover/logo:opacity-0 group-focus-visible/logo:opacity-0"
                 />
-                <PanelLeftOpen
+                <SidebarExpandIcon
                   aria-hidden
                   className="absolute size-icon-lg opacity-0 transition-opacity group-hover/logo:opacity-100 group-focus-visible/logo:opacity-100"
                 />
@@ -319,9 +351,12 @@ export default function AppShell() {
                     aria-expanded
                     aria-controls="sidebar"
                     onClick={toggle}
-                    className={`${btn("ghost", "sm", true)} min-h-0`}
+                    className={`${btn("ghost", "sm", true)} group min-h-0`}
                   >
-                    <PanelLeftClose aria-hidden className="size-icon-lg" />
+                    <SidebarMinimizeIcon
+                      aria-hidden
+                      className="size-icon-lg text-icon group-hover:text-text"
+                    />
                   </button>
                 </RailTooltip>
               )}
@@ -367,7 +402,9 @@ export default function AppShell() {
                           className={`nav-count nav-count-${count.tone} ${compact ? "" : "ml-3"}`}
                           aria-hidden
                         >
-                          {compact && count.value > 99 ? "99+" : count.value.toLocaleString()}
+                          {compact && count.value > 99
+                            ? "99+"
+                            : count.value.toLocaleString()}
                         </span>
                       ) : null;
                     })()}
@@ -383,12 +420,21 @@ export default function AppShell() {
               (ws.user ? (
                 <SetupChip resume={loc.pathname !== "/"} />
               ) : (
-                <RailLink to="/login" label="Sign in" tip="Local mode · Sign in">
+                <RailLink
+                  to="/login"
+                  label="Sign in"
+                  tip="Local mode · Sign in"
+                >
                   <LogIn aria-hidden className="size-icon-lg" />
                 </RailLink>
               ))}
             {!demo && ws.user && ws.org && !settingUp && aiNeedsUpgrade(ai) && (
-              <RailLink to="/billing" label="Upgrade to unlock Sentry AI" tip="Unlock Sentry AI · Upgrade" primary>
+              <RailLink
+                to="/billing"
+                label="Upgrade to unlock Sentry AI"
+                tip="Unlock Sentry AI · Upgrade"
+                primary
+              >
                 <AnimatedIcon icon={SparklesIcon} className="size-icon-lg" />
               </RailLink>
             )}
@@ -397,7 +443,10 @@ export default function AppShell() {
               aria-label="Theme"
               className="relative flex w-full flex-col gap-0.5 rounded-md bg-fill p-0.5"
             >
-              <SlidingThumb hold={resizing} className="rounded-sm bg-bg shadow-popover" />
+              <SlidingThumb
+                hold={resizing}
+                className="rounded-sm bg-bg shadow-popover"
+              />
               {themeOptions.map(({ v, label, icon: Icon }) => (
                 <RailTooltip key={v} text={label}>
                   <button
@@ -406,13 +455,18 @@ export default function AppShell() {
                     onClick={() => setPref(v)}
                     className={`relative flex h-[26px] w-full cursor-pointer items-center justify-center rounded-sm transition-colors ${pref === v ? "text-text" : "text-text-secondary hover:text-text"}`}
                   >
-                    <AnimatedIcon icon={Icon} className="relative size-[14px]" />
+                    <AnimatedIcon
+                      icon={Icon}
+                      className="relative size-[14px]"
+                    />
                     <span className="sr-only">{label}</span>
                   </button>
                 </RailTooltip>
               ))}
             </div>
-            <RailTooltip text={`${demo ? "Demo workspace" : "Organization"} · ${orgName}`}>
+            <RailTooltip
+              text={`${demo ? "Demo workspace" : "Organization"} · ${orgName}`}
+            >
               <span
                 role="img"
                 aria-label={`${demo ? "Demo workspace" : "Organization"}: ${orgName}`}
@@ -434,61 +488,64 @@ export default function AppShell() {
             )}
           </div>
         ) : (
-        <div className="space-y-3 border-t border-border p-3 text-xs">
-          {!demo &&
-            (ws.user ? (
-              <SetupCard resume={loc.pathname !== "/"} />
-            ) : (
-              <LocalModeBanner />
-            ))}
-          {!demo && ws.user && ws.org && !settingUp && aiNeedsUpgrade(ai) && (
-            <AiUpgradeBanner />
-          )}
-          <div
-            role="radiogroup"
-            aria-label="Theme"
-            className="relative flex gap-0.5 rounded-md bg-fill p-0.5"
-          >
-            <SlidingThumb hold={resizing} className="rounded-sm bg-bg shadow-popover" />
-            {themeOptions.map(({ v, label, icon: Icon }) => (
-              <button
-                key={v}
-                role="radio"
-                aria-checked={pref === v}
-                title={label}
-                onClick={() => setPref(v)}
-                className={`relative cursor-pointer flex h-[26px] flex-1 items-center justify-center rounded-sm transition-colors ${pref === v ? "text-text" : "text-text-secondary hover:text-text"}`}
-              >
-                <AnimatedIcon icon={Icon} className="relative size-[14px]" />
-                <span className="sr-only">{label}</span>
-              </button>
-            ))}
-          </div>
-          <div className="flex items-center gap-2.5">
-            <span
-              aria-hidden
-              className="grid size-avatar shrink-0 place-items-center rounded-full bg-fill text-text"
+          <div className="space-y-3 border-t border-border p-3 text-xs">
+            {!demo &&
+              (ws.user ? (
+                <SetupCard resume={loc.pathname !== "/"} />
+              ) : (
+                <LocalModeBanner />
+              ))}
+            {!demo && ws.user && ws.org && !settingUp && aiNeedsUpgrade(ai) && (
+              <AiUpgradeBanner />
+            )}
+            <div
+              role="radiogroup"
+              aria-label="Theme"
+              className="relative flex gap-0.5 rounded-md bg-fill p-0.5"
             >
-              <OrgMark name={orgName} className="size-4" />
-            </span>
-            <div className="min-w-0">
-              <div className="text-text-muted">
-                {demo ? "Demo workspace" : "Organization"}
-              </div>
-              <div className="truncate text-sm font-medium text-text">
-                {orgName}
+              <SlidingThumb
+                hold={resizing}
+                className="rounded-sm bg-bg shadow-popover"
+              />
+              {themeOptions.map(({ v, label, icon: Icon }) => (
+                <button
+                  key={v}
+                  role="radio"
+                  aria-checked={pref === v}
+                  title={label}
+                  onClick={() => setPref(v)}
+                  className={`relative cursor-pointer flex h-[26px] flex-1 items-center justify-center rounded-sm transition-colors ${pref === v ? "text-text" : "text-text-secondary hover:text-text"}`}
+                >
+                  <AnimatedIcon icon={Icon} className="relative size-[14px]" />
+                  <span className="sr-only">{label}</span>
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-2.5">
+              <span
+                aria-hidden
+                className="grid size-avatar shrink-0 place-items-center rounded-full bg-fill text-text"
+              >
+                <OrgMark name={orgName} className="size-4" />
+              </span>
+              <div className="min-w-0">
+                <div className="text-text-muted">
+                  {demo ? "Demo workspace" : "Organization"}
+                </div>
+                <div className="truncate text-sm font-medium text-text">
+                  {orgName}
+                </div>
               </div>
             </div>
+            {demo && (
+              <button
+                onClick={ws.exitDemo}
+                className={`${btn("outline", "sm")} w-full`}
+              >
+                Exit demo
+              </button>
+            )}
           </div>
-          {demo && (
-            <button
-              onClick={ws.exitDemo}
-              className={`${btn("outline", "sm")} w-full`}
-            >
-              Exit demo
-            </button>
-          )}
-        </div>
         )}
       </aside>
       <div className="min-w-0">
@@ -544,7 +601,9 @@ export default function AppShell() {
                 <span className="absolute right-2 top-2 size-1.5 rounded-full bg-error ring-1 ring-bg" />
               )}
             </button>
-            {!demo && ws.user && ws.org && !settingUp && <AiHeaderButton access={ai} />}
+            {!demo && ws.user && ws.org && !settingUp && (
+              <AiHeaderButton access={ai} />
+            )}
             <Drawer
               open={notif}
               title="Notifications"
