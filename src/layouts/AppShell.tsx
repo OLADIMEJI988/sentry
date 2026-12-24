@@ -428,16 +428,20 @@ export default function AppShell() {
                   <LogIn aria-hidden className="size-icon-lg" />
                 </RailLink>
               ))}
-            {!demo && ws.user && ws.org && !settingUp && aiNeedsUpgrade(ai) && (
-              <RailLink
-                to="/billing"
-                label="Upgrade to unlock Sentry AI"
-                tip="Unlock Sentry AI · Upgrade"
-                primary
-              >
-                <AnimatedIcon icon={SparklesIcon} className="size-icon-lg" />
-              </RailLink>
-            )}
+            {!demo &&
+              ws.user &&
+              ws.org &&
+              !onboarding.active &&
+              aiNeedsUpgrade(ai) && (
+                <RailLink
+                  to="/billing"
+                  label="Upgrade to unlock Sentry AI"
+                  tip="Unlock Sentry AI · Upgrade"
+                  primary
+                >
+                  <AnimatedIcon icon={SparklesIcon} className="size-icon-lg" />
+                </RailLink>
+              )}
             <div
               role="radiogroup"
               aria-label="Theme"
@@ -495,9 +499,11 @@ export default function AppShell() {
               ) : (
                 <LocalModeBanner />
               ))}
-            {!demo && ws.user && ws.org && !settingUp && aiNeedsUpgrade(ai) && (
-              <AiUpgradeBanner />
-            )}
+            {!demo &&
+              ws.user &&
+              ws.org &&
+              !onboarding.active &&
+              aiNeedsUpgrade(ai) && <AiUpgradeBanner />}
             <div
               role="radiogroup"
               aria-label="Theme"
