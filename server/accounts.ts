@@ -78,6 +78,11 @@ export async function changePassword(
   const current = str(body.currentPassword),
     next = str(body.newPassword);
   if (limits.wrongCurrent.blocked(userId)) throw new HttpError(429, TOO_MANY);
+  if (!u.hash && u.googleSub)
+    throw new HttpError(
+      400,
+      "This account signs in with Google and has no password to change",
+    );
   if (!current) throw new HttpError(400, "Enter your current password");
   if (!verifyPassword(current, u.salt, u.hash)) {
     limits.wrongCurrent.hit(userId);
@@ -120,7 +125,8 @@ export async function resetPassword(
       400,
       "We couldn't reset the password for that email address. Check it and try again.",
     );
-  if (!u) {
+  // An account created with Google has no password, and the unproven reset must not be able to give it one.
+  if (!u || (!u.hash && u.googleSub)) {
     hashPassword(next);
     throw refuse();
   }

@@ -39,6 +39,10 @@ CREATE TABLE IF NOT EXISTS users (
   CONSTRAINT chk_users_session_version CHECK (session_version >= 0)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uq_users_email ON users (lower(email));
+-- Google sign-in. Added with ALTER so databases created earlier get the columns too.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub     VARCHAR(255)  NULL;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS google_picture VARCHAR(2048) NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_users_google_sub ON users (google_sub);
 
 -- Tenants (companies). reading_time is the preferred "HH:MM" for scheduled readings.
 CREATE TABLE IF NOT EXISTS organizations (

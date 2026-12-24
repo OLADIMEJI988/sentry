@@ -1,6 +1,7 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { analyzeAsset } from '../analysis/analyze'
 import { api, ApiError, getToken, setToken } from '../api/client'
+import { GOOGLE_ERRORS, googleVerifier, readGoogleReturn } from '../api/google'
 import { atTime, dayBounds, dayLabel, setDisplayTimezone } from '../utils/time'
 import { useToast } from '../components/Toast'
 import { can as roleCan, memberManageProblem, type Cap } from '../data/permissions'
@@ -9,7 +10,7 @@ import type { Analysis, InvStatus, OrgUser, SignalConfig, Lifecycle, OrgInvestig
 export interface State { users: OrgUser[]; investigations: OrgInvestigation[]; mode: 'org' | 'demo'; org: Organization | null; assets: OrgAsset[]; readings: Reading[]; analyses: Record<string, Analysis>; maintenance: MaintenanceRecord[]; /** Plan of this organization's owner, set by the server (signed in). Local mode uses the browser's own plan. */ orgPlan?: PlanId }
 export interface Membership { orgId: string; orgName: string; role: string }
 export interface AccountUser { id: string; name: string; email: string }
-type Extra = 'plan' | 'planInfo' | 'usage' | 'canCreateOrg' | 'canAddMember' | 'setPlan' | 'loading' | 'switching' | 'user' | 'remote' | 'memberships' | 'role' | 'can' | 'clearError' | 'login' | 'register' | 'logout' | 'failedLogin' | 'passwordReset' | 'startPasswordReset' | 'cancelPasswordReset' | 'resetPassword' | 'changePassword'
+type Extra = 'plan' | 'planInfo' | 'usage' | 'canCreateOrg' | 'canAddMember' | 'setPlan' | 'loading' | 'switching' | 'user' | 'remote' | 'memberships' | 'role' | 'can' | 'clearError' | 'login' | 'register' | 'logout' | 'failedLogin' | 'passwordReset' | 'startPasswordReset' | 'cancelPasswordReset' | 'resetPassword' | 'changePassword' | 'googleLink' | 'linkGoogle' | 'cancelGoogleLink'
 /** What the active plan allows and how much of it is used. Limits come from src/data/plans.ts. */
 export interface Usage { organizations: number; members: number; /** Plan that governs members in the active organization (its owner's). */ memberPlan: Plan }
 interface WS extends State {
@@ -27,6 +28,9 @@ interface WS extends State {
   can: (cap: Cap) => boolean
   /** Drops the sign-in failure state and its notification. */
   clearError: () => void
+  /** Google sign-in found a password account under this email: the password is needed once to connect the two. */
+  googleLink: { code: string; email: string } | null
+  linkGoogle: (password: string) => Promise<boolean>; cancelGoogleLink: () => void
   login: (email: string, password: string) => Promise<boolean>; register: (name: string, email: string, password: string) => Promise<boolean>; logout: () => void
   /** Email of the last sign-in the server refused for its credentials (not a network failure), or null. While set, the sign-in error notice offers "Reset Password". */
   failedLogin: string | null
@@ -85,6 +89,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   // Signed in: the server is the source of truth. Signed out: local mode (data stays in this browser).
   const [token, setTokenState] = useState(getToken), [user, setUser] = useState<AccountUser | null>(null), [memberships, setMemberships] = useState<Membership[]>([]), [activeOrg, setActiveOrg] = useState<string | null>(null), [failedLogin, setFailedLogin] = useState<string | null>(null), [passwordReset, setPasswordReset] = useState<{ email: string } | null>(null), [resolvedToken, setResolvedToken] = useState<string | null>(null), [localPlan, setLocalPlan] = useState<PlanId>(loadPlan), [accountPlan, setAccountPlan] = useState<PlanId>(DEFAULT_PLAN)
   const [switching, setSwitching] = useState(false)
+  // Back from Google: the address carries a one-time code (or a reason it failed). Handled once.
+  const [googleReturn] = useState(readGoogleReturn), [googlePending, setGooglePending] = useState(() => !!googleReturn?.code), [googleLink, setGoogleLink] = useState<{ code: string; email: string } | null>(null), googleHandled = useRef(false)
   const remote = !!token && !!user
   const toast = useToast(), notifyError = (m: string) => { toast.error(m) }
   // The live role comes from the workspace snapshot (refreshed after every call and on focus), so a reassignment reaches this person's permissions without a sign-in.
@@ -111,6 +117,28 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     })()
     return () => { live = false }
   }, [token]) // eslint-disable-line react-hooks/exhaustive-deps
+  const startSession = (t: string) => { setToken(t); setTokenState(t); setFailedLogin(null); setGoogleLink(null); toast.dismiss(LOGIN_TOAST); setSt(s => (s.mode === 'demo' ? { ...s, mode: 'org' } : s)) }
+  useEffect(() => {
+    if (!googleReturn || googleHandled.current) return
+    googleHandled.current = true
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search) // the one-time code does not stay in the address bar
+    if (!googleReturn.code) { notifyError(GOOGLE_ERRORS[googleReturn.error ?? ''] ?? GOOGLE_ERRORS.failed); return }
+    ;(async () => {
+      try {
+        const out = await api<{ token?: string; linkRequired?: boolean; email?: string }>('POST', '/auth/google/exchange', { code: googleReturn.code, verifier: googleVerifier() })
+        if (out.token) startSession(out.token); else if (out.linkRequired) setGoogleLink({ code: googleReturn.code!, email: out.email ?? '' })
+      } catch (e) { notifyError(errMsg(e)) } finally { setGooglePending(false) }
+    })()
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const linkGoogle = async (password: string) => {
+    if (!googleLink) return false
+    try { startSession((await api<{ token: string }>('POST', '/auth/google/link', { code: googleLink.code, verifier: googleVerifier(), password })).token); return true }
+    catch (e) {
+      notifyError(errMsg(e))
+      if (e instanceof ApiError && (e.status === 400 || e.status === 409)) setGoogleLink(null) // expired or taken: start again
+      return false
+    }
+  }
   const authCall = async (path: string, body: object) => {
     try { const out = await api<{ token: string }>('POST', path, body); setToken(out.token); setTokenState(out.token); setFailedLogin(null); toast.dismiss(LOGIN_TOAST); return true }
     catch (e) {
@@ -246,7 +274,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         setLocalPlan(id); return null
       },
       // Derived from the token itself: a token whose session has not been resolved yet is loading on the very render it appears. (A separate 'tried' flag that an effect reset a render late let one render through with the token set, no user and an empty workspace, which the Overview read as a brand-new account and answered with onboarding.)
-      loading: !!token && resolvedToken !== token, switching, user, remote, memberships, role: myRole, can: (cap: Cap) => roleCan(cap, myRole), failedLogin, clearError: () => { setFailedLogin(null); toast.dismiss(LOGIN_TOAST) },
+      loading: googlePending || (!!token && resolvedToken !== token), googleLink, linkGoogle, cancelGoogleLink: () => setGoogleLink(null), switching, user, remote, memberships, role: myRole, can: (cap: Cap) => roleCan(cap, myRole), failedLogin, clearError: () => { setFailedLogin(null); toast.dismiss(LOGIN_TOAST) },
       passwordReset,
       startPasswordReset: () => { setPasswordReset({ email: failedLogin ?? '' }); setFailedLogin(null); toast.dismiss(LOGIN_TOAST) },
       cancelPasswordReset: () => { setPasswordReset(null) },
@@ -257,7 +285,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       logout: () => { setToken(null); setTokenState(null); setUser(null); setSwitching(false); setMemberships([]); setActiveOrg(null); setFailedLogin(null); toast.dismiss(LOGIN_TOAST); setPasswordReset(null); setSt(load()); setAccountPlan(DEFAULT_PLAN); setLocalPlan(loadPlan()) },
     }
     return { ...local, ...(remote ? remoteActions : {}), ...extra } as WS
-  }, [st, others, token, resolvedToken, switching, user, memberships, activeOrg, failedLogin, passwordReset, localPlan, accountPlan]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [st, others, token, resolvedToken, switching, user, memberships, activeOrg, failedLogin, passwordReset, localPlan, accountPlan, googlePending, googleLink]) // eslint-disable-line react-hooks/exhaustive-deps
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 

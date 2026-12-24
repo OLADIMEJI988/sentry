@@ -33,6 +33,15 @@ services:
         sync: false
       - key: CORS_ORIGINS
         sync: false
+      # Google sign-in (see DEPLOY.md). Leave all four empty to keep it off.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REDIRECT_URI  # https://<api-service>.onrender.com/api/auth/google/callback
+        sync: false
+      - key: WEB_APP_URL          # https://<web-service>.onrender.com
+        sync: false
 
   # ---------------------------------------------------------------- Web app (Vite + React, static)
   - type: web

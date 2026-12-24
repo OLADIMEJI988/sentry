@@ -46,6 +46,19 @@ Setup-only (your own PowerShell window, not Render): `DATABASE_URL` = the Neon *
 7. **If either address differs from what you typed** (Render adds a suffix when a name is taken): fix `CORS_ORIGINS` on the API and/or `VITE_API_URL` on the web service in each service's **Environment** tab. Saving redeploys it.
 8. **Test properly:** register, sign out, sign in, reload (still signed in), add an asset, record a reading. In the browser's F12 → Console there must be no red CORS messages. Check Render **Logs** for both services.
 
+## Google sign-in
+
+**Upgrading an existing deployment: run the database migration BEFORE deploying this code** (`npm run db:migrate` with the direct Neon string, or paste `database/sentinel_schema_postgres.sql` into the Neon SQL Editor). It adds `users.google_sub` and `users.google_picture`. The API will not start without them. MySQL adds them by itself at startup.
+
+In [Google Cloud Console](https://console.cloud.google.com/):
+
+1. Create or pick a project.
+2. Open **Google Auth Platform** (APIs & Services → OAuth consent screen). Under **Branding** set the app name, support email and developer contact. Under **Audience** choose **External**; while it is in "Testing", add each tester under **Test users**, and **Publish app** before real users arrive. Under **Data access** only `openid`, `email` and `profile` are needed.
+3. **Clients → Create client → Web application.**
+   - Authorized JavaScript origins: not needed (the server runs the whole flow).
+   - Authorized redirect URIs: `http://localhost:5173/api/auth/google/callback` and `https://<api-service>.onrender.com/api/auth/google/callback`.
+4. Copy the client ID and secret. Put them, with `GOOGLE_REDIRECT_URI` and `WEB_APP_URL`, in `.env` locally and in the API service's **Environment** tab on Render. Using a separate client for local and production is recommended.
+
 ## Things to know
 
 - **Free services sleep** when idle; the first visit after a quiet spell is slow. Neon's free compute also suspends when idle and wakes in a few seconds. The API reconnects by itself.

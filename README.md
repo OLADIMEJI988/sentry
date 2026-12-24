@@ -132,6 +132,8 @@ A real HTTP API (Express + TypeScript, run with `tsx`) behind the app. **Signed 
 | `POST /api/auth/register` | public | Create an account; returns a token and the session |
 | `POST /api/auth/login` | public | Sign in; returns a token and the session |
 | `POST /api/auth/change-password` | signed in | Change the password (`currentPassword`, `newPassword`). Checks the current password, rate-limits wrong guesses, ends every session |
+| `GET /api/auth/google/start`, `/callback` | public | "Continue with Google" (OpenID Connect, run by the server). Off until configured; see `.env.example` and DEPLOY.md |
+| `POST /api/auth/google/exchange`, `/link` | public, one-time code | Returns the same session as login. `/link` asks for the existing password the first time a password account uses Google |
 | `POST /api/auth/reset-password` | public, see below | Signed-out reset (`email`, `newPassword`). Only available while the in-app reset is switched on |
 | `GET /api/me` | signed in | Current user and organization memberships |
 | `POST /api/orgs` | signed in | Create an organization (the creator becomes Owner). `403` once the plan's organization limit is reached |

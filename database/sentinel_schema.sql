@@ -25,8 +25,11 @@ CREATE TABLE IF NOT EXISTS `users` (
   `created_at`    BIGINT UNSIGNED NOT NULL,
   `plan`          VARCHAR(20)     NOT NULL DEFAULT 'free',
   `session_version` INT UNSIGNED  NOT NULL DEFAULT 0,
+  `google_sub`    VARCHAR(255)    CHARACTER SET ascii COLLATE ascii_bin NULL,
+  `google_picture` VARCHAR(2048)  NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_users_email` (`email`)
+  UNIQUE KEY `uq_users_email` (`email`),
+  UNIQUE KEY `uq_users_google_sub` (`google_sub`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Tenants (companies). reading_time is the preferred "HH:MM" for scheduled readings.

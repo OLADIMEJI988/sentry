@@ -67,6 +67,8 @@ export class PgStore implements Persistence {
       const { rows: t } = await pool.query("SELECT table_name AS n FROM information_schema.tables WHERE table_schema = current_schema()")
       const have = new Set(t.map(r => String(r.n).toLowerCase())), missing = DEFS.map(d => d.table).filter(n => !have.has(n))
       if (missing.length) throw new Error(`The database is missing tables: ${missing.join(', ')}. Run "npm run db:migrate" (or run database/sentinel_schema_postgres.sql in the Neon SQL Editor) first.`)
+      const { rows: c } = await pool.query("SELECT column_name AS n FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'users' AND column_name = 'google_sub'")
+      if (!c.length) throw new Error('The database is missing the Google sign-in columns. Run "npm run db:migrate" (or run database/sentinel_schema_postgres.sql in the Neon SQL Editor) first.')
       const store = new PgStore(pool, await PgStore.load(pool, secret))
       store.last = snapshotOf(store.db)
       return store
@@ -78,7 +80,7 @@ export class PgStore implements Persistence {
   private static async load(pool: pg.Pool, secret = crypto.randomBytes(32).toString('hex')): Promise<DB> {
     const q = async (sql: string) => (await pool.query(sql)).rows as any[]
     const db: DB = { secret, users: [], orgs: {} }
-    for (const u of await q('SELECT * FROM users ORDER BY created_at, id')) db.users.push({ id: u.id, email: u.email, name: u.name, salt: u.password_salt, hash: u.password_hash, createdAt: Number(u.created_at), plan: planOf(u.plan).id, sessionVersion: Number(u.session_version ?? 0) })
+    for (const u of await q('SELECT * FROM users ORDER BY created_at, id')) db.users.push({ id: u.id, email: u.email, name: u.name, salt: u.password_salt, hash: u.password_hash, createdAt: Number(u.created_at), plan: planOf(u.plan).id, sessionVersion: Number(u.session_version ?? 0), ...(u.google_sub ? { googleSub: u.google_sub } : {}), ...(u.google_picture ? { googlePicture: u.google_picture } : {}) })
     for (const o of await q('SELECT * FROM organizations ORDER BY created_at, id')) db.orgs[o.id] = { org: { id: o.id, name: o.name, industry: o.industry, location: o.location, timezone: o.timezone, ...(o.reading_time ? { readingTime: o.reading_time } : {}) }, createdAt: Number(o.created_at), members: [], assets: [], readings: [], analyses: {}, investigations: [], maintenance: [] }
     for (const m of await q('SELECT * FROM memberships ORDER BY org_id, user_id')) db.orgs[m.org_id]?.members.push({ userId: m.user_id, role: m.role })
     const assets = new Map<string, OrgData['assets'][number]>()

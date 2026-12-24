@@ -8,7 +8,7 @@ export type Row = Record<string, unknown>
 export interface Def { table: string; key: string[]; cols: string[] }
 // Dependency order: parents first. Deletes run in reverse order, upserts in this order.
 export const DEFS: Def[] = [
-  { table: 'users', key: ['id'], cols: ['id', 'email', 'name', 'password_salt', 'password_hash', 'created_at', 'plan', 'session_version'] },
+  { table: 'users', key: ['id'], cols: ['id', 'email', 'name', 'password_salt', 'password_hash', 'created_at', 'plan', 'session_version', 'google_sub', 'google_picture'] },
   { table: 'organizations', key: ['id'], cols: ['id', 'name', 'industry', 'location', 'timezone', 'reading_time', 'created_at'] },
   { table: 'memberships', key: ['org_id', 'user_id'], cols: ['org_id', 'user_id', 'role'] },
   { table: 'assets', key: ['org_id', 'id'], cols: ['org_id', 'id', 'name', 'type', 'manufacturer', 'model', 'serial', 'location', 'system_name', 'criticality', 'lifecycle', 'interval_days', 'created_at'] },
@@ -25,7 +25,7 @@ export const json = (v: unknown): any => (typeof v === 'string' ? JSON.parse(v) 
 /** Flattens the in-memory model into table rows. Loading and saving both go through this, so they cannot drift apart. */
 export function rowsOf(db: DB): Record<string, Row[]> {
   const t: Record<string, Row[]> = Object.fromEntries(DEFS.map(d => [d.table, [] as Row[]]))
-  for (const u of db.users) t.users.push({ id: u.id, email: u.email, name: u.name, password_salt: u.salt, password_hash: u.hash, created_at: u.createdAt ?? 0, plan: u.plan ?? 'free', session_version: u.sessionVersion ?? 0 })
+  for (const u of db.users) t.users.push({ id: u.id, email: u.email, name: u.name, password_salt: u.salt, password_hash: u.hash, created_at: u.createdAt ?? 0, plan: u.plan ?? 'free', session_version: u.sessionVersion ?? 0, google_sub: u.googleSub ?? null, google_picture: u.googlePicture ?? null })
   for (const d of Object.values(db.orgs)) {
     const o = d.org
     t.organizations.push({ id: o.id, name: o.name, industry: o.industry, location: o.location, timezone: o.timezone, reading_time: o.readingTime || null, created_at: d.createdAt ?? 0 })
@@ -79,6 +79,9 @@ export class MysqlStore implements Persistence {
       // Same for the session version (password changes sign every other session out).
       const [c2] = await pool.query<any[]>("SELECT 1 AS x FROM information_schema.columns WHERE table_schema = ? AND table_name = 'users' AND column_name = 'session_version'", [c.database])
       if (!c2.length) await pool.query('ALTER TABLE `users` ADD COLUMN `session_version` INT UNSIGNED NOT NULL DEFAULT 0')
+      // And for Google sign-in.
+      const [c3] = await pool.query<any[]>("SELECT 1 AS x FROM information_schema.columns WHERE table_schema = ? AND table_name = 'users' AND column_name = 'google_sub'", [c.database])
+      if (!c3.length) await pool.query('ALTER TABLE `users` ADD COLUMN `google_sub` VARCHAR(255) CHARACTER SET ascii COLLATE ascii_bin NULL, ADD COLUMN `google_picture` VARCHAR(2048) NULL, ADD UNIQUE KEY `uq_users_google_sub` (`google_sub`)')
       const store = new MysqlStore(pool, await MysqlStore.load(pool, secret))
       store.last = snapshotOf(store.db)
       return store
@@ -89,7 +92,7 @@ export class MysqlStore implements Persistence {
   private static async load(pool: Pool, secret = crypto.randomBytes(32).toString('hex')): Promise<DB> {
     const q = async (sql: string) => (await pool.query<any[]>(sql))[0]
     const db: DB = { secret, users: [], orgs: {} }
-    for (const u of await q('SELECT * FROM users ORDER BY created_at, id')) db.users.push({ id: u.id, email: u.email, name: u.name, salt: u.password_salt, hash: u.password_hash, createdAt: Number(u.created_at), plan: planOf(u.plan).id, sessionVersion: Number(u.session_version ?? 0) })
+    for (const u of await q('SELECT * FROM users ORDER BY created_at, id')) db.users.push({ id: u.id, email: u.email, name: u.name, salt: u.password_salt, hash: u.password_hash, createdAt: Number(u.created_at), plan: planOf(u.plan).id, sessionVersion: Number(u.session_version ?? 0), ...(u.google_sub ? { googleSub: u.google_sub } : {}), ...(u.google_picture ? { googlePicture: u.google_picture } : {}) })
     for (const o of await q('SELECT * FROM organizations ORDER BY created_at, id')) db.orgs[o.id] = { org: { id: o.id, name: o.name, industry: o.industry, location: o.location, timezone: o.timezone, ...(o.reading_time ? { readingTime: o.reading_time } : {}) }, createdAt: Number(o.created_at), members: [], assets: [], readings: [], analyses: {}, investigations: [], maintenance: [] }
     for (const m of await q('SELECT * FROM memberships')) db.orgs[m.org_id]?.members.push({ userId: m.user_id, role: m.role })
     const assets = new Map<string, OrgData['assets'][number]>()

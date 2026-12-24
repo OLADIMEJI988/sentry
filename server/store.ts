@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import type { PlanId } from '../src/data/plans'
 import type { Analysis, MaintenanceRecord, OrgAsset, OrgInvestigation, Organization, Reading } from '../src/types'
-export interface User { id: string; email: string; name: string; salt: string; hash: string; createdAt?: number; /** Subscription plan (src/data/plans.ts). Missing = free. */ plan?: PlanId; /** Bumped whenever the password changes; sign-in tokens carry the value they were issued with, so older tokens stop working. Missing = 0. */ sessionVersion?: number }
+export interface User { id: string; email: string; name: string; salt: string; hash: string; createdAt?: number; /** Subscription plan (src/data/plans.ts). Missing = free. */ plan?: PlanId; /** Bumped whenever the password changes; sign-in tokens carry the value they were issued with, so older tokens stop working. Missing = 0. */ sessionVersion?: number; /** Google's stable account id (`sub`) once linked. An account created with Google has empty salt and hash (no password). */ googleSub?: string; googlePicture?: string }
 export interface OrgData { createdAt?: number; org: Organization; members: { userId: string; role: string }[]; assets: OrgAsset[]; readings: Reading[]; analyses: Record<string, Analysis>; investigations: OrgInvestigation[]; maintenance: MaintenanceRecord[] }
 export interface DB { secret: string; users: User[]; orgs: Record<string, OrgData> }
 /** What the API needs from storage. `save()` may be async: routes await it before replying, so a success response means the data is stored. */

@@ -4,6 +4,7 @@ import { hashPassword, signToken, verifyPassword, verifyToken } from './auth'
 import { changePassword, inAppRecovery, inAppResetEnabled, newLimiters, resetPassword } from './accounts'
 import { passwordProblem } from '../src/data/passwordPolicy'
 import { cors, parseOrigins, trustProxyOf } from './deploy'
+import { googleConfig, registerGoogleRoutes, type GoogleConfig, type GoogleProvider } from './google'
 import * as svc from './service'
 import { HttpError, can, CAP_REFUSAL, type Cap } from './service'
 import type { OrgData, Persistence } from './store'
@@ -12,7 +13,7 @@ import { createAiRuntime, type AiRuntime } from './ai/runtime'
 type Ctx = { d: OrgData; userId: string; userName: string; role: string; req: Request }
 /** `inAppReset`: allow the signed-out reset that has no email proof (see server/accounts.ts). Defaults to inAppResetEnabled(): on in development, off when NODE_ENV=production.
  *  `corsOrigins`: web addresses allowed to call the API from another origin (default: CORS_ORIGINS, comma separated). `trustProxy`: how many reverse proxies sit in front (default: TRUST_PROXY; Render needs 1). */
-export function createApp(store: Persistence, opts: { inAppReset?: boolean; corsOrigins?: string[]; trustProxy?: string | number | boolean; ai?: { runtime: AiRuntime } } = {}) {
+export function createApp(store: Persistence, opts: { inAppReset?: boolean; corsOrigins?: string[]; trustProxy?: string | number | boolean; ai?: { runtime: AiRuntime }; google?: { config: GoogleConfig; provider?: GoogleProvider } } = {}) {
   const app = express(), secret = process.env.SENTINEL_SECRET ?? store.db.secret, inAppReset = opts.inAppReset ?? inAppResetEnabled(), limits = newLimiters()
   app.disable('x-powered-by')
   const proxies = trustProxyOf(opts.trustProxy ?? process.env.TRUST_PROXY); if (proxies !== undefined) app.set('trust proxy', proxies) // behind Render's proxy, req.ip is the visitor only with this set (the rate limiters key on it)
@@ -50,6 +51,7 @@ export function createApp(store: Persistence, opts: { inAppReset?: boolean; cors
     if (!u || !verifyPassword(String(b.password ?? ''), u.salt, u.hash)) throw new HttpError(401, 'Incorrect email or password')
     return { token: signToken(u.id, secret, undefined, u.sessionVersion ?? 0), ...session(u.id) }
   }))
+  registerGoogleRoutes({ app, store, secret, config: opts.google?.config ?? googleConfig(), provider: opts.google?.provider, wrap, session })
   // Password changes. Neither route returns a token: after a change the person signs in again with the new password.
   app.post('/api/auth/change-password', auth, wrap(async (req, res) => { await changePassword(store, limits, res.locals.userId, body(req)); return { ok: true } }))
   app.post('/api/auth/reset-password', wrap(async req => {

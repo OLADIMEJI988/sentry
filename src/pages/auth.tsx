@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Lock, Mail, User } from "lucide-react";
 import AnimatedIcon from "../components/AnimatedIcon";
+import { GoogleButton } from "../components/GoogleButton";
 import { FLUID_BG, FluidLayers } from "../components/FluidGradient";
 import { ArrowRightIcon } from "../components/animatedIcons";
 import { btn, hintCls, inputCls, labelCls, PageHeader } from "../components/ui";
@@ -239,6 +240,54 @@ function ResetForm({
   );
 }
 
+/** Shown after Google sign-in when a password account already uses that email: the password, once, connects them. */
+function LinkForm({ email }: { email: string }) {
+  const ws = useWorkspace(),
+    nav = useNavigate(),
+    uid = useId(),
+    [password, setPassword] = useState(""),
+    [busy, setBusy] = useState(false);
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    const ok = await ws.linkGoogle(password);
+    setBusy(false);
+    if (ok) nav("/");
+  };
+  return (
+    <>
+      <h1 className="text-[clamp(1.5rem,4dvh,2rem)] font-medium leading-[1.1] tracking-[-0.03em] text-text">
+        Connect Google
+      </h1>
+      <p className="mb-[clamp(0.75rem,2.4dvh,1.5rem)] mt-[clamp(0.375rem,1.2dvh,0.75rem)] text-[clamp(0.75rem,1.8dvh,0.875rem)] text-text-secondary">
+        An account for <b>{email}</b> already exists. Enter its password once to
+        sign in with Google from now on.
+      </p>
+      <form onSubmit={submit} className="space-y-[clamp(0.5rem,1.8dvh,1rem)]">
+        <Field id={`${uid}-password`} label="Password" icon={Lock}>
+          <input
+            id={`${uid}-password`}
+            required
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className={inp}
+          />
+        </Field>
+        <button
+          disabled={busy}
+          className={`${btn("primary")} h-[clamp(2.5rem,5.6dvh,var(--spacing-field))]! w-full gap-2 rounded-xl min-[90rem]:rounded-lg`}
+        >
+          {busy ? "Please wait…" : "Connect and sign in"}
+          {!busy && <AnimatedIcon icon={ArrowRightIcon} aria-hidden />}
+        </button>
+      </form>
+    </>
+  );
+}
+
 export function AuthPage() {
   const ws = useWorkspace(),
     nav = useNavigate(),
@@ -306,14 +355,16 @@ export function AuthPage() {
             {/* The Sign In / Create account form and the Reset Password form swap in place. Only that swap animates; switching between Sign in and Create account is unchanged. */}
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
-                key={resetting ? "reset" : "auth"}
+                key={ws.googleLink ? "link" : resetting ? "reset" : "auth"}
                 className="w-full max-w-sm"
                 initial={{ opacity: 0, y: reduce ? 0 : 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: reduce ? 0 : -8 }}
                 transition={{ duration: reduce ? 0 : 0.18 }}
               >
-                {resetting ? (
+                {ws.googleLink ? (
+                  <LinkForm email={ws.googleLink.email} />
+                ) : resetting ? (
                   <ResetForm
                     email={ws.passwordReset!.email}
                     onDone={(email) => {
@@ -428,13 +479,19 @@ export function AuthPage() {
                         )}
                       </button>
                     </form>
+                    <div className="my-[clamp(0.5rem,1.6dvh,1rem)] flex items-center gap-3 text-xs text-text-muted before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
+                      or
+                    </div>
+                    <GoogleButton disabled={busy} />
                   </>
                 )}
               </motion.div>
             </AnimatePresence>
           </div>
           <p className="w-full max-w-sm shrink-0 border-t border-border pt-[clamp(0.5rem,2dvh,1.25rem)] text-sm text-text-muted">
-            {resetting
+            {ws.googleLink
+              ? "Not your account?"
+              : resetting
               ? "Remembered your password?"
               : register
                 ? "Already have an account?"
@@ -443,12 +500,13 @@ export function AuthPage() {
               onClick={() => {
                 ws.clearError();
                 setShow(false);
+                if (ws.googleLink) return ws.cancelGoogleLink();
                 if (resetting) return ws.cancelPasswordReset();
                 setMode(register ? "login" : "register");
               }}
               className="cursor-pointer font-medium text-text underline underline-offset-2"
             >
-              {resetting || register ? "Sign in" : "Create an account"}
+              {ws.googleLink || resetting || register ? "Sign in" : "Create an account"}
             </button>
           </p>
         </div>
