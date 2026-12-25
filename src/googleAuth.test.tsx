@@ -21,7 +21,7 @@ describe('Continue with Google button', () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))))
     show()
     fireEvent.click(screen.getByRole('button', { name: /continue with google/i }))
-    expect(await screen.findByText(/cannot reach the sentry server/i)).toBeTruthy()
+    expect(await screen.findByText(/we ran into an issue on our end/i)).toBeTruthy()
     expect((screen.getByRole('button', { name: /continue with google/i }) as HTMLButtonElement).disabled).toBe(false)
   })
 })

@@ -28,6 +28,16 @@ export class ApiError extends Error {
     super(message);
   }
 }
+export const OFFLINE_MESSAGE =
+  "You’re not connected to the internet. Check your connection and try again.";
+export const UNREACHABLE_MESSAGE =
+  "We ran into an issue on our end. Please try again shortly.";
+/** The browser only says "offline" reliably, so anything else counts as a problem reaching the server. */
+const connectionMessage = () =>
+  typeof navigator !== "undefined" && navigator.onLine === false
+    ? OFFLINE_MESSAGE
+    : UNREACHABLE_MESSAGE;
+
 export async function api<T>(
   method: string,
   path: string,
@@ -45,15 +55,16 @@ export async function api<T>(
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError(
-      "Cannot reach the Sentry server. Check that it is running (npm run server).",
-      0,
-    );
+    throw new ApiError(connectionMessage(), 0);
   }
   const json = (await res.json().catch(() => ({}))) as { error?: string };
   if (!res.ok)
     throw new ApiError(
-      json.error ?? `Request failed (${res.status})`,
+      // A 5xx with no message of ours is a proxy or host saying the server is not answering.
+      json.error ??
+        (res.status >= 500
+          ? UNREACHABLE_MESSAGE
+          : `Request failed (${res.status})`),
       res.status,
     );
   return json as T;
