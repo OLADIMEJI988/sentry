@@ -2158,7 +2158,7 @@
 /* "Continue with Google": colours and type from Google's Sign in with Google branding guidelines. */
 .google-btn {
   background: #fff;
-  border: 1.5npx solid var(--color-border);
+  border: 1.5px solid var(--color-border);
   color: #1f1f1f;
   font: 500 14px/20px Roboto, Arial, sans-serif;
   cursor: pointer;
