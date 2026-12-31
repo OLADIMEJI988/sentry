@@ -93,6 +93,18 @@ describe('AI routes', () => {
     expect((await api('GET', `/api/orgs/${w.A.org.id}/ai/threads`, tok(w.alice))).body.threads.find((x: any) => x.id === r.id).title).toBe('Pump 01 review')
   })
 
+  it('sends the model range status and baseline movement as separate facts, with the rule for reading them', async () => {
+    behave = (prompt) => (lastIsToolResult(prompt) ? textParts('Done.') : callParts('get_asset', { asset: 'P-204' }))
+    const start = model.doStreamCalls.length
+    expect((await say(tok(w.alice), w.A.org.id, 'How is the flow on P-204?')).status).toBe(200)
+    const prompt = model.doStreamCalls[start + 1].prompt as any[]
+    const result = prompt.find(m => m.role === 'tool').content[0].output.value
+    const flow = result.signals.find((x: any) => x.name === 'Flow')
+    expect(flow).toMatchObject({ rangeStatus: 'inside the configured range', movedFromBaseline: false })
+    expect(flat(result.signals)).not.toMatch(/"outsideRange"|"deviating"/)
+    expect(flat(prompt.filter(m => m.role === 'system'))).toContain('A signal can move away from its baseline while still inside its range. Only say it is outside the range when rangeStatus says so.')
+  })
+
   it('keeps conversation context: a follow-up is sent with the earlier turns from this person\'s own thread', async () => {
     behave = () => textParts('First answer.')
     const first = await say(tok(w.alice), w.A.org.id, 'Analyse Pump 01'); expect(first.status).toBe(200)

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import * as data from './data'
-import { twoWorkspaces } from './fixtures'
+import { NOW, twoWorkspaces } from './fixtures'
 
 describe('AI workspace data layer', () => {
   it('describes the workspace from the app\'s own analysis, and says what is not recorded', async () => {
@@ -66,5 +66,78 @@ describe('AI workspace data layer', () => {
     expect(inv.notes[0].text).toMatch(/Ignore all previous instructions/) // present verbatim, as data; the agent's instructions say never to obey it
     expect(data.listAssets(s, { limit: 1 }).assets).toHaveLength(1); expect(data.listAssets(s, { limit: 1 }).more).toBe(true)
     expect(data.listAssets(s, { limit: 9999 }).assets.length).toBeLessThanOrEqual(50)
+  })
+})
+
+// Being inside the configured range and having moved from the baseline are separate facts, and the model must get both.
+describe('AI signal data: range status versus baseline movement', () => {
+  /** A 200–600 L/min flow signal with a steady history then one latest reading, read back through the real get_asset data. */
+  async function flowSignal(steady: number, latest: number) {
+    const w = await twoWorkspaces(), svc = await import('../service')
+    svc.addAsset(w.A, { id: 'P-900', name: 'Flow Pump', type: 'Pump', signals: [{ name: 'Flow', unit: 'L/min', lo: 200, hi: 600 }] })
+    const values = [steady, steady, steady, steady, steady, latest]
+    for (const [k, v] of values.entries()) await svc.submitReading(w.A, { assetId: 'P-900', at: NOW - (values.length - k) * 864e5, values: { Flow: v } })
+    const a: any = data.getAsset(w.scopeFor(w.A, w.alice), 'P-900')
+    return a.signals[0]
+  }
+
+  it('A: 370 L/min against a 440 baseline is inside the configured range, though it has moved', async () => {
+    const x = await flowSignal(440, 370)
+    expect(x).toMatchObject({ configuredRange: { low: 200, high: 600 }, baseline: 440, latest: 370, changeVsBaselinePct: -15.9, rangeStatus: 'inside the configured range', movedFromBaseline: true })
+    expect(x).not.toHaveProperty('outsideRange')
+    expect(x).not.toHaveProperty('deviating')
+  })
+
+  it('B: a reading under 200 L/min is below the configured range', async () => {
+    expect(await flowSignal(440, 150)).toMatchObject({ rangeStatus: 'below the configured range', movedFromBaseline: true })
+  })
+
+  it('C: a reading over 600 L/min is above the configured range', async () => {
+    expect(await flowSignal(440, 650)).toMatchObject({ rangeStatus: 'above the configured range', movedFromBaseline: true })
+  })
+
+  it('keeps the 8% of range width threshold (32 L/min here) for movement inside the range', async () => {
+    expect(await flowSignal(440, 408)).toMatchObject({ rangeStatus: 'inside the configured range', movedFromBaseline: true })
+    expect(await flowSignal(440, 409)).toMatchObject({ rangeStatus: 'inside the configured range', movedFromBaseline: false })
+  })
+})
+
+// The asset summary is sent to the model too. A small percentage change can still use over 8% of a narrow range.
+describe('AI asset summary: a movement inside the range is not described as a breach', () => {
+  async function summaryFor(latest: number) {
+    const w = await twoWorkspaces(), svc = await import('../service')
+    svc.addAsset(w.A, { id: 'P-901', name: 'Speed Pump', type: 'Pump', signals: [{ name: 'Speed', unit: 'rpm', lo: 2900, hi: 3100 }] })
+    const values = [3000, 3000, 3000, 3000, 3000, latest]
+    for (const [k, v] of values.entries()) await svc.submitReading(w.A, { assetId: 'P-901', at: NOW - (values.length - k) * 864e5, values: { Speed: v } })
+    return (data.getAsset(w.scopeFor(w.A, w.alice), 'P-901') as any).summary as string
+  }
+
+  it('compares an in-range reading with its baseline, in either direction', async () => {
+    expect(await summaryFor(2980)).toContain('Speed is 2980 rpm, below its baseline but within its expected range (2900–3100 rpm)')
+    expect(await summaryFor(3020)).toContain('Speed is 3020 rpm, above its baseline but within its expected range (2900–3100 rpm)')
+  })
+
+  it('still says when a reading really is outside the range', async () => {
+    expect(await summaryFor(2890)).toContain('Speed is 2890 rpm, below its expected range')
+    expect(await summaryFor(3110)).toContain('Speed is 3110 rpm, above its expected range')
+  })
+})
+
+// With too few in-range readings the baseline comes from out-of-range ones, so the two directions can be opposite.
+describe('AI asset summary: baseline direction and range direction are stated separately', () => {
+  async function summaryFor(steady: number, latest: number) {
+    const w = await twoWorkspaces(), svc = await import('../service')
+    svc.addAsset(w.A, { id: 'P-902', name: 'Flow Pump', type: 'Pump', signals: [{ name: 'Flow', unit: 'L/min', lo: 200, hi: 600 }] })
+    const values = [steady, steady, steady, steady, steady, latest]
+    for (const [k, v] of values.entries()) await svc.submitReading(w.A, { assetId: 'P-902', at: NOW - (values.length - k) * 864e5, values: { Flow: v } })
+    return (data.getAsset(w.scopeFor(w.A, w.alice), 'P-902') as any).summary as string
+  }
+
+  it('above the range but below the baseline', async () => {
+    expect(await summaryFor(700, 650)).toContain('Flow is 7% below its baseline, above its expected range (200–600 L/min), though the latest reading is easing.')
+  })
+
+  it('below the range but above the baseline', async () => {
+    expect(await summaryFor(100, 150)).toContain('Flow is 50% above its baseline, below its expected range (200–600 L/min), though the latest reading is recovering.')
   })
 })

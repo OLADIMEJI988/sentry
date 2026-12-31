@@ -29,7 +29,7 @@ export function createApp(store: Persistence, opts: { inAppReset?: boolean; cors
   }
   const body = (req: Request) => (req.body ?? {}) as Record<string, unknown>
   const session = (userId: string) => ({ user: pub(userId), plan: svc.planOfUser(store.db, userId).id, memberships: Object.values(store.db.orgs).flatMap(o => { const m = o.members.find(x => x.userId === userId); return m ? [{ orgId: o.org.id, orgName: o.org.name, role: m.role }] : [] }) })
-  const pub = (id: string) => { const u = store.db.users.find(x => x.id === id)!; return { id: u.id, name: u.name, email: u.email } }
+  const pub = (id: string) => { const u = store.db.users.find(x => x.id === id)!; return { id: u.id, name: u.name, email: u.email, ...(u.googleSub && u.googlePicture ? { picture: u.googlePicture } : {}) } }
 
   // /api/live never touches the database (use it for the hosting platform's health check, so it does not keep a suspended database awake).
   // /api/health also proves the database answers: {"ok":true,"db":true}.

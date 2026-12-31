@@ -171,12 +171,14 @@ function explainCore(an: Analysis | undefined, p: SignalInsight | undefined, sup
   if (!p || p.latest === undefined) return an.findings[0] ?? 'No readings yet.'
   const u = p.unit ? ` ${p.unit}` : '', ch = p.changePct, big = ch !== undefined && Math.abs(ch) >= 5
   const dirWord = (p.outside ?? ((ch ?? 0) > 0 ? 'above' : 'below')) as 'above' | 'below'
+  // dirWord is the abnormal direction (the range breach, if any). The baseline comparison has its own: the two can be opposite.
+  const baseWord = (p.shift ?? 0) > 0 ? 'above' : 'below'
   if (!p.deviating) {
     // The analysis may have flagged an in-range trend toward a limit; keep its own wording, which is hedged.
     return an.status === 'Normal' ? `${p.name} is ${fmtNum(p.latest)}${u}, within its expected range (${p.lo}–${p.hi}${u}). Behavior is consistent with its recent pattern.` : `${an.findings[0]} ${REC[an.status] ?? ''}`.trim()
   }
-  let s = big ? `${p.name} is ${Math.round(Math.abs(ch!))}% ${dirWord} its baseline` : `${p.name} is ${fmtNum(p.latest)}${u}, ${dirWord} its expected range`
-  if (big && p.outside) s += `, outside its expected range (${p.lo}–${p.hi}${u})`
+  let s = big ? `${p.name} is ${Math.round(Math.abs(ch!))}% ${baseWord} its baseline` : `${p.name} is ${fmtNum(p.latest)}${u}, ${p.outside ? `${dirWord} its expected range` : `${baseWord} its baseline but within its expected range (${p.lo}–${p.hi}${u})`}`
+  if (big && p.outside) s += `, ${p.outside} its expected range (${p.lo}–${p.hi}${u})`
   s += p.momentum === 'rising' && dirWord === 'above' ? ' and still rising.' : p.momentum === 'falling' && dirWord === 'below' ? ' and still falling.' : p.momentum === 'falling' && dirWord === 'above' ? ', though the latest reading is easing.' : p.momentum === 'rising' && dirWord === 'below' ? ', though the latest reading is recovering.' : '.'
   if (durationDays >= 1 && p.startedAt) s += ` It has differed from its pattern for ${plural(Math.floor(durationDays), 'day')}.`
   const also = supporting.filter(x => x.latest !== undefined).slice(0, 2).map(x => `${x.name}${x.changePct !== undefined && Math.abs(x.changePct) >= 5 ? ` (${x.changePct > 0 ? 'up' : 'down'} ${Math.round(Math.abs(x.changePct))}%)` : ''}`)

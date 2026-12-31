@@ -167,17 +167,19 @@ const num = (n: number) =>
 /** One factual clause about a signal, from whatever numbers are available. */
 export function observe(s: CheckSignal): string {
   const u = s.unit ? ` ${s.unit}` : "",
-    where = s.dir === "high" ? "above" : "below";
+    where = s.dir === "high" ? "above" : "below",
+    // The baseline comparison has its own direction: it can be opposite to the range breach.
+    fromBase = (s.changePct ?? 0) > 0 ? "above" : "below";
   const big = s.changePct !== undefined && Math.abs(s.changePct) >= 5;
   if (s.outside && s.latest !== undefined) {
     const range =
       s.lo !== undefined && s.hi !== undefined
         ? ` its expected range (${s.lo}–${s.hi}${u})`
         : " its expected range";
-    return `${s.name} is ${num(s.latest)}${u}, ${where}${range}${big ? ` and ${Math.round(Math.abs(s.changePct!))}% ${where} its baseline` : ""}`;
+    return `${s.name} is ${num(s.latest)}${u}, ${where}${range}${big ? ` and ${Math.round(Math.abs(s.changePct!))}% ${fromBase} its baseline` : ""}`;
   }
   if (big)
-    return `${s.name} is ${Math.round(Math.abs(s.changePct!))}% ${where} its baseline`;
+    return `${s.name} is ${Math.round(Math.abs(s.changePct!))}% ${fromBase} its baseline`;
   return `${s.name} is ${s.dir === "high" ? "elevated" : "low"}`;
 }
 const list = (xs: string[]) =>

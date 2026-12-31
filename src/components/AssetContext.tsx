@@ -165,6 +165,8 @@ function Changes({ i, ins }: { i: AssetInsight; ins: Insights }) {
     .slice(0, 6)
     .map((e) => ({ id: e.id, at: e.at, text: e.text }));
   const p = i.primary;
+  // Describe a baseline direction only if there is one and it does not contradict a range breach.
+  const moved = p?.shift ? (p.shift > 0 ? "above" : "below") : undefined;
   if (
     i.startedAt !== undefined &&
     p?.deviating &&
@@ -175,7 +177,10 @@ function Changes({ i, ins }: { i: AssetInsight; ins: Insights }) {
     evs.push({
       id: "start",
       at: i.startedAt,
-      text: `${p.name} began ${(p.outside ?? ((p.changePct ?? 0) > 0 ? "above" : "below")) === "above" ? "increasing" : "decreasing"} relative to its baseline.`,
+      text:
+        p.outside && p.outside !== moved
+          ? `${p.name} was ${p.outside} its expected range from this point.`
+          : `${p.name} began ${moved === "above" ? "increasing" : "decreasing"} relative to its baseline.`,
     });
   evs.sort((a, b) => a.at - b.at);
   const shown = evs.slice(-6),

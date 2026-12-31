@@ -39,7 +39,8 @@ function signalView(x: SignalInsight, s: Scope) {
     readings: x.count, latest: sig(x.latest), latestAt: iso(x.at),
     baseline: sig(x.baseline), changeVsBaselinePct: sig(x.changePct, 3),
     trend: x.trend, lastStep: x.momentum, state: x.state,
-    outsideRange: x.outside, deviating: x.deviating,
+    rangeStatus: x.outside ? `${x.outside} the configured range` : 'inside the configured range',
+    movedFromBaseline: x.deviating,
     deviatingSince: iso(x.startedAt), deviatingForDays: x.deviating ? daysAgo(s, x.startedAt) : undefined,
   }
 }

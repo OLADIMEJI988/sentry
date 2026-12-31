@@ -9,7 +9,7 @@ import { DEFAULT_PLAN, downgradeBlockers, hasRoom, isPlanId, memberLimitMessage,
 import type { Analysis, InvStatus, OrgUser, SignalConfig, Lifecycle, OrgInvestigation, MaintenanceRecord, MaintStatus, OrgAsset, Organization, Reading } from '../types'
 export interface State { users: OrgUser[]; investigations: OrgInvestigation[]; mode: 'org' | 'demo'; org: Organization | null; assets: OrgAsset[]; readings: Reading[]; analyses: Record<string, Analysis>; maintenance: MaintenanceRecord[]; /** Plan of this organization's owner, set by the server (signed in). Local mode uses the browser's own plan. */ orgPlan?: PlanId }
 export interface Membership { orgId: string; orgName: string; role: string }
-export interface AccountUser { id: string; name: string; email: string }
+export interface AccountUser { id: string; name: string; email: string; /** Saved Google profile picture; only for accounts that have signed in with Google. */ picture?: string }
 type Extra = 'plan' | 'planInfo' | 'usage' | 'canCreateOrg' | 'canAddMember' | 'setPlan' | 'loading' | 'switching' | 'user' | 'remote' | 'memberships' | 'role' | 'can' | 'clearError' | 'login' | 'register' | 'logout' | 'failedLogin' | 'passwordReset' | 'startPasswordReset' | 'cancelPasswordReset' | 'resetPassword' | 'changePassword' | 'googleLink' | 'linkGoogle' | 'cancelGoogleLink'
 /** What the active plan allows and how much of it is used. Limits come from src/data/plans.ts. */
 export interface Usage { organizations: number; members: number; /** Plan that governs members in the active organization (its owner's). */ memberPlan: Plan }

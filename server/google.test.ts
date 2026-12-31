@@ -2,7 +2,7 @@ import crypto from 'node:crypto'
 import type { AddressInfo } from 'node:net'
 import type { Server } from 'node:http'
 import { OAuth2Client } from 'google-auth-library'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp } from './app'
 import { createGoogleProvider, googleConfig, type GoogleConfig, type GoogleIdentity } from './google'
 import type { Persistence } from './store'
@@ -163,5 +163,67 @@ describe('ID token verification (real library, local signing key)', () => {
   it('stays off without complete, safe configuration', () => {
     expect(googleConfig({})).toBeNull()
     expect(googleConfig({ GOOGLE_CLIENT_ID: 'a', GOOGLE_CLIENT_SECRET: 'b', GOOGLE_REDIRECT_URI: 'http://example.com/cb', WEB_APP_URL: 'https://x.com' })).toBeNull()
+  })
+})
+
+describe('Google profile picture as the account avatar', () => {
+  const photo = 'https://lh3.googleusercontent.com/a/ada'
+  const ada = (picture?: string): GoogleIdentity => ({ sub: 'sub-ada', email: 'ada@gmail.com', name: 'Ada Obi', ...(picture ? { picture } : {}) })
+  const me = async (token: string) => ((await (await get('/me', { authorization: `Bearer ${token}` })).json()) as any).user
+  const login = () => post('/auth/login', { email: 'ada@gmail.com', password: 'correct-horse-1' })
+
+  it('A: a new Google account gets the picture at once', async () => {
+    const g = await google(ada(photo))
+    expect(g.out.body.user.picture).toBe(photo)
+    expect((await me(g.out.body.token)).picture).toBe(photo)
+  })
+
+  it('B and C: linking saves the picture, and password sign-in keeps showing it', async () => {
+    const reg = await register('ada@gmail.com')
+    expect(reg.body.user).not.toHaveProperty('picture')
+    const g = await google(ada(photo))
+    const linked = await post('/auth/google/link', { code: g.code, verifier: g.verifier, password: 'correct-horse-1' })
+    expect(linked.body.user).toMatchObject({ id: reg.body.user.id, picture: photo })
+    const again = await login()
+    expect(again.body.user.picture).toBe(photo)
+    expect((await me(again.body.token)).picture).toBe(photo)
+    expect(store.db.users).toHaveLength(1)
+  })
+
+  it('D: a returning Google user gets the newer picture, and it is saved', async () => {
+    await google(ada(photo))
+    const save = vi.spyOn(store, 'save')
+    expect((await google(ada(`${photo}-2`))).out.body.user.picture).toBe(`${photo}-2`)
+    expect(save).toHaveBeenCalledTimes(1)
+    await google(ada(`${photo}-2`))
+    expect(save).toHaveBeenCalledTimes(1) // unchanged picture: nothing to write
+  })
+
+  it('D: an account linked before it had a picture gets one at its next Google sign-in', async () => {
+    await google(ada())
+    expect((await google(ada(photo))).out.body.user.picture).toBe(photo)
+  })
+
+  it('E: a password-only account has no picture, and cannot set one itself', async () => {
+    const reg = await post('/auth/register', { name: 'Ada', email: 'ada@gmail.com', password: 'correct-horse-1', picture: photo, googlePicture: photo })
+    expect(reg.body.user).not.toHaveProperty('picture')
+    expect((await login()).body.user).not.toHaveProperty('picture')
+    expect(store.db.users[0].googlePicture).toBeUndefined()
+  })
+
+  it('F: a missing picture does not break sign-in, and does not erase a saved one', async () => {
+    const first = await google(ada())
+    expect(first.out.status).toBe(200)
+    expect(first.out.body.user).not.toHaveProperty('picture')
+    await google(ada(photo))
+    expect((await google(ada())).out.body.user.picture).toBe(photo)
+  })
+
+  it('still signs in when saving a refreshed picture fails', async () => {
+    await google(ada(photo))
+    vi.spyOn(store, 'save').mockRejectedValueOnce(new Error('database down'))
+    const out = (await google(ada(`${photo}-2`))).out
+    expect(out.status).toBe(200)
+    expect(out.body.user.picture).toBe(photo)
   })
 })

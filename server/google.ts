@@ -63,7 +63,7 @@ export function createGoogleProvider(cfg: GoogleConfig, client = new OAuth2Clien
       if (p.email_verified !== true || !p.email) throw new HttpError(403, 'unverified')
       const email = p.email.trim().toLowerCase()
       if (email.length > 255) throw new Error('Email is too long')
-      return { sub: p.sub, email, name: (p.name?.trim() || email.split('@')[0]).slice(0, 200), ...(p.picture && p.picture.length <= 2048 ? { picture: p.picture } : {}) }
+      return { sub: p.sub, email, name: (p.name?.trim() || email.split('@')[0]).slice(0, 200), ...(p.picture?.startsWith('https://') && p.picture.length <= 2048 ? { picture: p.picture } : {}) }
     },
   }
 }
@@ -155,12 +155,21 @@ export function registerGoogleRoutes(o: {
     return { code, t, password: str(b.password) }
   }
 
+  /** Keeps the saved picture current. No picture from Google keeps the old one, and a failed save must not block sign-in. */
+  async function refreshPicture(u: User, picture: string | undefined) {
+    if (!picture || picture === u.googlePicture) return
+    const before = u.googlePicture
+    u.googlePicture = picture
+    try { await store.save() }
+    catch (e) { u.googlePicture = before; console.warn(`Could not save the Google profile picture: ${e instanceof Error ? e.message : e}`) }
+  }
+
   /** Finds or creates the account. Everything up to the save is synchronous, so two requests cannot both create one. */
   async function resolve(identity: GoogleIdentity): Promise<string | null> {
     const inFlight = creating.get(identity.sub)
     if (inFlight) return inFlight
     const linked = bySub(identity.sub)
-    if (linked) return linked.id
+    if (linked) { await refreshPicture(linked, identity.picture); return linked.id }
     const sameEmail = store.db.users.find(u => u.email === identity.email)
     if (sameEmail) { if (sameEmail.googleSub) throw new HttpError(409, CONFLICT); return null }
     // Same new-account shape as /api/auth/register: no organization or role yet, so the app opens onboarding.
@@ -195,7 +204,7 @@ export function registerGoogleRoutes(o: {
     if ((owner && owner !== u) || (u.googleSub && u.googleSub !== identity.sub)) throw new HttpError(409, 'That Google account is already linked to another Sentry account.')
     tickets.delete(code)
     const before = { googleSub: u.googleSub, googlePicture: u.googlePicture }
-    Object.assign(u, { googleSub: identity.sub, googlePicture: identity.picture }) // nothing else on the account changes
+    Object.assign(u, { googleSub: identity.sub, googlePicture: identity.picture ?? u.googlePicture }) // nothing else on the account changes
     try { await store.save() } catch (e) { Object.assign(u, before); throw e }
     return signedIn(u)
   }))

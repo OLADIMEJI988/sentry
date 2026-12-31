@@ -26,7 +26,7 @@ import Drawer from "../components/Drawer";
 import ErrorBoundary from "../components/ErrorBoundary";
 import GlobalSearch from "../components/GlobalSearch";
 import OrgSearch from "../components/OrgSearch";
-import OrgMark from "../components/OrgMark";
+import SidebarAvatar from "../components/SidebarAvatar";
 import ScrollToTop from "../components/ScrollToTop";
 import { useOnboarding, NEXT_CAPTION, SETUP_STEPS } from "../app/setupProgress";
 import { useScrollableAttr } from "./useScrollableAttr";
@@ -476,7 +476,7 @@ export default function AppShell() {
                 aria-label={`${demo ? "Demo workspace" : "Organization"}: ${orgName}`}
                 className="grid size-avatar shrink-0 place-items-center rounded-full bg-fill text-text"
               >
-                <OrgMark name={orgName} className="size-4" />
+                <SidebarAvatar picture={demo ? undefined : ws.user?.picture} orgName={orgName} />
               </span>
             </RailTooltip>
             {demo && (
@@ -532,7 +532,7 @@ export default function AppShell() {
                 aria-hidden
                 className="grid size-avatar shrink-0 place-items-center rounded-full bg-fill text-text"
               >
-                <OrgMark name={orgName} className="size-4" />
+                <SidebarAvatar picture={demo ? undefined : ws.user?.picture} orgName={orgName} />
               </span>
               <div className="min-w-0">
                 <div className="text-text-muted">
