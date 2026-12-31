@@ -75,7 +75,7 @@ export function createApp(store: Persistence, opts: { inAppReset?: boolean; cors
       return { workspace: svc.snapshot(store.db, store.db.orgs[d.org.id] ?? d), ...(out as object) }
     }))
   org('get', '', 'read', () => ({}))
-  org('patch', '', 'org', ({ d, req }) => { svc.patchOrg(d, body(req)) })
+  org('patch', '', 'org', ({ d, userId, role, req }) => { svc.patchOrg(d, body(req)); if (role === 'Owner') svc.setOwnerName(store.db, userId, d.org.id, body(req).ownerName) })
   org('delete', '', 'org', ({ d, role }) => { if (role !== 'Owner') throw new HttpError(403, 'Only the Owner can delete the organization'); delete store.db.orgs[d.org.id] })
   org('post', '/members', 'org', ({ d, req }) => { svc.addMember(store.db, d, body(req)) })
   org('patch', '/members/:userId', 'org', ({ d, userId, role, req }) => { svc.setMemberRole(d, { userId, role }, String(req.params.userId), body(req)) })

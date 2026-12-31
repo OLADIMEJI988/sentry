@@ -170,15 +170,17 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     return () => { window.removeEventListener('focus', on); document.removeEventListener('visibilitychange', on) }
   }, [remote, activeOrg]) // eslint-disable-line react-hooks/exhaustive-deps
   const fire = (p: Promise<unknown>) => { p.catch(() => undefined) } // failures surface as error notifications
+  // Onboarding can rename the signed-in account: take the saved name from the workspace the server sent back.
+  const adoptOwnName = (w: Partial<State>) => setUser(u => { const name = u && w.users?.find(x => x.id === u.id)?.name; return u && name ? { ...u, name } : u })
   const remoteActions = {
     orgCall: call,
     orgs: memberships.filter(m => m.orgId !== activeOrg).map(m => ({ id: m.orgId, name: m.orgName })),
     createOrg: (o: Omit<Organization, 'id'>) => fire((async () => {
       if (!canCreateOrg) { notifyError(orgLimitMessage(planInfo)); throw new Error(orgLimitMessage(planInfo)) }
-      try { const out = await api<{ orgId: string; orgName: string; workspace: Partial<State> }>('POST', '/orgs', o); adopt(out.workspace); setActiveOrg(out.orgId); setMemberships(m => [...m, { orgId: out.orgId, orgName: out.orgName, role: 'Owner' }]); try { localStorage.setItem('sentinel.activeOrg', out.orgId) } catch { /* ignore */ } }
+      try { const out = await api<{ orgId: string; orgName: string; workspace: Partial<State> }>('POST', '/orgs', o); adopt(out.workspace); adoptOwnName(out.workspace); setActiveOrg(out.orgId); setMemberships(m => [...m, { orgId: out.orgId, orgName: out.orgName, role: 'Owner' }]); try { localStorage.setItem('sentinel.activeOrg', out.orgId) } catch { /* ignore */ } }
       catch (e) { notifyError(errMsg(e)); throw e }
     })()),
-    updateOrg: (o: Organization) => fire(call('PATCH', '', { name: o.name, industry: o.industry, location: o.location, timezone: o.timezone, readingTime: o.readingTime ?? '' }).then(out => setMemberships(m => m.map(x => (x.orgId === activeOrg ? { ...x, orgName: out.workspace.org?.name ?? x.orgName } : x))))),
+    updateOrg: (o: Organization) => fire(call('PATCH', '', { name: o.name, industry: o.industry, location: o.location, timezone: o.timezone, readingTime: o.readingTime ?? '', ownerName: o.ownerName }).then(out => (adoptOwnName(out.workspace), setMemberships)(m => m.map(x => (x.orgId === activeOrg ? { ...x, orgName: out.workspace.org?.name ?? x.orgName } : x))))),
     addUser: (email: string, role: string) => { if (!canAddMember) { notifyError(memberLimitMessage(memberPlan)); return }; fire(call('POST', '/members', { email, role }).then(() => { toast.success(`Added ${email} as ${role}`) })) },
     removeUser: async (id: string, expectedRole?: string) => { const who = st.users.find(u => u.id === id)?.name ?? 'Member'; try { await call('DELETE', `/members/${encodeURIComponent(id)}`, { expectedRole }); toast.success(`${who} was removed from ${st.org?.name ?? 'the workspace'}.`); return true } catch { return false } },
     setUserRole: async (id: string, role: string, expectedRole?: string) => { const who = st.users.find(u => u.id === id)?.name ?? 'Member'; try { await call('PATCH', `/members/${encodeURIComponent(id)}`, { role, expectedRole }); toast.success(`${who} is now ${role}.`); return true } catch { return false } },

@@ -48,6 +48,12 @@ export function setPlan(db: DB, userId: string, b: Body) {
   const u = db.users.find(x => x.id === userId)!; u.plan = target.id
 }
 
+/** Onboarding's "Your name" is the account's own name. Only applied during first-time setup, never once the person owns another organization. */
+export function setOwnerName(db: DB, userId: string, orgId: string, value: unknown) {
+  if (typeof value !== 'string' || !value.trim() || ownedOrgs(db, userId).some(o => o.org.id !== orgId)) return
+  db.users.find(u => u.id === userId)!.name = value.trim().slice(0, 200)
+}
+
 export function createOrg(db: DB, userId: string, b: Body): OrgData {
   const tz = str(b.timezone, 'timezone', 80); if (!isValidTimeZone(tz)) throw bad('Unknown timezone')
   const id = crypto.randomUUID()
@@ -55,6 +61,7 @@ export function createOrg(db: DB, userId: string, b: Body): OrgData {
   if (b.readingTime) d.org.readingTime = readingTime(b.readingTime)
   const plan = planOfUser(db, userId) // checked after the input is validated, so a bad request still reports what is wrong with it
   if (!hasRoom(plan.limits.organizations, ownedOrgs(db, userId).length)) throw new HttpError(403, orgLimitMessage(plan))
+  setOwnerName(db, userId, id, b.ownerName)
   return (db.orgs[id] = d)
 }
 const readingTime = (v: unknown) => { if (v === '') return ''; if (typeof v !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) throw bad('readingTime must be HH:MM'); return v }

@@ -168,15 +168,23 @@ function OrgStep({
   editing: boolean;
   onDone: () => void;
 }) {
-  const { createOrg, updateOrg, enterDemo, user, org } = useWorkspace();
+  const { createOrg, updateOrg, enterDemo, user, org, memberships } =
+    useWorkspace();
+  // First-time setup only: someone who already owns another organization has been through this.
+  const accountName =
+    user && !memberships.some((m) => m.role === "Owner" && m.orgId !== org?.id)
+      ? user.name
+      : "";
   const [f, setF] = useState(() => ({
-    ownerName: org?.ownerName ?? "",
+    // Undefined until typed in, so the account name can arrive late without ever replacing what was typed.
+    ownerName: org?.ownerName as string | undefined,
     name: org?.name ?? "",
     industry: org?.industry ?? INDUSTRIES[0],
     location: org?.location ?? "",
     timezone: org?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
   }));
   const [tzErr, setTzErr] = useState(false);
+  const ownerName = f.ownerName ?? accountName;
   const set =
     (k: string) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
@@ -188,16 +196,16 @@ function OrgStep({
           e.preventDefault();
           if (!isValidTimeZone(f.timezone)) return setTzErr(true);
           if (editing && org) {
-            updateOrg({ ...org, ...f });
+            updateOrg({ ...org, ...f, ownerName });
             onDone();
-          } else createOrg(f);
+          } else createOrg({ ...f, ownerName });
         }}
         className="space-y-4.5 short:space-y-3.5 tight:space-y-3"
       >
         <label className={lab}>
           Your name
           <input
-            value={f.ownerName}
+            value={ownerName}
             onChange={set("ownerName")}
             placeholder="Amara Okafor"
             autoComplete="name"
